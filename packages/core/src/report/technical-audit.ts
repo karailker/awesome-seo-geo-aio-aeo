@@ -128,6 +128,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const blocked = rows.filter(isRobotBlocked);
   const errored = rows.filter(isErrored);
   const unchecked = rows.filter(isUnchecked);
+  const checked = rows.filter((r) => !isUnchecked(r));
   const uncheckedCounts = [...new Set(unchecked.flatMap(failureCodes))].sort().map((c) => `${c} ${unchecked.filter((r) => failureCodes(r).includes(c)).length}`);
   const ok = rows.filter(is200);
 
@@ -225,7 +226,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     return changed.length > 0 && changed.join(", ");
   });
   const transport = transportSummary(store, input.siteId);
-  const graph = linkGraph(rows.filter((r) => !isUnchecked(r)), input.origin);
+  const graph = linkGraph(checked, input.origin);
   const brokenLinks: Problem[] = graph.broken.map((b) => ({
     url: b.row.url, rowId: b.row.id, detail: `${b.row.status}, linked from ${b.from[0]}${b.from.length > 1 ? ` and ${b.from.length - 1} more` : ""}`,
   }));
@@ -234,7 +235,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const block = (label: string, items: Problem[]) => [`- ${label}: ${items.length}.`, ...listLines(items)];
 
   // hreflang: judged for pages that list alternates. Return links and targets only for crawled pages.
-  const byUrl = new Map(rows.map((r) => [r.url, r]));
+  const byUrl = new Map(checked.map((r) => [r.url, r]));
   const norm = (url: string) => {
     try {
       return normalizeUrl(url);
@@ -263,7 +264,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   }
 
   // Sitemap URLs that were crawled and should not be listed
-  const inSitemap = rows.filter((r) => r.source === "sitemap");
+  const inSitemap = checked.filter((r) => r.source === "sitemap");
   const sitemapBad: Problem[] = inSitemap.flatMap((r) => {
     const reasons = [
       r.status !== null && r.status >= 400 ? `status ${r.status}` : "",
@@ -341,7 +342,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...block("Alternates that fail or redirect", hreflangTarget),
     "",
     "## Sitemap",
-    `- Sitemap URLs in this run: ${inSitemap.length}.`,
+    `- Sitemap URLs checked in this run: ${inSitemap.length}.`,
     ...block("Listed URLs that should not be listed", sitemapBad),
     ...block("lastmod in the future", futureLastmod),
     "",
