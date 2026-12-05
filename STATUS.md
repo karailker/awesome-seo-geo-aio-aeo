@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-11-23. Phase: P12 in progress (P0–P11 done). Plugin 0.2.4 is published; the work after it (below) is committed and waits for a release. Plugin is distributed through the marketplace (`awesome-seo-marketplace`) and npm.
+Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/research/2026-12-05-claude-seo-parity-plan.md`). Release prepared: plugin 0.2.5, core 0.2.7, MCP servers 0.2.2 (publish pending). Plugin is distributed through the marketplace (`awesome-seo-marketplace`) and npm.
 
 ## Phases
 
@@ -22,13 +22,12 @@ Date: 2026-11-23. Phase: P12 in progress (P0–P11 done). Plugin 0.2.4 is publis
 
 ## Packages and distribution
 
-| Package | Latest on npm | Notes |
+| Package | Version in the repo | Notes |
 |---|---|---|
-| `@karailker/awesome-seo-core` | 0.2.3 (0.2.4 prepared, publish pending) | 0.2.4: GEO author and date checks apply to article pages only, stale values are removed on re-derivation, technical-audit lists Search Console pages not crawled (`--gsc`), sitemap-ingest reports `created`. |
-| `@karailker/awesome-seo-mcp-performance` | 0.1.1 | 0.1.0 pinned core 0.1.0, which lacks `drizzle-orm` and crashed at start. 0.1.1 depends on core 0.2.0. |
-| `@karailker/awesome-seo-mcp-google` | 0.1.0 | Connects through the plugin |
-| `@karailker/awesome-seo-mcp-bing` | 0.1.0 | Connects through the plugin |
-| `@karailker/awesome-seo-mcp-yandex` | 0.1.0 (0.1.1 prepared, publish pending) | 0.1.1 fixes the host ownership read: every host looked unverified and every response carried the warning. |
+| `@karailker/awesome-seo-core` | 0.2.7 (publish pending) | New CLI commands and technical checks, schema version 5 |
+| `@karailker/awesome-seo-mcp-google` | 0.2.2 (publish pending) | Merchant pagination, health variables |
+| `@karailker/awesome-seo-mcp-performance` | 0.2.2 (publish pending) | `performance_crux_history` |
+| `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.2 (publish pending) | Republished because they pin the exact core version |
 
 - Plugin manifest `.claude-plugin/plugin.json` (0.2.0) declares the five MCP servers. The root `.mcp.json` was removed. A project-scope copy of the write servers used tool names that the approval hook does not match, so writes ran ungated in the repo directory.
 - The crawl server writes under `${CLAUDE_PROJECT_DIR}/data` (`AWESOME_SEO_DATA_DIR`). Takes effect after a Claude Code restart.
@@ -41,6 +40,7 @@ Date: 2026-11-23. Phase: P12 in progress (P0–P11 done). Plugin 0.2.4 is publis
 - 2026-11-06: core 73 (Vitest, 13 files, includes `src/cli.test.ts` with 8 CLI tests), performance 19. Typecheck passes.
 - 2026-11-06 (before the 0.2.4 release): core 90 (Vitest, 14 files), performance 19, yandex 20, bing 9, google 22, crawl 48 (pytest). Typecheck, build and `claude plugin validate .` pass. Packed core 0.2.4 installed in a clean directory and smoke-tested.
 - 2026-11-23: core 217 (Vitest), google 28, yandex 20, bing 9, performance 19, crawl 53 (pytest), evaluation 14. `corepack pnpm verify`, `corepack pnpm evaluate` and `claude plugin validate .` pass. `/site-check` and `/site-audit` are covered by structure tests (every tool, CLI command and path they name exists) and the `audit` CLI by tests; the commands themselves have not yet been run end to end inside Claude Code.
+- 2026-12-05: core 248, google 28, yandex 20, bing 9, performance 21, crawl 60, evaluation 14. The packed core installs in a clean folder and runs `migrate` and `seed`.
 - `claude plugin validate .` passes with warnings.
 
 ## Live checks done (read-only unless noted)
