@@ -1,5 +1,5 @@
 """Crawl MCP server: crawl_health, crawl_capabilities, crawl_discover_sitemap (P2),
-crawl_fetch_pages, crawl_extract_structured_data, crawl_check_access (P4). All read-only.
+crawl_fetch_pages, crawl_extract_structured_data, crawl_check_access (P4), crawl_check_transport. All read-only.
 
 The crawler never writes to SQLite (docs/ARCHITECTURE.md); it writes JSONL snapshots that
 packages/core ingests.
@@ -20,6 +20,7 @@ from crawl_server.env import load_project_env
 from crawl_server.fetch import crawl_pages, fetch_single
 from crawl_server.render import RENDER_WARNING
 from crawl_server.sitemap import DATA_DIR_ENV, DEFAULT_URL_CAP, MAX_URL_CAP, discover_sitemap, resolve_output_path
+from crawl_server.transport import check_transport
 
 SERVER_NAME = "crawl"
 VERSION = "0.0.1"
@@ -34,6 +35,7 @@ TOOLS = [
     {"name": "crawl_fetch_pages", "access": "read", "credentials": []},
     {"name": "crawl_extract_structured_data", "access": "read", "credentials": []},
     {"name": "crawl_check_access", "access": "read", "credentials": []},
+    {"name": "crawl_check_transport", "access": "read", "credentials": []},
 ]
 
 MAX_SAMPLE_URLS = 200
@@ -178,6 +180,17 @@ def crawl_check_access(site_root: str, sample_urls: list[str]) -> dict[str, Any]
         return _invalid("every sample URL must be http(s)")
     with httpx.Client() as client:
         return check_access(site_root, sample_urls, client)
+
+
+@mcp.tool(name="crawl_check_transport")
+def crawl_check_transport(site_root: str) -> dict[str, Any]:
+    """HTTPS certificate expiry, security headers, http to https redirect and the www / non-www host of a
+    site. Three requests plus robots.txt. Unknown values are null. Nothing is written.
+    """
+    if urlsplit(site_root).scheme not in ("http", "https"):
+        return _invalid("site_root must be an http(s) URL")
+    with httpx.Client() as client:
+        return check_transport(site_root, client)
 
 
 def main() -> None:

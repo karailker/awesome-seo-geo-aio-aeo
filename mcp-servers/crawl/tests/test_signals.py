@@ -70,3 +70,22 @@ def test_collects_unique_internal_links_without_fragments():
         "https://www.example.com/c",
         "https://example.com/dir/page",
     ]
+
+
+def test_keeps_the_static_values_next_to_a_rendered_page(monkeypatch):
+    from crawl_server import fetch
+
+    static = "<html><head><title>Loading</title></head><body></body></html>"
+    rendered = "<html><head><title>Real</title></head><body>one two three</body></html>"
+    monkeypatch.setattr(fetch, "render_html", lambda url: rendered)
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=static)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        record = fetch_page(Fetcher(client), "https://example.com/p", render=True)
+
+    assert record["title"] == "Real"
+    assert record["signals"]["static"] == {"title": "Loading", "canonical": None, "meta_robots": None, "word_count": 0}

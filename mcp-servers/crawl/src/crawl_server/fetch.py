@@ -139,6 +139,7 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
 
     body = resp.content[:MAX_HTML_BYTES]
     html = body.decode(resp.encoding or "utf-8", errors="replace")
+    static_html = html
     if render:
         try:
             html = render_html(current)
@@ -147,6 +148,14 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
             record["errors"].append({"code": "RENDER_FAILED", "message": str(exc), "retryable": False})
     try:
         fields = extract_page(html, current)
+        if record["rendered"]:  # keep what a client without JavaScript sees, for comparison
+            static = extract_page(static_html, current)
+            fields["signals"]["static"] = {
+                "title": static["title"],
+                "canonical": static["canonical"],
+                "meta_robots": static["signals"]["meta_robots"],
+                "word_count": static["word_count"],
+            }
     except Exception:  # extraction must not abort the run; the error code is enough for the report
         record["errors"].append({"code": "EXTRACT_FAILED", "message": "HTML extraction failed", "retryable": False})
         return record
