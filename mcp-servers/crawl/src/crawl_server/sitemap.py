@@ -30,6 +30,7 @@ MAX_SITEMAP_BYTES = 50 * 1024 * 1024  # decompressed size limit (zip-bomb guard)
 REQUEST_TIMEOUT_SECONDS = 20.0
 # Per-host minimum interval. Default 1 req/s; slower is always allowed, faster needs confirmation.
 MIN_INTERVAL_SECONDS = 1.0
+MAX_EXTRA_DELAY_SECONDS = 10.0  # added per host after it answers 429
 USER_AGENT_PRODUCT = "awesome-seo-geo-aio-aeo/0.0.1"
 CONTACT_ENV = "AWESOME_SEO_CONTACT_URL"
 CONTACT_PLACEHOLDER = "contact-url-not-configured"
@@ -56,14 +57,18 @@ class Fetcher:
     def __init__(self, client: httpx.Client) -> None:
         self._client = client
         self._last_request: dict[str, float] = {}
+        self.extra_delay: dict[str, float] = {}
         # origin -> parser, or None when robots.txt could not be read (fail closed).
         self._robots: dict[str, RobotFileParser | None] = {}
+
+    def slow_down(self, host: str, step: float) -> None:
+        self.extra_delay[host] = min(self.extra_delay.get(host, 0.0) + step, MAX_EXTRA_DELAY_SECONDS)
 
     def get(self, url: str, follow_redirects: bool = True) -> httpx.Response:
         host = urlsplit(url).netloc
         last = self._last_request.get(host)
         if last is not None:
-            wait = MIN_INTERVAL_SECONDS - (time.monotonic() - last)
+            wait = MIN_INTERVAL_SECONDS + self.extra_delay.get(host, 0.0) - (time.monotonic() - last)
             if wait > 0:
                 time.sleep(wait)
         self._last_request[host] = time.monotonic()

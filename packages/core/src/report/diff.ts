@@ -9,7 +9,7 @@ const LIST_CAP = 20;
 const SIZE_WARNING_RATIO = 0.5; // the smaller run is less than half the larger one
 
 type Row = { id: string; url: string; status: number | null; hash: string | null; title: string | null; canonical: string | null; started: string;
-  description: string | null; headings: string | null; structured: string | null; hreflang: string | null; signals: string | null };
+  description: string | null; headings: string | null; structured: string | null; hreflang: string | null; signals: string | null; errors: string | null };
 
 const h1Of = (r: Row) => (JSON.parse(r.headings ?? "[]") as { level: number; text: string }[]).filter((h) => h.level === 1).map((h) => h.text).join(" | ");
 const typesOf = (r: Row) => [...new Set((JSON.parse(r.structured ?? "[]") as { type?: string }[]).map((i) => i.type ?? "?"))].sort().join(", ");
@@ -21,11 +21,12 @@ function rowsOf(store: Store, siteId: string, runId: string): Map<string, Row> {
   const rows = store.sqlite
     .prepare(
       `SELECT r.id AS id, p.url AS url, r.status AS status, r.content_hash AS hash, r.title AS title, r.canonical AS canonical, r.fetched_at AS started,
-              r.meta_description AS description, r.headings_json AS headings, r.structured_data_json AS structured, r.hreflang_json AS hreflang, r.signals_json AS signals
+              r.meta_description AS description, r.headings_json AS headings, r.structured_data_json AS structured, r.hreflang_json AS hreflang, r.signals_json AS signals, r.errors_json AS errors
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ? AND p.site_id = ? ORDER BY p.url`,
     )
     .all(runId, siteId) as Row[];
-  return new Map(rows.map((r) => [r.url, r]));
+  // a rate-limited or unrequested URL has unknown state: it is not a change
+  return new Map(rows.filter((r) => !/"(RATE_LIMITED|NOT_REQUESTED)"/.test(r.errors ?? "")).map((r) => [r.url, r]));
 }
 
 type Change = { url: string; detail: string };

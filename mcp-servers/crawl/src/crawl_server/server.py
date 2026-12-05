@@ -144,7 +144,7 @@ def crawl_fetch_pages(
     with httpx.Client() as client:
         result = crawl_pages(source_urls, target, data_dir, client, want_raw=store_raw_html, render=render)
     if render:
-        result["warnings"] = [RENDER_WARNING]
+        result["warnings"] = [*result["warnings"], RENDER_WARNING]
     return result
 
 

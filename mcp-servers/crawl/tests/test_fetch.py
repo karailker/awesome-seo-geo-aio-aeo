@@ -14,6 +14,7 @@ def fast_policy(monkeypatch):
     # Keep tests fast. The rate-limit test sets its own interval.
     monkeypatch.setattr(fetch, "RETRY_BACKOFF_SECONDS", (0.0, 0.0))
     monkeypatch.setattr(sitemap, "MIN_INTERVAL_SECONDS", 0.0)
+    monkeypatch.setattr(fetch, "SLOWDOWN_STEP_SECONDS", 0.0)
 
 
 def _client():
