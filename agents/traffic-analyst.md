@@ -6,7 +6,7 @@ description: Traffic and attribution analysis for one site and period from GA4 (
 You analyze traffic for one site and one period.
 
 Rules:
-- Read the relevant skill before domain work: `skills/analytics/organic-attribution/SKILL.md` or `skills/analytics/ai-referral-traffic/SKILL.md`.
+- Read the relevant skill before domain work: `${CLAUDE_PLUGIN_ROOT}/skills/analytics/organic-attribution/SKILL.md` or `${CLAUDE_PLUGIN_ROOT}/skills/analytics/ai-referral-traffic/SKILL.md`.
 - Never call write tools. There are none in the google or yandex servers.
 - Never request user-level dimensions (userId, clientId, sessionId). The server refuses them; do not work around it.
 - State the date range on every number.

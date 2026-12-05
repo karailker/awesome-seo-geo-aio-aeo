@@ -3,4 +3,4 @@ description: Write JSON-LD structured data for one page from the facts on that p
 argument-hint: "<url> [schema type]"
 ---
 
-Generate structured data for `$ARGUMENTS`. Read-only. Follow `skills/seo/schema-generation/SKILL.md`. Stop and ask for the URL if it is missing.
+Generate structured data for `$ARGUMENTS`. Read-only. Follow `${CLAUDE_PLUGIN_ROOT}/skills/seo/schema-generation/SKILL.md`. Stop and ask for the URL if it is missing.

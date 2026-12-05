@@ -3,7 +3,7 @@ description: GEO, AIO, and AEO audit of the latest crawl run. Measured facts and
 argument-hint: "[origin] (default: the seeded site)"
 ---
 
-Run the GEO/AIO/AEO audit for `$ARGUMENTS`. Read-only. Rules: `docs/ROADMAP.md` P6, `docs/SECURITY-AND-APPROVAL.md`.
+Run the GEO/AIO/AEO audit for `$ARGUMENTS`. Read-only. Rules: `${CLAUDE_PLUGIN_ROOT}/docs/ROADMAP.md` P6, `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`.
 
 1. Make sure the database is current (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate`) and the site is seeded. If not, stop and say so.
 2. The crawl run must exist: if `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo geo-audit` reports no crawl run, tell the user to run `/crawl-run` first. Do not crawl here.

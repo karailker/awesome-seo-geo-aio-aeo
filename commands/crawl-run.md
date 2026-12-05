@@ -16,4 +16,4 @@ Crawl the seeded site's URLs. Read-only. The site gets one request per second pe
    - `store_raw_html`: false (default; only change it if the user asks)
 6. If the result has `ok: false`, report the errors and stop. Do not ingest.
 7. Otherwise run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo crawl-ingest --origin <origin> data/<output_path>`. The script skips a run that is already stored.
-8. Report what the tools returned: run id, URL count, ok, robots-blocked, and error counts, and the error codes (`ROBOTS_DISALLOWED`, `NOT_FOUND`, `HTTP_ERROR`, `TIMEOUT`, `ROBOTS_UNAVAILABLE`, `NOT_HTML`, `EXTRACT_FAILED`, `TOO_MANY_REDIRECTS`). Do not claim a page's status that the run did not record. A robots-blocked page is "not fetched", not "missing".
+8. Report what the tools returned: run id, URL count, ok, robots-blocked, and error counts, and the error codes (`RATE_LIMITED`, `NOT_REQUESTED`, `ROBOTS_DISALLOWED`, `NOT_FOUND`, `HTTP_ERROR`, `TIMEOUT`, `ROBOTS_UNAVAILABLE`, `NOT_HTML`, `EXTRACT_FAILED`, `TOO_MANY_REDIRECTS`). Do not claim a page's status that the run did not record. A robots-blocked page is "not fetched", not "missing".

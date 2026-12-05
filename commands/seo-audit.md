@@ -3,7 +3,7 @@ description: Search Console and sitemap audit for one period. Every finding cite
 argument-hint: "<origin> <start YYYY-MM-DD> <end YYYY-MM-DD>"
 ---
 
-Run the search-only SEO audit for `$ARGUMENTS`. Read-only: no approval needed. Source of truth for the rules: `docs/AGENTS-AND-SKILLS.md` and `docs/SECURITY-AND-APPROVAL.md`.
+Run the search-only SEO audit for `$ARGUMENTS`. Read-only: no approval needed. Source of truth for the rules: `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md` and `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`.
 
 1. Parse `origin`, `start`, `end`. Stop if any is missing or a date is not `YYYY-MM-DD`.
 2. Make sure the database is current (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate`) and the site is seeded (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>`). If not, stop and say so.
