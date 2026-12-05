@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/research/2026-12-05-claude-seo-parity-plan.md`). Release prepared: plugin 0.2.5, core 0.2.7, MCP servers 0.2.2 (publish pending). Plugin is distributed through the marketplace (`awesome-seo-marketplace`) and npm.
+Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/research/2026-12-05-claude-seo-parity-plan.md`). Plugin 0.2.5 was published (tag v0.2.5); its headless `/site-check` on erolav.com did not finish because the site rate-limits the crawler. Fix prepared: plugin 0.2.6, core 0.2.8 (publish pending); MCP servers stay at 0.2.2. Plugin is distributed through the marketplace (`awesome-seo-marketplace`) and npm.
 
 ## Phases
 
@@ -24,10 +24,10 @@ Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/res
 
 | Package | Version in the repo | Notes |
 |---|---|---|
-| `@karailker/awesome-seo-core` | 0.2.7 (publish pending) | New CLI commands and technical checks, schema version 5 |
-| `@karailker/awesome-seo-mcp-google` | 0.2.2 (publish pending) | Merchant pagination, health variables |
-| `@karailker/awesome-seo-mcp-performance` | 0.2.2 (publish pending) | `performance_crux_history` |
-| `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.2 (publish pending) | Republished because they pin the exact core version |
+| `@karailker/awesome-seo-core` | 0.2.8 (publish pending) | New CLI commands and technical checks, schema version 5 |
+| `@karailker/awesome-seo-mcp-google` | 0.2.2 | Merchant pagination, health variables |
+| `@karailker/awesome-seo-mcp-performance` | 0.2.2 | `performance_crux_history` |
+| `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.2 | Republished because they pin the exact core version |
 
 - Plugin manifest `.claude-plugin/plugin.json` (0.2.0) declares the five MCP servers. The root `.mcp.json` was removed. A project-scope copy of the write servers used tool names that the approval hook does not match, so writes ran ungated in the repo directory.
 - The crawl server writes under `${CLAUDE_PROJECT_DIR}/data` (`AWESOME_SEO_DATA_DIR`). Takes effect after a Claude Code restart.
@@ -41,6 +41,7 @@ Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/res
 - 2026-11-06 (before the 0.2.4 release): core 90 (Vitest, 14 files), performance 19, yandex 20, bing 9, google 22, crawl 48 (pytest). Typecheck, build and `claude plugin validate .` pass. Packed core 0.2.4 installed in a clean directory and smoke-tested.
 - 2026-11-23: core 217 (Vitest), google 28, yandex 20, bing 9, performance 19, crawl 53 (pytest), evaluation 14. `corepack pnpm verify`, `corepack pnpm evaluate` and `claude plugin validate .` pass. `/site-check` and `/site-audit` are covered by structure tests (every tool, CLI command and path they name exists) and the `audit` CLI by tests; the commands themselves have not yet been run end to end inside Claude Code.
 - 2026-12-05: core 248, google 28, yandex 20, bing 9, performance 21, crawl 60, evaluation 14. The packed core installs in a clean folder and runs `migrate` and `seed`.
+- 2026-12-05: crawl 65, core 250. Live: 12 erolav.com URLs; the crawl stopped after 3 rate-limited URLs and wrote 7 as `NOT_REQUESTED` (about 3 minutes). Why the site limits the crawler is unknown.
 - `claude plugin validate .` passes with warnings.
 
 ## Live checks done (read-only unless noted)
