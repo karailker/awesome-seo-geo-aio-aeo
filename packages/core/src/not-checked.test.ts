@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openStore, upsertSite, type Store } from "./db/store.js";
 import { ingestCrawlJsonl } from "./ingest/crawl.js";
+import { ingestSitemapJsonl } from "./ingest/sitemap.js";
 import { buildCrawlDiff } from "./report/diff.js";
 import { buildTechnicalAudit } from "./report/technical-audit.js";
 
@@ -41,6 +42,17 @@ describe("rate-limited and unrequested URLs", () => {
     expect(report).toContain("2 URL(s) were not checked (NOT_REQUESTED 1, RATE_LIMITED 1)");
     expect(report).toContain("1 + 0 + 0 + 2 = 3 URLs in the run: matches");
     expect(basis).toMatchObject({ errored: 2, urls: 3 });
+  });
+
+  it("are not judged as bad sitemap entries or failing hreflang targets", () => {
+    ingestSitemapJsonl(store, "s", JSON.stringify({ run_id: "sm", collected_at: "2026-11-05T09:00:00.000Z", url: `${ORIGIN}/a`, lastmod: null, sitemap_url: `${ORIGIN}/sitemap.xml` }));
+    const alternates = [{ lang: "en", href: `${ORIGIN}/` }, { lang: "de", href: `${ORIGIN}/a` }];
+    ingestCrawlJsonl(store, "s", [line("r", "/", { hreflang: alternates }), limited("r", "/a", 429, "RATE_LIMITED")].join("\n"), null);
+
+    const { facts } = buildTechnicalAudit(store, { siteId: "s", origin: ORIGIN, runId: "r" });
+
+    expect(facts.map((f) => f.id)).not.toContain("technical-sitemap-not-indexable");
+    expect(facts.map((f) => f.id)).not.toContain("technical-hreflang-target");
   });
 
   it("are not reported as status changes between runs", () => {

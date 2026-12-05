@@ -13,7 +13,7 @@ export function technicalScore(facts: TechnicalFact[], basis: ScoreBasis): { sco
   const withheld =
     basis.pages === 0 ? "no HTML page was fetched"
     : basis.unsignalled > 0 ? `${basis.unsignalled} page(s) were crawled without page signals`
-    : basis.errored / basis.urls > MAX_FAILED_SHARE ? `${basis.errored} of ${basis.urls} URLs failed`
+    : basis.errored / basis.urls > MAX_FAILED_SHARE ? `${basis.errored} of ${basis.urls} URLs failed or were not checked`
     : null;
   if (withheld) return { score: null, withheld };
   const lost = facts.reduce((sum, f) => sum + points(f, basis.pages), 0);
