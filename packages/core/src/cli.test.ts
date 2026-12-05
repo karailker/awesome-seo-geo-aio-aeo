@@ -43,7 +43,7 @@ describe("awesome-seo CLI", () => {
 
     // Then
     expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout)).toMatchObject({ ok: true, schemaVersion: 4 });
+    expect(JSON.parse(r.stdout)).toMatchObject({ ok: true, schemaVersion: 5 });
   });
 
   it("geo-audit with --access reports crawler access as checked", () => {

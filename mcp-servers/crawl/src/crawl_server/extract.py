@@ -55,6 +55,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
             headings.append({"level": int(node.tag[1]), "text": text})
 
     jsonld_errors = jsonld_syntax_errors(tree)  # before scripts are removed below
+    signals = page_signals(tree)
     for node in tree.css(_NON_CONTENT):
         node.decompose()
     body = tree.body
@@ -73,6 +74,26 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
         "content_hash": content_hash,
         "structured_data": structured_data(html, url),
         "jsonld_syntax_errors": jsonld_errors,
+        "signals": signals,
+    }
+
+
+def page_signals(tree: HTMLParser) -> dict[str, Any]:
+    """On-page signals as found in the DOM. Raw facts only; core decides what is a problem."""
+    robots = [_attr(n, "content") for n in tree.css('meta[name="robots" i], meta[name="googlebot" i]')]
+    images = tree.css("img")
+    return {
+        "meta_robots": ", ".join(v for v in robots if v) or None,
+        "viewport": tree.css_first('meta[name="viewport" i]') is not None,
+        "og": {k: tree.css_first(f'meta[property="og:{k}" i]') is not None for k in ("title", "description", "image")},
+        "twitter_card": tree.css_first('meta[name="twitter:card" i]') is not None,
+        "images": {
+            "total": len(images),
+            # alt="" marks a decorative image and is valid; only a missing attribute counts
+            "missing_alt": sum(1 for i in images if "alt" not in i.attributes),
+            "missing_dimensions": sum(1 for i in images if not (i.attributes.get("width") and i.attributes.get("height"))),
+            "lazy": sum(1 for i in images if (i.attributes.get("loading") or "").lower() == "lazy"),
+        },
     }
 
 

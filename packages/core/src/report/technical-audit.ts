@@ -6,6 +6,34 @@ import { normalizeUrl } from "../domain.js";
 
 export const LIST_CAP = 20;
 
+// Project-defined thresholds. Search engines publish no fixed limits; they cut text by display width.
+const TITLE_MAX = 60;
+const DESCRIPTION_MAX = 160;
+const URL_MAX = 100;
+
+type Signals = {
+  meta_robots?: string | null;
+  x_robots_tag?: string | null;
+  viewport?: boolean;
+  og?: { title?: boolean; description?: boolean; image?: boolean };
+  images?: { total: number; missing_alt: number; missing_dimensions: number };
+};
+
+const parseSignals = (raw: string | null): Signals | null => (raw ? (JSON.parse(raw) as Signals) : null);
+
+// "noindex" and "none" as whole directives, with or without a "botname:" prefix.
+// "max-image-preview:none" is a different directive and does not match.
+const isNoindex = (value: string | null | undefined): boolean =>
+  (value ?? "")
+    .toLowerCase()
+    .split(",")
+    .some((part) => /^\s*(?:(?!max-)[a-z-]+\s*:\s*)?(noindex|none)\s*$/.test(part));
+
+const urlIssues = (url: string): string[] => {
+  const path = new URL(url).pathname;
+  return [url.length > URL_MAX ? `longer than ${URL_MAX} characters` : "", /[A-Z]/.test(path) ? "uppercase in path" : "", path.includes("_") ? "underscore in path" : ""].filter(Boolean);
+};
+
 type Row = {
   id: string;
   url: string;
@@ -17,6 +45,8 @@ type Row = {
   hreflang: string | null;
   headings: string | null;
   words: number | null;
+  description: string | null;
+  signals: string | null;
   rendered: number | null;
   errors: string | null;
 };
@@ -34,7 +64,7 @@ function rowsFor(store: Store, runIds: string[]): Row[] {
     .prepare(
       `SELECT r.id AS id, p.url AS url, r.status AS status, r.final_url AS finalUrl, r.redirect_chain_json AS redirect,
               r.title AS title, r.canonical AS canonical, r.hreflang_json AS hreflang, r.headings_json AS headings, r.word_count AS words,
-              r.errors_json AS errors, r.rendered AS rendered, r.fetched_at AS fetchedAt
+              r.errors_json AS errors, r.rendered AS rendered, r.meta_description AS description, r.signals_json AS signals, r.fetched_at AS fetchedAt
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id IN (${marks}) ORDER BY p.url, r.fetched_at DESC`,
     )
     .all(...runIds) as (Row & { fetchedAt: string })[];
@@ -71,7 +101,7 @@ function listLines(items: Problem[]): string[] {
 }
 
 // A counted fact for summaries. Only non-zero facts are returned. Severities are project-defined.
-export type TechnicalFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium" };
+export type TechnicalFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium" | "high" };
 
 export function buildTechnicalReport(store: Store, input: TechnicalInput): string {
   return buildTechnicalAudit(store, input).report;
@@ -136,6 +166,37 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const notHtml = rows.filter((r) => codesOf(r).includes("NOT_HTML"));
   const extractFailed = rows.filter((r) => codesOf(r).includes("EXTRACT_FAILED"));
 
+  // Page signals: only pages whose run recorded them are judged.
+  const signalled = ok.flatMap((r) => {
+    const s = parseSignals(r.signals);
+    return s ? [{ r, s }] : [];
+  });
+  const where = (pick: (x: { r: Row; s: Signals }) => string | false): Problem[] =>
+    signalled.flatMap((x) => {
+      const detail = pick(x);
+      return detail ? [{ url: x.r.url, rowId: x.r.id, detail }] : [];
+    });
+  const noindex = where(({ s }) => {
+    const from = [isNoindex(s.meta_robots) ? `meta robots "${s.meta_robots}"` : "", isNoindex(s.x_robots_tag) ? `X-Robots-Tag "${s.x_robots_tag}"` : ""].filter(Boolean);
+    return from.length > 0 && from.join(", ");
+  });
+  const viewportMissing = where(({ s }) => s.viewport === false && "no viewport meta tag");
+  const ogMissing = where(({ s }) => {
+    const missing = Object.entries(s.og ?? {}).filter(([, present]) => !present).map(([k]) => `og:${k}`);
+    return missing.length > 0 && `missing ${missing.join(", ")}`;
+  });
+  const altMissing = where(({ s }) => !!s.images?.missing_alt && `${s.images.missing_alt} of ${s.images.total} image(s) have no alt attribute`);
+  const dimensionsMissing = where(({ s }) => !!s.images?.missing_dimensions && `${s.images.missing_dimensions} of ${s.images.total} image(s) lack width or height`);
+  const descriptionMissing = where(({ r }) => !r.description && "no meta description");
+  const descriptionLong = where(({ r }) => (r.description?.length ?? 0) > DESCRIPTION_MAX && `${r.description?.length} characters`);
+  const titleLong = where(({ r }) => (r.title?.length ?? 0) > TITLE_MAX && `${r.title?.length} characters`);
+  const urlProblems = ok.flatMap((r) => {
+    const issues = urlIssues(r.url);
+    return issues.length > 0 ? [{ url: r.url, rowId: r.id, detail: issues.join(", ") }] : [];
+  });
+  const unsignalled = ok.length - signalled.length;
+  const block = (label: string, items: Problem[]) => [`- ${label}: ${items.length}.`, ...listLines(items)];
+
   const lines: string[] = [
     `# Technical audit: ${input.origin}`,
     "",
@@ -192,12 +253,29 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     `- 200 pages with no h1: ${noH1.length}.`,
     ...listLines(noH1.map((r) => ({ url: r.url, rowId: r.id, detail: "no h1" }))),
     "",
+    "## Indexability",
+    ...block("200 pages with noindex", noindex),
+    "",
+    "## On-page signals",
+    `- Judged on ${signalled.length} of ${ok.length} HTML page(s). Length and URL limits are project-defined.`,
+    ...block("No viewport meta tag", viewportMissing),
+    ...block("Missing Open Graph tags", ogMissing),
+    ...block("Images without alt", altMissing),
+    ...block("Images without width or height", dimensionsMissing),
+    ...block("No meta description", descriptionMissing),
+    ...block(`Meta description over ${DESCRIPTION_MAX} characters`, descriptionLong),
+    ...block(`Title over ${TITLE_MAX} characters`, titleLong),
+    ...block("URL hygiene", urlProblems),
+    "",
     "## Coverage",
     `- Search Console pages not in this crawl run: ${input.searchPages ? notCrawled.length : "not checked (no Search Console file given)"}.${input.searchPages ? " Their status, redirects and canonical were not checked." : ""}`,
     ...(input.searchPages ? notCrawled.map((u) => `- ${u} — not crawled`).slice(0, LIST_CAP) : []),
     ...(input.searchPages && notCrawled.length > LIST_CAP ? [`- ... and ${notCrawled.length - LIST_CAP} more`] : []),
     "",
     "## Missing data",
+    ...(unsignalled > 0
+      ? [`- ${unsignalled} page(s) were crawled without page signals (older crawler), so noindex, viewport, social tags and images are unknown for them. Crawl again.`]
+      : []),
     ...(robotsUnknown.length > 0
       ? [`- Robots status unknown for ${robotsUnknown.length} URL(s) (ROBOTS_UNAVAILABLE). Access is unknown; these are not treated as allowed or blocked.`]
       : []),
@@ -213,6 +291,15 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "",
   ];
   const facts: TechnicalFact[] = [
+    { id: "technical-noindex", title: "page(s) are set to noindex", count: noindex.length, severity: "high" as const },
+    { id: "technical-viewport-missing", title: "page(s) have no viewport meta tag", count: viewportMissing.length, severity: "medium" as const },
+    { id: "technical-img-alt-missing", title: "page(s) have images without alt", count: altMissing.length, severity: "low" as const },
+    { id: "technical-img-dimensions-missing", title: "page(s) have images without width or height", count: dimensionsMissing.length, severity: "info" as const },
+    { id: "technical-og-missing", title: "page(s) lack Open Graph tags", count: ogMissing.length, severity: "info" as const },
+    { id: "technical-description-missing", title: "page(s) have no meta description", count: descriptionMissing.length, severity: "low" as const },
+    { id: "technical-description-long", title: "page(s) have a long meta description", count: descriptionLong.length, severity: "info" as const },
+    { id: "technical-title-long", title: "page(s) have a long title", count: titleLong.length, severity: "info" as const },
+    { id: "technical-url-hygiene", title: "URL(s) are long or use uppercase or underscores", count: urlProblems.length, severity: "info" as const },
     { id: "technical-status-problems", title: "URL(s) returned an error status", count: statusProblems.length, severity: "medium" as const },
     { id: "technical-search-pages-not-crawled", title: "Search Console page(s) were not crawled", count: input.searchPages ? notCrawled.length : 0, severity: "medium" as const },
     { id: "technical-canonical-missing", title: "page(s) have no canonical", count: canonicalMissing.length, severity: "low" as const },

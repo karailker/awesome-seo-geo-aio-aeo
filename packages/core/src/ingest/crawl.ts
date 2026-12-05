@@ -30,6 +30,7 @@ const CrawlLineSchema = z.object({
   raw_html_path: z.string().nullable(),
   jsonld_syntax_errors: z.number().int().nonnegative().nullable().optional(),
   rendered: z.boolean().optional(), // absent in runs from before the field existed
+  signals: z.record(z.unknown()).nullable().optional(), // absent in runs from before the field existed
   errors: z.array(z.object({ code: z.string(), message: z.string(), retryable: z.boolean() })),
 });
 type CrawlLine = z.infer<typeof CrawlLineSchema>;
@@ -118,6 +119,7 @@ function toResult(row: CrawlLine, runId: string, pageId: string) {
     rawHtmlPath: row.raw_html_path,
     jsonldSyntaxErrors: row.jsonld_syntax_errors ?? null,
     rendered: row.rendered === undefined ? null : row.rendered ? 1 : 0,
+    signalsJson: row.signals ? json(row.signals) : null,
     errorsJson: json(row.errors),
   };
 }
