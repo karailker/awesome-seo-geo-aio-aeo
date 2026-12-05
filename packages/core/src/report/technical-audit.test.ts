@@ -96,10 +96,10 @@ describe("buildTechnicalReport", () => {
     expect(sec).toContain('shared title "Shared"');
   });
 
-  it("lists pages with hreflang alternates without judging reciprocity", () => {
+  it("lists pages with hreflang alternates and says what is judged", () => {
     const sec = section(report(), "Hreflang");
 
-    expect(sec).toContain("- Pages listing alternates: 1 (1 alternate link(s)). Reciprocity is not judged in this version.");
+    expect(sec).toContain("- Pages listing alternates: 1 (1 alternate link(s)). Return links and targets are judged only for crawled pages.");
     expect(sec).toContain("https://example.com/clean — alternates: en");
   });
 

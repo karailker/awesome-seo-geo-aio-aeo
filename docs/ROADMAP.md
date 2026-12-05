@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **Current phase: P12 (in progress)**. Done: P0–P11 (P9 read-only part done and verified on the erolav Merchant account; P10 live-tested, with a Yandex write blocked by a provider outage). Added in P12 so far: `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit`, `/site-check` and `/site-audit`. Parity with claude-seo (`docs/research/2026-12-05-claude-seo-parity-plan.md`, approved 2026-12-05): phases A (page signals), B (internal link graph) and C (transport, raw versus rendered) done. Last change: 2026-12-05. Details per phase below; the current repo state is in `STATUS.md`.
+Status: **Current phase: P12 (in progress)**. Done: P0–P11 (P9 read-only part done and verified on the erolav Merchant account; P10 live-tested, with a Yandex write blocked by a provider outage). Added in P12 so far: `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit`, `/site-check` and `/site-audit`. Parity with claude-seo (`docs/research/2026-12-05-claude-seo-parity-plan.md`, approved 2026-12-05): phases A (page signals), B (internal link graph) C (transport, raw versus rendered) and D (hreflang, sitemap, schema) done. Last change: 2026-12-05. Details per phase below; the current repo state is in `STATUS.md`.
 
 Update the status line when a phase is complete. Phases are sequential unless noted.
 

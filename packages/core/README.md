@@ -17,6 +17,7 @@ Run with `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo <command>` from 
 | `seo-audit`, `geo-audit` | Markdown reports. `geo-audit --access <file>` also stores the access result |
 | `technical-audit --origin <url> [--run <id> ...] [--gsc <file.jsonl> ...] [--transport <file.json>]` | Markdown technical report: counts, status problems, noindex, transport and security headers, raw versus rendered HTML, internal links (broken, orphans, depth), on-page signals (viewport, Open Graph, images, description and title length, URL hygiene), redirects, canonical, titles, hreflang, headings. Repeat `--run` to report several crawl runs together. `--gsc` adds the Search Console pages the crawl did not check |
 | `gsc-urls --origin <url> --gsc <pages.jsonl> [--out <file>]` | Write the Search Console pages that no crawl run fetched as crawl input (`{"url": ...}` lines), for `crawl_fetch_pages` |
+| `sitemap-generate --origin <url> --run <id> [--out <file>]` | XML sitemap of the indexable pages of a run, with their hreflang alternates |
 | `link-urls --origin <url> --run <id> [--run <id> ...] [--out <file>]` | Write the internal link targets the given runs did not fetch as crawl input |
 | `render-urls --origin <url> [--run <id>] [--out <file>]` | Write the pages of a run that returned no text (likely built by JavaScript) as crawl input for a `render: true` crawl |
 | `crawl-merge --base <file> --patch <file> --out <file> --run-id <id>` | Fold a rendered crawl into a base crawl file; the result is one new run to `crawl-ingest` |

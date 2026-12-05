@@ -3,10 +3,22 @@
 // A URL that robots blocked is "not fetched", never "missing". Nothing is inferred from URLs that were not fetched.
 import type { Store } from "../db/store.js";
 import { normalizeUrl } from "../domain.js";
+import { isValidHreflang } from "../hreflang.js";
+import { isNoindex, isNoindexRow } from "../indexability.js";
 import { linkGraph } from "../links.js";
 import { transportSummary } from "../transport.js";
 
 export const LIST_CAP = 20;
+
+// Types Google Search no longer shows as a rich result, per developers.google.com/search/updates (read 2026-12-05).
+// VERIFY: entries before November 2025 come from a summary of that page. The markup is not an error.
+const RETIRED_TYPES: Record<string, string> = {
+  FAQPage: "no longer shown (2026-05)",
+  HowTo: "no longer shown (2023-09)",
+  SpecialAnnouncement: "no longer shown (2025-09)",
+  ClaimReview: "being phased out (2025-06)",
+  PracticeProblem: "no longer shown (2026-01)",
+};
 
 // Project-defined thresholds. Search engines publish no fixed limits; they cut text by display width.
 const TITLE_MAX = 60;
@@ -23,14 +35,6 @@ type Signals = {
 };
 
 const parseSignals = (raw: string | null): Signals | null => (raw ? (JSON.parse(raw) as Signals) : null);
-
-// "noindex" and "none" as whole directives, with or without a "botname:" prefix.
-// "max-image-preview:none" is a different directive and does not match.
-const isNoindex = (value: string | null | undefined): boolean =>
-  (value ?? "")
-    .toLowerCase()
-    .split(",")
-    .some((part) => /^\s*(?:(?!max-)[a-z-]+\s*:\s*)?(noindex|none)\s*$/.test(part));
 
 const urlIssues = (url: string): string[] => {
   const path = new URL(url).pathname;
@@ -52,6 +56,10 @@ type Row = {
   signals: string | null;
   rendered: number | null;
   errors: string | null;
+  source: string;
+  lastmod: string | null;
+  structured: string | null;
+  fetchedAt: string;
 };
 
 // searchPages: page URLs from Search Console. Those missing from the crawl run were never checked.
@@ -67,10 +75,10 @@ function rowsFor(store: Store, runIds: string[]): Row[] {
     .prepare(
       `SELECT r.id AS id, p.url AS url, r.status AS status, r.final_url AS finalUrl, r.redirect_chain_json AS redirect,
               r.title AS title, r.canonical AS canonical, r.hreflang_json AS hreflang, r.headings_json AS headings, r.word_count AS words,
-              r.errors_json AS errors, r.rendered AS rendered, r.meta_description AS description, r.signals_json AS signals, r.fetched_at AS fetchedAt
+              r.errors_json AS errors, r.rendered AS rendered, r.meta_description AS description, r.signals_json AS signals, p.source AS source, p.lastmod AS lastmod, r.structured_data_json AS structured, r.fetched_at AS fetchedAt
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id IN (${marks}) ORDER BY p.url, r.fetched_at DESC`,
     )
-    .all(...runIds) as (Row & { fetchedAt: string })[];
+    .all(...runIds) as Row[];
   // one row per URL: the latest fetch
   const seen = new Set<string>();
   return rows.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
@@ -220,6 +228,56 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const deep: Problem[] = graph.deep.map((d) => ({ url: d.row.url, rowId: d.row.id, detail: `${d.clicks} clicks from the home page` }));
   const block = (label: string, items: Problem[]) => [`- ${label}: ${items.length}.`, ...listLines(items)];
 
+  // hreflang: judged for pages that list alternates. Return links and targets only for crawled pages.
+  const byUrl = new Map(rows.map((r) => [r.url, r]));
+  const norm = (url: string) => {
+    try {
+      return normalizeUrl(url);
+    } catch {
+      return url;
+    }
+  };
+  const alternatesOf = (r: Row) => parseArray<{ lang?: string; href?: string }>(r.hreflang);
+  const hreflangCode: Problem[] = [];
+  const hreflangSelf: Problem[] = [];
+  const hreflangReturn: Problem[] = [];
+  const hreflangTarget: Problem[] = [];
+  for (const { row, alternates } of hreflangPages) {
+    const own = new Set([row.url, norm(row.finalUrl ?? row.url)]);
+    const add = (list: Problem[], detail: string) => list.push({ url: row.url, rowId: row.id, detail });
+    const bad = alternates.map((a) => a.lang ?? "").filter((code) => !isValidHreflang(code));
+    if (bad.length > 0) add(hreflangCode, `invalid code(s): ${bad.join(", ")}`);
+    const hrefs = new Set(alternates.map((a) => norm(a.href ?? "")));
+    if (![...own].some((u) => hrefs.has(u))) add(hreflangSelf, "does not list itself");
+    for (const href of hrefs) {
+      const target = byUrl.get(href);
+      if (!target || own.has(href)) continue;
+      if (target.status !== 200 || parseArray<unknown>(target.redirect).length > 0) add(hreflangTarget, `alternate ${href} answers ${target.status} or redirects`);
+      else if (!alternatesOf(target).some((a) => own.has(norm(a.href ?? "")))) add(hreflangReturn, `no return link from ${href}`);
+    }
+  }
+
+  // Sitemap URLs that were crawled and should not be listed
+  const inSitemap = rows.filter((r) => r.source === "sitemap");
+  const sitemapBad: Problem[] = inSitemap.flatMap((r) => {
+    const reasons = [
+      r.status !== null && r.status >= 400 ? `status ${r.status}` : "",
+      parseArray<unknown>(r.redirect).length > 0 ? "redirects" : "",
+      isNoindexRow(r.signals) ? "noindex" : "",
+      r.canonical && r.finalUrl && r.canonical !== r.finalUrl ? "canonical points elsewhere" : "",
+    ].filter(Boolean);
+    return reasons.length > 0 ? [{ url: r.url, rowId: r.id, detail: reasons.join(", ") }] : [];
+  });
+  const futureLastmod: Problem[] = inSitemap
+    .filter((r) => r.lastmod && Date.parse(r.lastmod) > Date.parse(r.fetchedAt) + 86_400_000)
+    .map((r) => ({ url: r.url, rowId: r.id, detail: `lastmod ${r.lastmod} is after the crawl` }));
+
+  const retired: Problem[] = ok.flatMap((r) => {
+    const types = parseArray<{ type?: string | null }>(r.structured).flatMap((i) => (i.type ?? "").split(",").map((t) => t.split("/").pop() ?? ""));
+    const found = [...new Set(types)].filter((t) => t in RETIRED_TYPES);
+    return found.length > 0 ? [{ url: r.url, rowId: r.id, detail: found.map((t) => `${t}: ${RETIRED_TYPES[t]}`).join("; ") }] : [];
+  });
+
   const lines: string[] = [
     `# Technical audit: ${input.origin}`,
     "",
@@ -263,7 +321,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ),
     "",
     "## Hreflang",
-    `- Pages listing alternates: ${hreflangPages.length} (${alternateTotal} alternate link(s)). Reciprocity is not judged in this version.`,
+    `- Pages listing alternates: ${hreflangPages.length} (${alternateTotal} alternate link(s)). Return links and targets are judged only for crawled pages.`,
     ...listLines(
       hreflangPages.map((x) => ({
         url: x.row.url,
@@ -271,6 +329,20 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
         detail: `alternates: ${x.alternates.map((a) => a.lang ?? "?").join(", ")}`,
       })),
     ),
+    "",
+    ...block("Invalid hreflang codes", hreflangCode),
+    ...block("Pages not listing themselves", hreflangSelf),
+    ...block("Missing return links", hreflangReturn),
+    ...block("Alternates that fail or redirect", hreflangTarget),
+    "",
+    "## Sitemap",
+    `- Sitemap URLs in this run: ${inSitemap.length}.`,
+    ...block("Listed URLs that should not be listed", sitemapBad),
+    ...block("lastmod in the future", futureLastmod),
+    "",
+    "## Structured data types",
+    "- Types Google no longer shows as a rich result. The markup is valid and may serve other consumers.",
+    ...block("Pages with such a type", retired),
     "",
     "## Headings",
     `- 200 pages with no h1: ${noH1.length}.`,
@@ -349,6 +421,13 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-two-hosts", title: "pair of www and non-www hosts both serving pages", count: transport?.counts.twoHosts ?? 0, severity: "low" as const },
     { id: "technical-security-headers", title: "security header(s) are missing", count: transport?.counts.headersMissing ?? 0, severity: "info" as const },
     { id: "technical-render-differs", title: "page(s) differ between static and rendered HTML", count: renderDiffers.length, severity: "low" as const },
+    { id: "technical-sitemap-not-indexable", title: "sitemap URL(s) should not be listed", count: sitemapBad.length, severity: "medium" as const },
+    { id: "technical-sitemap-lastmod-future", title: "sitemap URL(s) have a lastmod in the future", count: futureLastmod.length, severity: "info" as const },
+    { id: "technical-hreflang-code", title: "page(s) use an invalid hreflang code", count: hreflangCode.length, severity: "medium" as const },
+    { id: "technical-hreflang-self", title: "page(s) do not list themselves in hreflang", count: hreflangSelf.length, severity: "low" as const },
+    { id: "technical-hreflang-return", title: "hreflang return link(s) are missing", count: hreflangReturn.length, severity: "medium" as const },
+    { id: "technical-hreflang-target", title: "hreflang alternate(s) fail or redirect", count: hreflangTarget.length, severity: "medium" as const },
+    { id: "technical-schema-retired", title: "page(s) use a type Google no longer shows", count: retired.length, severity: "info" as const },
     { id: "technical-status-problems", title: "URL(s) returned an error status", count: statusProblems.length, severity: "medium" as const },
     { id: "technical-search-pages-not-crawled", title: "Search Console page(s) were not crawled", count: input.searchPages ? notCrawled.length : 0, severity: "medium" as const },
     { id: "technical-canonical-missing", title: "page(s) have no canonical", count: canonicalMissing.length, severity: "low" as const },

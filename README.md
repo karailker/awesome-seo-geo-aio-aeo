@@ -59,6 +59,8 @@ Then, in Claude Code, one command is enough: `/site-check` (quick sample) or `/s
 | `/sitemap-sync` | Discovers sitemap URLs and stores them |
 | `/site-check` | Quick check of the whole site: connections, a 50-URL sample crawl, search, traffic, performance, one combined report. No tool choice needed |
 | `/site-audit` | Full deep audit: every connected source, full crawl, rendering of script-built pages, Search Console URLs, change since the last run, performance sample, evidence-auditor check |
+| `/sitemap-generate` | Writes an XML sitemap from the indexable crawled pages |
+| `/schema-generate` | JSON-LD for one page, from the facts on that page |
 | `/crawl-run` | Crawls discovered URLs (robots.txt on every hop, 1 request per second per host) and stores the results |
 | `/seo-audit` | Search Console, GA4, Bing, Yandex, and sitemap reconciliation, with traffic and AI referral sections |
 | `/geo-audit`, `/aio-audit`, `/aeo-audit` | GEO, AIO, and AEO checks: citation readiness, AI crawler access, llms.txt, structured data validation |
@@ -91,6 +93,7 @@ The CLI is published as `@karailker/awesome-seo-core` and runs with `npx`:
 | `seo-audit`, `geo-audit` | Markdown reports (inputs: `--gsc`, `--ga4`, `--metrica`, `--bing`, `--yandex`, `--access`) |
 | `technical-audit` | Markdown technical report for one or more crawl runs (`--origin`, optional repeated `--run`, optional `--gsc`) |
 | `gsc-urls` | Search Console pages no crawl run fetched, written as crawl input |
+| `sitemap-generate` | XML sitemap of the indexable pages of a crawl run (local file) |
 | `link-urls` | Internal link targets not yet crawled, written as crawl input |
 | `render-urls`, `crawl-merge` | Pages with no static text, and folding a rendered crawl of them into a run |
 | `diff` | Change report between two crawl runs or two sitemap snapshots |
