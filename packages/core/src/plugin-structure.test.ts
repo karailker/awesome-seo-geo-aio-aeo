@@ -76,12 +76,14 @@ describe("plugin content", () => {
     expect(bad).toEqual([]);
   });
 
-  it("refers only to repository paths that exist", () => {
+  it("refers to plugin files through the plugin root, and only to ones that exist", () => {
     const bad: string[] = [];
     for (const file of ALL) {
-      for (const m of read(file).matchAll(/`((?:docs|hooks|packages|mcp-servers|knowledge|skills|commands|agents)\/[A-Za-z0-9_./-]+)`/g)) {
-        const path = m[1] as string;
-        if (!existsSync(join(ROOT, path))) bad.push(`${file}: ${path}`);
+      for (const m of read(file).matchAll(/`(\$\{CLAUDE_PLUGIN_ROOT\}\/)?((?:docs|hooks|packages|mcp-servers|knowledge|skills|commands|agents)\/[A-Za-z0-9_./-]+)`/g)) {
+        const path = m[2] as string;
+        // a bare path would be looked up in the user's project, where it does not exist
+        if (!m[1]) bad.push(`${file}: ${path} lacks the plugin root`);
+        else if (!existsSync(join(ROOT, path))) bad.push(`${file}: ${path}`);
       }
     }
     expect(bad).toEqual([]);

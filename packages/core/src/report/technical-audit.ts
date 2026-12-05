@@ -101,8 +101,10 @@ const codesOf = (row: Row): string[] => parseArray<{ code: string }>(row.errors)
 const failureCodes = (row: Row): string[] => codesOf(row).filter((c) => !INFORMATIONAL_CODES.includes(c));
 const isRobotBlocked = (row: Row): boolean => failureCodes(row).includes("ROBOTS_DISALLOWED");
 const isFetched = (row: Row): boolean => failureCodes(row).length === 0;
+// The page's state is unknown: the server refused for rate, or the crawler stopped before asking.
+const isUnchecked = (row: Row): boolean => failureCodes(row).some((c) => c === "RATE_LIMITED" || c === "NOT_REQUESTED");
 const isNotHtml = (row: Row): boolean => codesOf(row).includes("NOT_HTML");
-const isErrored = (row: Row): boolean => !isFetched(row) && !isRobotBlocked(row);
+const isErrored = (row: Row): boolean => !isFetched(row) && !isRobotBlocked(row) && !isUnchecked(row);
 // HTML pages: fetched, status 200, and HTML. On-page checks apply only to these.
 const is200 = (row: Row): boolean => isFetched(row) && row.status === 200 && !isNotHtml(row);
 
@@ -125,11 +127,13 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const fetched = rows.filter(isFetched);
   const blocked = rows.filter(isRobotBlocked);
   const errored = rows.filter(isErrored);
+  const unchecked = rows.filter(isUnchecked);
+  const uncheckedCounts = [...new Set(unchecked.flatMap(failureCodes))].sort().map((c) => `${c} ${unchecked.filter((r) => failureCodes(r).includes(c)).length}`);
   const ok = rows.filter(is200);
 
   const errorCounts = new Map<string, number>();
   for (const row of errored) for (const code of failureCodes(row)) errorCounts.set(code, (errorCounts.get(code) ?? 0) + 1);
-  const sumOk = fetched.length + blocked.length + errored.length === rows.length;
+  const sumOk = fetched.length + blocked.length + errored.length + unchecked.length === rows.length;
 
   // Redirects: any fetched URL with at least one hop
   const redirected = fetched.filter((r) => parseArray<unknown>(r.redirect).length > 0);
@@ -221,7 +225,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     return changed.length > 0 && changed.join(", ");
   });
   const transport = transportSummary(store, input.siteId);
-  const graph = linkGraph(rows, input.origin);
+  const graph = linkGraph(rows.filter((r) => !isUnchecked(r)), input.origin);
   const brokenLinks: Problem[] = graph.broken.map((b) => ({
     url: b.row.url, rowId: b.row.id, detail: `${b.row.status}, linked from ${b.from[0]}${b.from.length > 1 ? ` and ${b.from.length - 1} more` : ""}`,
   }));
@@ -285,14 +289,14 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "## Scope",
     `- Crawl run${runIds.length > 1 ? "s" : ""}: ${runIds.join(", ")}`,
     `- Pages rendered in a browser: ${rows.filter((r) => r.rendered === 1).length} of ${rows.length}.`,
-    `- URLs in the run: ${rows.length}. Run status: ${errored.length > 0 ? "partial (some URLs failed)" : "completed"}.`,
+    `- URLs in the run: ${rows.length}. Run status: ${errored.length + unchecked.length > 0 ? (unchecked.length > 0 ? "partial (some URLs were not checked)" : "partial (some URLs failed)") : "completed"}.`,
     "- Measured from the crawl. Project-defined checks; not Google ranking factors.",
     "",
     "## Counts",
     `- Fetched (no failures): ${fetched.length}, of which HTML pages with status 200: ${ok.length}, of which not HTML: ${fetched.filter(isNotHtml).length}.`,
     `- Robots-blocked (not fetched): ${blocked.length}.`,
     `- Errors (not fetched): ${errored.length}.${errorCounts.size > 0 ? ` By code: ${[...errorCounts.entries()].map(([c, n]) => `${c} ${n}`).join(", ")}.` : ""}`,
-    `- Check: fetched + robots-blocked + errors = ${fetched.length} + ${blocked.length} + ${errored.length} = ${rows.length} URLs in the run: ${sumOk ? "matches" : "DOES NOT MATCH"}.`,
+    `- Check: fetched + robots-blocked + errors + not checked = ${fetched.length} + ${blocked.length} + ${errored.length} + ${unchecked.length} = ${rows.length} URLs in the run: ${sumOk ? "matches" : "DOES NOT MATCH"}.`,
     "",
     "## Status problems",
     `- URLs with an error status: ${statusProblems.length}.`,
@@ -383,6 +387,9 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...(input.searchPages && notCrawled.length > LIST_CAP ? [`- ... and ${notCrawled.length - LIST_CAP} more`] : []),
     "",
     "## Missing data",
+    ...(unchecked.length > 0
+      ? [`- ${unchecked.length} URL(s) were not checked (${uncheckedCounts.join(", ")}): the site limited the crawl or it stopped early. Their state is unknown; crawl them again later.`]
+      : []),
     ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
     ...(graph.uncrawled.length > 0
       ? [`- ${graph.uncrawled.length} internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them.`]
@@ -439,5 +446,5 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-static-text-empty", title: "page(s) returned no static text (likely rendered by JavaScript)", count: noText.length, severity: "info" as const },
     { id: "technical-redirects", title: "URL(s) redirect", count: redirected.length, severity: "info" as const },
   ].filter((f) => f.count > 0);
-  return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length, urls: rows.length } };
+  return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length + unchecked.length, urls: rows.length } };
 }

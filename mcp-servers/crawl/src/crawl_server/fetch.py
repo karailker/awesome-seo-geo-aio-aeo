@@ -11,6 +11,7 @@ import hashlib
 import json
 import time
 import uuid
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,12 @@ RETRY_ATTEMPTS = 2  # retries after the first attempt, for 5xx and transport tim
 RETRY_BACKOFF_SECONDS = (2.0, 4.0)
 INFORMATIONAL_CODES = {"NOT_HTML"}  # recorded on the URL, but the URL still counts as fetched
 MAX_RETRY_AFTER_SECONDS = 60.0  # a server asking for longer is not waited for; the URL is recorded as RATE_LIMITED
+SLOWDOWN_STEP_SECONDS = 2.0
+# The run stops requesting when this many of the last RATE_LIMIT_WINDOW URLs ended rate-limited. A window, not a
+# streak: a throttling host still lets a request through now and then (seen live on 2026-12-05).
+MAX_RATE_LIMITED_IN_WINDOW = 3
+RATE_LIMIT_WINDOW = 10
+MAX_RUN_SECONDS = 30 * 60.0
 MAX_HTML_BYTES = 10 * 1024 * 1024
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
@@ -57,17 +64,15 @@ def _request(fetcher: Fetcher, url: str) -> httpx.Response:
             if (resp.status_code < 500 and resp.status_code != 429) or last:
                 return resp
             if resp.status_code == 429:
+                if attempt >= 1:  # one retry for a rate limit: asking again and again only extends it
+                    return resp
+                fetcher.slow_down(urlsplit(url).netloc, SLOWDOWN_STEP_SECONDS)
                 wait = _retry_after_seconds(resp) or wait
         time.sleep(wait)
     raise AssertionError("unreachable")
 
 
-def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool = False) -> dict[str, Any]:
-    """Fetch one URL with its redirect chain and extract its fields. Never raises for page errors.
-
-    With render=True the page is loaded in headless Chrome after the robots check, and the rendered DOM is
-    extracted. If rendering fails, the static HTML is extracted and RENDER_FAILED is recorded.
-    """
+def _empty_record(url: str) -> dict[str, Any]:
     record: dict[str, Any] = {
         "url": url,
         "fetched_at": _now(),
@@ -91,6 +96,16 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
         "raw_html_path": None,
         "errors": [],
     }
+    return record
+
+
+def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool = False) -> dict[str, Any]:
+    """Fetch one URL with its redirect chain and extract its fields. Never raises for page errors.
+
+    With render=True the page is loaded in headless Chrome after the robots check, and the rendered DOM is
+    extracted. If rendering fails, the static HTML is extracted and RENDER_FAILED is recorded.
+    """
+    record = _empty_record(url)
     current = url
     resp: httpx.Response | None = None
     for _hop in range(MAX_REDIRECTS + 1):
@@ -191,10 +206,24 @@ def crawl_pages(
     fetcher = Fetcher(client)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    counts = {"ok": 0, "robots_blocked": 0, "errors": 0, "not_html": 0}
+    counts = {"ok": 0, "robots_blocked": 0, "errors": 0, "not_html": 0, "not_requested": 0}
+    deadline = time.monotonic() + MAX_RUN_SECONDS
+    recent_limited: deque[bool] = deque(maxlen=RATE_LIMIT_WINDOW)
+    stopped: str | None = None
     with output_path.open("w", encoding="utf-8") as handle:
         for url in urls:
+            if stopped is None and time.monotonic() >= deadline:
+                stopped = f"time limit of {int(MAX_RUN_SECONDS)} s reached"
+            if stopped is not None:
+                skipped = _empty_record(url) | {"robots_allowed": None}
+                skipped["errors"] = [{"code": "NOT_REQUESTED", "message": stopped, "retryable": True}]
+                counts["not_requested"] += 1
+                handle.write(json.dumps({"run_id": run_id, **skipped}, ensure_ascii=False) + "\n")
+                continue
             record = fetch_page(fetcher, url, want_raw=want_raw, render=render)
+            recent_limited.append(record["status"] == 429)
+            if sum(recent_limited) >= MAX_RATE_LIMITED_IN_WINDOW:
+                stopped = f"the host kept answering with a rate limit ({sum(recent_limited)} of the last {len(recent_limited)} URLs)"
             _store_raw(record, run_id, data_dir)
             record = {"run_id": run_id, **record}
             # NOT_HTML is informational: the URL was fetched (for example a text file). It is not a failure.
@@ -208,8 +237,9 @@ def crawl_pages(
                 if any(e["code"] == "NOT_HTML" for e in record["errors"]):
                     counts["not_html"] += 1
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            handle.flush()  # an interrupted run keeps what it fetched
 
-    status = "completed" if counts["errors"] == 0 and counts["robots_blocked"] == 0 else "partial"
+    status = "completed" if counts["errors"] == 0 and counts["robots_blocked"] == 0 and counts["not_requested"] == 0 else "partial"
     return {
         "ok": True,
         "source": "crawl",
@@ -221,7 +251,7 @@ def crawl_pages(
             "status": status,
             **counts,
         },
-        "warnings": [],
+        "warnings": [f"Stopped early, {counts['not_requested']} URL(s) not requested: {stopped}."] if stopped else [],
         "errors": [],
     }
 
