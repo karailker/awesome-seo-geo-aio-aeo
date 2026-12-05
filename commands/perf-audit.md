@@ -3,7 +3,7 @@ description: Performance audit for a few sitemap URLs: PageSpeed Insights lab an
 argument-hint: "<url> [url ...] (default: up to 5 sampled sitemap URLs)"
 ---
 
-Run the performance audit for `$ARGUMENTS`. Read-only. Rules: `docs/SECURITY-AND-APPROVAL.md`, `docs/AGENTS-AND-SKILLS.md`.
+Run the performance audit for `$ARGUMENTS`. Read-only. Rules: `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`, `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`.
 
 1. If `$ARGUMENTS` lists URLs, use them. Otherwise take up to 5 URLs from the latest sitemap snapshot under `data/snapshots/` (the most recent `/sitemap-sync` run). Spread the sample across URL paths, not only the homepage. Say which URLs were sampled.
 2. For each URL, call `mcp__plugin_awesome-seo_performance__performance_psi_run` with `strategy: "mobile"`. Call it with `strategy: "desktop"` only if the user asks. If PSI fails, the tool runs local Lighthouse and returns `source: "lighthouse-local"` with the PSI error in `warnings`. Say so in the report, and keep those results lab-only.

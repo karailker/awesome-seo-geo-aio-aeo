@@ -7,5 +7,5 @@ Set up awesome-seo for `$ARGUMENTS` in the current project. Stop and ask for the
 
 1. If `awesome-seo.json` does not exist, run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo config --init --origin <origin>`. Never overwrite an existing file. Then show `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo config`.
 2. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate` and `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>`.
-3. Do what `/connections-check` does. For a missing credential, name the variable and point to `docs/CREDENTIALS.md`. Never ask the user to paste a secret into the chat, and never write one yourself.
+3. Do what `/connections-check` does. For a missing credential, name the variable and point to `${CLAUDE_PLUGIN_ROOT}/docs/CREDENTIALS.md`. Never ask the user to paste a secret into the chat, and never write one yourself.
 4. Suggest `/site-check` next.

@@ -4,14 +4,14 @@ description: Checks that every finding in an audit report cites observations of 
 ---
 
 ## Purpose
-Enforce "no evidence, no finding" (CLAUDE.md rule 6) and the evaluation gates in `docs/SECURITY-AND-APPROVAL.md`.
+Enforce "no evidence, no finding" (CLAUDE.md rule 6) and the evaluation gates in `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`.
 
 ## When to use
 - Every SEO audit run. The report already applies the core gate. This skill explains what it checks and how a reviewer confirms it.
 - Not for: writing findings. Use the domain skills for that.
 
 ## Inputs
-- A report and its findings (`Finding` objects from `packages/core/src/analysis/evidence.ts`).
+- A report and its findings (`Finding` objects from `${CLAUDE_PLUGIN_ROOT}/packages/core/src/analysis/evidence.ts`).
 - The site id and the observation table.
 
 ## Tools

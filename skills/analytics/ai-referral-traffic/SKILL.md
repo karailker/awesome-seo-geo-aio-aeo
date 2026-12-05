@@ -11,7 +11,7 @@ Count how many sessions arrive from AI assistants, and from which hosts, for one
 - Not for: prompt-based tests of AI answers (out of scope for v1), or Google and Bing search traffic (search cannot be separated from AI features here).
 
 ## Inputs
-- `knowledge/ai-referrers.md` (the host list).
+- `${CLAUDE_PLUGIN_ROOT}/knowledge/ai-referrers.md` (the host list).
 - GA4 `sessionSource` rows for the period.
 
 ## Tools
@@ -36,4 +36,4 @@ The "## Traffic (GA4)" lines for AI referral, and the finding in `## Findings`.
 
 ## Missing and failed data
 - No session-source rows: "Not available: no GA4 session-source data for this period."
-- A new AI host appears: add it to `knowledge/ai-referrers.md` and to `AI_REFERRER_HOSTS` in core, in the same change.
+- A new AI host appears: add it to `${CLAUDE_PLUGIN_ROOT}/knowledge/ai-referrers.md` and to `AI_REFERRER_HOSTS` in core, in the same change.

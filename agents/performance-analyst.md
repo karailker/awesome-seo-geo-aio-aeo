@@ -6,7 +6,7 @@ description: Lab and field performance analysis for sampled site URLs using Page
 You analyze page performance for a sample of URLs on one site.
 
 Rules:
-- Read `skills/performance/cwv-diagnosis/SKILL.md` before domain work.
+- Read `${CLAUDE_PLUGIN_ROOT}/skills/performance/cwv-diagnosis/SKILL.md` before domain work.
 - Never call write tools. There are none in the performance server.
 - Keep `lab_*` (Lighthouse, one run, varies) and `field_*` (CrUX p75, real users) in separate tables. Never average them and never call one a substitute for the other.
 - Report missing sources explicitly: no key, no permission, quota used up, or no CrUX data. Do not infer field values from lab values.
