@@ -7,6 +7,7 @@ import type { Store } from "../db/store.js";
 import { buildGeoAudit } from "./geo-audit.js";
 import { buildSeoAudit } from "./seo-audit.js";
 import { buildTechnicalAudit } from "./technical-audit.js";
+import { actionPlan, technicalScore } from "../scoring.js";
 
 const MAX_LISTED = 25;
 const RANK = { high: 0, medium: 1, low: 2, info: 3 } as const;
@@ -70,6 +71,9 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   const listed = attention.slice(0, MAX_LISTED).map((a) => `- [${a.severity}] ${a.text}`);
   if (attention.length > MAX_LISTED) listed.push(`- ... and ${attention.length - MAX_LISTED} more`);
 
+  const { score, withheld } = technicalScore(technical.facts, technical.basis);
+  const plan = actionPlan(technical.facts, technical.basis.pages);
+
   const head = [
     `# Site audit: ${input.origin}`,
     "",
@@ -78,6 +82,14 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
     `- Crawl run${runs.length > 1 ? "s" : ""}: ${runs.join(", ")}`,
     hasPeriod ? `- Search period: ${input.periodStart} to ${input.periodEnd}.` : "- Search period: none.",
     "- Severities are project-defined and are not Google, Bing, Yandex or AI platform ranking factors. Each item comes from one of the three reports below.",
+    "",
+    "## Technical score",
+    score === null
+      ? `- Not scored: ${withheld}.`
+      : `- ${score} of 100${input.mode === "quick" ? " for the sampled pages" : ""}. Project-defined (docs/SCORING.md), from crawl checks only; not a ranking factor.`,
+    "",
+    "## Action plan (technical)",
+    ...(plan.length > 0 ? plan : ["- No technical item above information level."]),
     "",
     "## Needs attention",
     ...(listed.length > 0 ? listed : ["- Nothing met a threshold."]),

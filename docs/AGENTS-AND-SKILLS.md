@@ -59,6 +59,9 @@ Each skill is `skills/<domain>/<name>/SKILL.md` with frontmatter (`name`, `descr
 | `/approve-action` | list, approve, reject, execute, verify, record | built |
 | `/sitemap-generate` | `awesome-seo sitemap-generate` | built |
 | `/schema-generate` | skill `seo/schema-generation` | built |
+| `/page-audit` | one URL: extract, PSI, CrUX | built |
+| `/seo-setup` | `awesome-seo config`, `migrate`, `seed`, connection check | built |
+| `/seo-doctor` | tool versions and connection check | built |
 | `/connections-check` | status check for every connection | built |
 | `/site-check` | quick general check: all sources, 50-URL sample, `awesome-seo audit --mode quick` | built |
 | `/site-audit` | full general audit: all sources, full crawl, render, GSC URLs, diff, `awesome-seo audit --mode deep`, then `evidence-auditor` | built |

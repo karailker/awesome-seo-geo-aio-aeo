@@ -75,6 +75,13 @@ describe("buildFullAudit", () => {
     expect(attention.some((a) => a.source === "geo")).toBe(true);
   });
 
+  it("withholds the score when pages lack signals and still lists actions", () => {
+    const { report } = buildFullAudit(store, base);
+
+    expect(section(report, "Technical score")).toContain("Not scored:");
+    expect(report).toContain("## Action plan (technical)");
+  });
+
   it("includes the full reports after the summary", () => {
     const { report } = buildFullAudit(store, base);
 

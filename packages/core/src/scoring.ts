@@ -1,0 +1,62 @@
+// Project-defined technical score and action plan (docs/SCORING.md). Not a ranking factor of any search engine or
+// AI platform. Built only from the counted facts of the technical audit.
+import type { TechnicalFact } from "./report/technical-audit.js";
+
+export const WEIGHTS = { high: 25, medium: 10, low: 4, info: 0 } as const;
+const MAX_FAILED_SHARE = 0.5;
+
+export type ScoreBasis = { pages: number; unsignalled: number; errored: number; urls: number };
+
+const points = (fact: TechnicalFact, pages: number) => WEIGHTS[fact.severity] * Math.min(1, fact.count / pages);
+
+export function technicalScore(facts: TechnicalFact[], basis: ScoreBasis): { score: number | null; withheld: string | null } {
+  const withheld =
+    basis.pages === 0 ? "no HTML page was fetched"
+    : basis.unsignalled > 0 ? `${basis.unsignalled} page(s) were crawled without page signals`
+    : basis.errored / basis.urls > MAX_FAILED_SHARE ? `${basis.errored} of ${basis.urls} URLs failed`
+    : null;
+  if (withheld) return { score: null, withheld };
+  const lost = facts.reduce((sum, f) => sum + points(f, basis.pages), 0);
+  return { score: Math.max(0, Math.round(100 - lost)), withheld: null };
+}
+
+type Action = { fix: string; verify: string };
+const recrawl = "crawl again and check that the count in this section falls";
+const transport = "run the transport check again";
+const act = (fix: string, verify = recrawl): Action => ({ fix, verify });
+
+export const ACTIONS: Record<string, Action> = {
+  "technical-noindex": act("remove noindex from pages that should appear in search; keep it where intended"),
+  "technical-status-problems": act("restore the page, or redirect it to its replacement and fix links to it"),
+  "technical-search-pages-not-crawled": act("crawl these URLs (gsc-urls) to learn their status", "run technical-audit with the new run"),
+  "technical-canonical-missing": act("add a self-referencing canonical link"),
+  "technical-canonical-differs": act("point the canonical to the URL that should be indexed, or redirect to it"),
+  "technical-titles-shared": act("give each page a title that describes it"),
+  "technical-title-missing": act("add a title"),
+  "technical-no-h1": act("add one h1 that names the page topic"),
+  "technical-viewport-missing": act('add <meta name="viewport" content="width=device-width, initial-scale=1">'),
+  "technical-img-alt-missing": act('add alt text, or alt="" for decorative images'),
+  "technical-description-missing": act("add a meta description"),
+  "technical-links-broken": act("update or remove links to URLs that return an error"),
+  "technical-links-orphan": act("link these pages from a relevant page, or remove them from the sitemap"),
+  "technical-tls-problem": act("renew or correct the certificate", transport),
+  "technical-http-not-redirected": act("redirect http to https with a 301 or 308", transport),
+  "technical-two-hosts": act("redirect one of www and non-www to the other", transport),
+  "technical-sitemap-not-indexable": act("list only 200, indexable, canonical URLs in the sitemap"),
+  "technical-hreflang-code": act("use ISO 639-1 language and ISO 3166-1 region codes, or x-default"),
+  "technical-hreflang-self": act("add an hreflang entry for the page itself"),
+  "technical-hreflang-return": act("add the matching hreflang link on the target page"),
+  "technical-hreflang-target": act("point hreflang to the final URL that answers 200"),
+  "technical-render-differs": act("send title, canonical, robots and main text in the server HTML", "crawl with render=true again"),
+};
+
+export function actionPlan(facts: TechnicalFact[], pages: number): string[] {
+  return facts
+    .filter((f) => f.severity !== "info")
+    .sort((a, b) => points(b, Math.max(1, pages)) - points(a, Math.max(1, pages)) || b.count - a.count)
+    .flatMap((f, i) => [
+      `${i + 1}. [${f.severity}] ${f.count} ${f.title} (${f.id})`,
+      `   - Fix: ${ACTIONS[f.id]?.fix ?? "see the section in the technical audit"}`,
+      `   - Verify: ${ACTIONS[f.id]?.verify ?? recrawl}`,
+    ]);
+}
