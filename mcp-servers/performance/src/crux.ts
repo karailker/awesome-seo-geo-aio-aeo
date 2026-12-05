@@ -3,6 +3,9 @@
 import { fromApiStatus, PerfError } from "./errors.js";
 
 export const CRUX_ENDPOINT = "https://chromeuxreport.googleapis.com/v1/records:queryRecord";
+// History endpoint, 1 to 40 weekly periods: developer.chrome.com/docs/crux/history-api (read 2026-12-05). The response
+// shape, including the LCP subpart series, was confirmed by a live call for https://web.dev on 2026-12-05.
+export const CRUX_HISTORY_ENDPOINT = "https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord";
 const TIMEOUT_MS = 30_000;
 
 export type FormFactor = "PHONE" | "DESKTOP" | "TABLET";
@@ -18,11 +21,13 @@ export async function queryCrux(
   key: string,
   target: { origin: string } | { url: string },
   formFactor: FormFactor | undefined,
+  historyPeriods?: number,
 ): Promise<unknown> {
-  const body = formFactor ? { ...target, formFactor } : target;
+  const body = { ...target, ...(formFactor ? { formFactor } : {}), ...(historyPeriods ? { collectionPeriodCount: historyPeriods } : {}) };
+  const endpoint = historyPeriods ? CRUX_HISTORY_ENDPOINT : CRUX_ENDPOINT;
   let res: Response;
   try {
-    res = await fetchImpl(`${CRUX_ENDPOINT}?key=${encodeURIComponent(key)}`, {
+    res = await fetchImpl(`${endpoint}?key=${encodeURIComponent(key)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -71,4 +76,24 @@ export function mapCrux(raw: Json): CruxMapped {
     period: start && end ? { start, end } : null,
     available: Object.keys(metrics).length > 0,
   };
+}
+
+const HISTORY_FIELDS = [
+  ...FIELDS,
+  { key: "largest_contentful_paint_image_time_to_first_byte", name: "field_lcp_image_ttfb_p75_ms", parse: num },
+  { key: "largest_contentful_paint_image_resource_load_delay", name: "field_lcp_image_load_delay_p75_ms", parse: num },
+  { key: "largest_contentful_paint_image_resource_load_duration", name: "field_lcp_image_load_duration_p75_ms", parse: num },
+  { key: "largest_contentful_paint_image_element_render_delay", name: "field_lcp_image_render_delay_p75_ms", parse: num },
+];
+
+// Series are index-aligned with periods, oldest first. A metric CrUX does not return has no series.
+export function mapCruxHistory(raw: Json) {
+  const metrics: Json = raw?.record?.metrics ?? {};
+  const periods = ((raw?.record?.collectionPeriods ?? []) as Json[]).map((p) => ({ start: iso(p.firstDate), end: iso(p.lastDate) }));
+  const series: Record<string, (number | null)[]> = {};
+  for (const f of HISTORY_FIELDS) {
+    const p75s = metrics[f.key]?.percentilesTimeseries?.p75s as unknown[] | undefined;
+    if (p75s) series[f.name] = p75s.map((v) => (v === null ? null : f.parse(v)));
+  }
+  return { periods, series, available: Object.keys(series).length > 0 };
 }

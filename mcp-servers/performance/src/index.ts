@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // performance MCP server (P5): PageSpeed Insights, CrUX, and a local Lighthouse run used as fallback.
 import { capabilitiesPayload, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
-import { CRUX_KEY_VAR, cruxQuery, lighthouseLocalRun, PSI_KEY_VAR, psiRun } from "./tools.js";
+import { CRUX_KEY_VAR, cruxHistory, cruxQuery, lighthouseLocalRun, PSI_KEY_VAR, psiRun } from "./tools.js";
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
@@ -16,6 +16,7 @@ const CONFIG: StubServerConfig = {
     { name: "performance_capabilities", access: "read", credentials: [] },
     { name: "performance_psi_run", access: "read", credentials: [PSI_KEY_VAR] },
     { name: "performance_crux_query", access: "read", credentials: [CRUX_KEY_VAR] },
+    { name: "performance_crux_history", access: "read", credentials: [CRUX_KEY_VAR] },
     { name: "performance_lighthouse_local_run", access: "read", credentials: [] },
   ],
 };
@@ -68,6 +69,19 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
       },
     },
     async (args) => asText(await cruxQuery(args)),
+  );
+  server.registerTool(
+    "performance_crux_history",
+    {
+      description: "CrUX History: weekly p75 field_* series (up to 40 periods of 28 days) for an origin or URL, including LCP image subparts.",
+      inputSchema: {
+        origin: z.string().url().optional(),
+        url: z.string().url().optional(),
+        form_factor: z.enum(["PHONE", "DESKTOP", "TABLET"]).optional(),
+        periods: z.number().int().min(1).max(40).default(25),
+      },
+    },
+    async (args) => asText(await cruxHistory(args)),
   );
 }).catch((err) => {
   console.error(err);

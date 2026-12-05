@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mapCrux } from "./crux.js";
 import { mapPsi } from "./psi.js";
-import { cruxQuery, lighthouseLocalRun, psiRun } from "./tools.js";
+import { cruxHistory, cruxQuery, lighthouseLocalRun, psiRun } from "./tools.js";
 import { PerfError } from "./errors.js";
 
 const psiRaw = JSON.parse(readFileSync(new URL("../tests/fixtures/psi-mobile-www-bulmacalig.json", import.meta.url), "utf8"));
@@ -244,5 +244,44 @@ describe("fallback on PSI rejecting the key", () => {
 
     expect(result.source).toBe("lighthouse-local");
     expect(result.warnings[0]).toContain("INVALID_INPUT");
+  });
+});
+
+describe("CrUX history", () => {
+  const history = {
+    record: {
+      metrics: {
+        largest_contentful_paint: { percentilesTimeseries: { p75s: [3000, null, 2000] } },
+        cumulative_layout_shift: { percentilesTimeseries: { p75s: ["0.10", "0.05", "0.02"] } },
+        largest_contentful_paint_image_resource_load_delay: { percentilesTimeseries: { p75s: [500, 400, 300] } },
+      },
+      collectionPeriods: [1, 8, 15].map((day) => ({ firstDate: { year: 2026, month: 10, day }, lastDate: { year: 2026, month: 11, day } })),
+    },
+  };
+
+  it("returns one aligned field series per metric, with null for missing periods and absent metrics left out", async () => {
+    const { impl, calls } = fetchReturning(200, history);
+
+    const result = await cruxHistory({ origin: "https://www.bulmacalig.com", periods: 3 }, env, impl);
+
+    const data = result.data as { periods: { start: string; end: string }[]; series: Record<string, (number | null)[]> };
+    expect(data.periods).toHaveLength(3);
+    expect(data.periods[0]).toEqual({ start: "2026-10-01", end: "2026-11-01" });
+    expect(data.series).toEqual({
+      field_lcp_p75_ms: [3000, null, 2000],
+      field_cls_p75: [0.1, 0.05, 0.02],
+      field_lcp_image_load_delay_p75_ms: [500, 400, 300],
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("reports a URL outside the dataset with empty series and a warning", async () => {
+    const { impl } = fetchReturning(404, {});
+
+    const result = await cruxHistory({ url: "https://small.example/p" }, env, impl);
+
+    expect(result.ok).toBe(true);
+    expect((result.data as { series: object }).series).toEqual({});
+    expect(result.warnings[0]).toContain("Not in the CrUX dataset");
   });
 });

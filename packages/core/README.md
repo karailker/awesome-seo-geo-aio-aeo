@@ -21,7 +21,7 @@ Run with `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo <command>` from 
 | `link-urls --origin <url> --run <id> [--run <id> ...] [--out <file>]` | Write the internal link targets the given runs did not fetch as crawl input |
 | `render-urls --origin <url> [--run <id>] [--out <file>]` | Write the pages of a run that returned no text (likely built by JavaScript) as crawl input for a `render: true` crawl |
 | `crawl-merge --base <file> --patch <file> --out <file> --run-id <id>` | Fold a rendered crawl into a base crawl file; the result is one new run to `crawl-ingest` |
-| `diff --origin <url> --from <run> --to <run>` or `--sitemap-old <f> --sitemap-new <f>` | Change report between two crawl runs or two sitemap snapshots |
+| `diff --origin <url> [--list] [--from <run> --to <run>]` or `--sitemap-old <f> --sitemap-new <f>` | Change report between two crawl runs or two sitemap snapshots |
 | `audit --origin <url> [--mode quick\|deep] [--start D --end D] [--run <id> ...] [--access f] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f]` | One report for the whole site: a ranked Needs attention list, one Missing data list, then the technical, GEO / AIO / AEO and SEO reports. Without a period the search part is reported as missing |
 | `config [--file awesome-seo.json]` / `config --init --origin <url>` | Validate and print the project settings (source identifiers, no secrets), or write a template |
 | `approval ...` | Write approval flow used by the hook and `/approve-action` |

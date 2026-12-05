@@ -37,6 +37,8 @@ Phase C done 2026-12-05: `crawl_check_transport` and raw versus rendered compari
 Checked live on the home pages of bulmacalig.com and erolav.com.
 Phase D done 2026-12-05: hreflang and sitemap checks, `/sitemap-generate`, `/schema-generate`, retired rich-result
 types. hreflang in HTTP headers or in the sitemap file is not read (HTML link tags only). Verified by tests only.
+Phase E done 2026-12-05: `diff --list` and more diff fields, `performance_crux_history` with LCP image subparts.
+Multi-page lab runs use the existing tool in a loop; no separate runner. CrUX History confirmed with a live call for https://web.dev; the diff additions are verified by tests only.
 
 ## Rule for "done"
 
