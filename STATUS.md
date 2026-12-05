@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/research/2026-12-05-claude-seo-parity-plan.md`). Plugin 0.2.5 was published (tag v0.2.5); its headless `/site-check` on erolav.com did not finish because the site rate-limits the crawler. Fix prepared: plugin 0.2.6, core 0.2.8 (publish pending); MCP servers stay at 0.2.2. Plugin is distributed through the marketplace (`awesome-seo-marketplace`) and npm.
+Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/research/2026-12-05-claude-seo-parity-plan.md`). Plugin 0.2.5 was published (tag v0.2.5); its headless `/site-check` on erolav.com did not finish because the site rate-limits the crawler. Plugin 0.2.6 and core 0.2.8 are published (tag v0.2.6). On it, `/connections-check` passed and `/site-check` on erolav.com finished in about 5 minutes; its report step was run by hand because the headless permission list blocked the CLI. Core 0.2.9 (publish pending) fixes a false sitemap alarm found there. `/site-audit` and the single-page commands are not yet run end to end. Plugin is distributed through the marketplace (`awesome-seo-marketplace`) and npm.
 
 ## Phases
 
@@ -24,7 +24,7 @@ Date: 2026-12-05. Phase: P12 and claude-seo parity (phases A–F done, `docs/res
 
 | Package | Version in the repo | Notes |
 |---|---|---|
-| `@karailker/awesome-seo-core` | 0.2.8 (publish pending) | New CLI commands and technical checks, schema version 5 |
+| `@karailker/awesome-seo-core` | 0.2.9 (publish pending) | New CLI commands and technical checks, schema version 5 |
 | `@karailker/awesome-seo-mcp-google` | 0.2.2 | Merchant pagination, health variables |
 | `@karailker/awesome-seo-mcp-performance` | 0.2.2 | `performance_crux_history` |
 | `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.2 | Republished because they pin the exact core version |
