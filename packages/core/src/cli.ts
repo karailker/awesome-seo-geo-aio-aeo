@@ -28,6 +28,7 @@ import {
   ingestYandexWebmasterJsonl,
   initConfig,
   mergeCrawl,
+  generateSitemap,
   uncrawledLinks,
   readSearchPages,
   resolveConfig,
@@ -276,6 +277,25 @@ function cmdLinkUrls(args: string[]): void {
   }
 }
 
+// Writes an XML sitemap of the indexable pages of a crawl run. The file is not uploaded anywhere.
+function cmdSitemapGenerate(args: string[]): void {
+  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string" }, out: { type: "string" } } }, args);
+  if (!values.origin || !values.run) fail("Usage: awesome-seo sitemap-generate --origin https://example.com --run <run_id> [--out data/sitemap.xml]");
+  const origin = originOf(values.origin as string);
+  const outFile = (values.out as string | undefined) ?? "data/sitemap.xml";
+  const store = openStore(dbPath());
+  try {
+    const siteId = siteIdFor(store, origin);
+    if (!store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ? AND site_id = ?").get(values.run, siteId)) fail(`Crawl run not found for this site: ${values.run}`);
+    const { xml, urls, omitted } = generateSitemap(store, siteId, values.run as string);
+    mkdirSync(dirname(outFile), { recursive: true });
+    writeFileSync(outFile, xml, "utf8");
+    out({ ok: true, file: outFile, urls, omitted });
+  } finally {
+    store.close();
+  }
+}
+
 // Folds a rendered crawl (the patch) into a base crawl file; the result is one new run to ingest.
 function cmdCrawlMerge(args: string[]): void {
   const { values } = parse({ options: { base: { type: "string" }, patch: { type: "string" }, out: { type: "string" }, "run-id": { type: "string" } } }, args);
@@ -505,10 +525,11 @@ try {
     case "audit": cmdAudit(rest); break;
     case "render-urls": cmdRenderUrls(rest); break;
     case "link-urls": cmdLinkUrls(rest); break;
+    case "sitemap-generate": cmdSitemapGenerate(rest); break;
     case "crawl-merge": cmdCrawlMerge(rest); break;
     case "approval": cmdApproval(rest); break;
     default:
-      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|render-urls|crawl-merge|diff|config|audit|seo-audit|geo-audit|technical-audit|approval> [options]");
+      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|seo-audit|geo-audit|technical-audit|approval> [options]");
   }
 } catch (err) {
   console.error(`Error: ${(err as Error).message}`);

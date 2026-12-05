@@ -27,6 +27,8 @@ export * from "./env.js";
 export * from "./gsc-urls.js";
 export * from "./config.js";
 export * from "./links.js";
+export * from "./hreflang.js";
+export * from "./sitemap-generate.js";
 export * from "./transport.js";
 export * from "./crawl-merge.js";
 export * from "./paths.js";

@@ -4,6 +4,8 @@ description: Answer readiness: FAQPage markup on pages and question-form queries
 ---
 
 ## Purpose
+Google Search no longer shows FAQ rich results (since May 2026, developers.google.com/search/updates): never promise a rich result for FAQ markup.
+
 Show how many pages have FAQPage markup and how many question-form queries appear in Search Console data.
 
 ## When to use

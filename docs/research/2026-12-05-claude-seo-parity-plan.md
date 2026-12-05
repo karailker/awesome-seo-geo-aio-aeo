@@ -35,6 +35,8 @@ crawler). On bulmacalig.com 41 crawled pages pointed to 3373 uncrawled targets, 
 judged there; those two paths are verified by tests only.
 Phase C done 2026-12-05: `crawl_check_transport` and raw versus rendered comparison (rendered pages only).
 Checked live on the home pages of bulmacalig.com and erolav.com.
+Phase D done 2026-12-05: hreflang and sitemap checks, `/sitemap-generate`, `/schema-generate`, retired rich-result
+types. hreflang in HTTP headers or in the sitemap file is not read (HTML link tags only). Verified by tests only.
 
 ## Rule for "done"
 
