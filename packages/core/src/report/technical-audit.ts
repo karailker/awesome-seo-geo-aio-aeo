@@ -4,6 +4,7 @@
 import type { Store } from "../db/store.js";
 import { normalizeUrl } from "../domain.js";
 import { linkGraph } from "../links.js";
+import { transportSummary } from "../transport.js";
 
 export const LIST_CAP = 20;
 
@@ -18,6 +19,7 @@ type Signals = {
   viewport?: boolean;
   og?: { title?: boolean; description?: boolean; image?: boolean };
   images?: { total: number; missing_alt: number; missing_dimensions: number };
+  static?: { title: string | null; canonical: string | null; meta_robots: string | null; word_count: number }; // rendered pages only
 };
 
 const parseSignals = (raw: string | null): Signals | null => (raw ? (JSON.parse(raw) as Signals) : null);
@@ -196,6 +198,20 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     return issues.length > 0 ? [{ url: r.url, rowId: r.id, detail: issues.join(", ") }] : [];
   });
   const unsignalled = ok.length - signalled.length;
+  const compared = signalled.filter((x) => x.s.static);
+  const renderDiffers = where(({ r, s }) => {
+    const raw = s.static;
+    if (!raw) return false;
+    const changed = [
+      raw.title !== r.title ? "title" : "",
+      raw.canonical !== r.canonical ? "canonical" : "",
+      (raw.meta_robots ?? null) !== (s.meta_robots ?? null) ? "meta robots" : "",
+      // project-defined: less than half of the rendered words are in the static HTML
+      raw.word_count < (r.words ?? 0) / 2 ? `text (${raw.word_count} words static, ${r.words} rendered)` : "",
+    ].filter(Boolean);
+    return changed.length > 0 && changed.join(", ");
+  });
+  const transport = transportSummary(store, input.siteId);
   const graph = linkGraph(rows, input.origin);
   const brokenLinks: Problem[] = graph.broken.map((b) => ({
     url: b.row.url, rowId: b.row.id, detail: `${b.row.status}, linked from ${b.from[0]}${b.from.length > 1 ? ` and ${b.from.length - 1} more` : ""}`,
@@ -281,12 +297,20 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
       ? [...block("Orphan pages", orphans), ...block("Pages more than 3 clicks from the home page (project-defined)", deep)]
       : ["- Orphan pages and click depth: not judged (links or the home page are missing, or link targets were not crawled)."]),
     "",
+    "## Transport and security",
+    ...(transport ? transport.lines : ["- not checked (no transport result given)."]),
+    "",
+    "## Raw and rendered HTML",
+    `- Compared on ${compared.length} rendered page(s).`,
+    ...block("Pages where JavaScript changes what is seen", renderDiffers),
+    "",
     "## Coverage",
     `- Search Console pages not in this crawl run: ${input.searchPages ? notCrawled.length : "not checked (no Search Console file given)"}.${input.searchPages ? " Their status, redirects and canonical were not checked." : ""}`,
     ...(input.searchPages ? notCrawled.map((u) => `- ${u} — not crawled`).slice(0, LIST_CAP) : []),
     ...(input.searchPages && notCrawled.length > LIST_CAP ? [`- ... and ${notCrawled.length - LIST_CAP} more`] : []),
     "",
     "## Missing data",
+    ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
     ...(graph.uncrawled.length > 0
       ? [`- ${graph.uncrawled.length} internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them.`]
       : []),
@@ -320,6 +344,11 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-links-broken", title: "linked URL(s) return an error", count: brokenLinks.length, severity: "medium" as const },
     { id: "technical-links-orphan", title: "page(s) have no internal link", count: orphans.length, severity: "low" as const },
     { id: "technical-links-deep", title: "page(s) are more than 3 clicks deep", count: deep.length, severity: "info" as const },
+    { id: "technical-tls-problem", title: "certificate problem (invalid or expiring within 14 days)", count: transport?.counts.tlsProblem ?? 0, severity: "high" as const },
+    { id: "technical-http-not-redirected", title: "host serves HTTP without redirecting to HTTPS", count: transport?.counts.httpNotRedirected ?? 0, severity: "medium" as const },
+    { id: "technical-two-hosts", title: "pair of www and non-www hosts both serving pages", count: transport?.counts.twoHosts ?? 0, severity: "low" as const },
+    { id: "technical-security-headers", title: "security header(s) are missing", count: transport?.counts.headersMissing ?? 0, severity: "info" as const },
+    { id: "technical-render-differs", title: "page(s) differ between static and rendered HTML", count: renderDiffers.length, severity: "low" as const },
     { id: "technical-status-problems", title: "URL(s) returned an error status", count: statusProblems.length, severity: "medium" as const },
     { id: "technical-search-pages-not-crawled", title: "Search Console page(s) were not crawled", count: input.searchPages ? notCrawled.length : 0, severity: "medium" as const },
     { id: "technical-canonical-missing", title: "page(s) have no canonical", count: canonicalMissing.length, severity: "low" as const },

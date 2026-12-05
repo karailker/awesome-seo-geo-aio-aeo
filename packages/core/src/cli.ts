@@ -18,6 +18,7 @@ import {
   diffSitemaps,
   findExecutable,
   ingestAccessReport,
+  ingestTransportReport,
   ingestBingJsonl,
   ingestCrawlJsonl,
   ingestGa4Jsonl,
@@ -164,8 +165,8 @@ function cmdSeoAudit(args: string[]): void {
 }
 
 function cmdTechnicalAudit(args: string[]): void {
-  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, gsc: { type: "string", multiple: true } } }, args);
-  if (!values.origin) fail("Usage: awesome-seo technical-audit --origin https://example.com [--run <run_id> ...] [--gsc <file.jsonl> ...]");
+  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, gsc: { type: "string", multiple: true }, transport: { type: "string" } } }, args);
+  if (!values.origin) fail("Usage: awesome-seo technical-audit --origin https://example.com [--run <run_id> ...] [--gsc <file.jsonl> ...] [--transport file.json]");
   const origin = originOf(values.origin as string);
   const store = openStore(dbPath());
   try {
@@ -179,6 +180,7 @@ function cmdTechnicalAudit(args: string[]): void {
       ? { id: requested[0] as string }
       : (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY url_count DESC, started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined);
     if (!main) fail("No crawl run found for this site. Run /crawl-run first.");
+    if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
     // Search Console page URLs from the given JSONL files (the gsc tool output); used for the coverage check.
     const searchPages = values.gsc ? readSearchPages((values.gsc as string[]).map((file) => readFileSync(file, "utf8"))) : undefined;
     console.log(buildTechnicalReport(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), searchPages }));
@@ -193,14 +195,14 @@ function cmdAudit(args: string[]): void {
     {
       options: {
         origin: { type: "string" }, mode: { type: "string" }, start: { type: "string" }, end: { type: "string" },
-        run: { type: "string", multiple: true }, access: { type: "string" },
+        run: { type: "string", multiple: true }, access: { type: "string" }, transport: { type: "string" },
         gsc: { type: "string", multiple: true }, ga4: { type: "string", multiple: true }, metrica: { type: "string", multiple: true },
         bing: { type: "string", multiple: true }, yandex: { type: "string", multiple: true },
       },
     },
     args,
   );
-  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f]");
+  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f]");
   const mode = (values.mode as string | undefined) ?? "deep";
   if (mode !== "quick" && mode !== "deep") fail("--mode must be quick or deep");
   const start = values.start as string | undefined;
@@ -219,6 +221,7 @@ function cmdAudit(args: string[]): void {
       : (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY url_count DESC, started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined);
     if (!main) fail("No crawl run found for this site. Run /crawl-run first.");
     if (values.access) ingestAccessReport(store, siteId, readFileSync(values.access as string, "utf8"));
+    if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
     deriveCrawlObservations(store, siteId, main.id);
     feedSearchInputs(store, siteId, origin, values as FeedValues);
     const gsc = (values.gsc as string[] | undefined) ?? [];

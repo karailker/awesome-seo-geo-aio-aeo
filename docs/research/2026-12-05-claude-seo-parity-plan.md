@@ -33,6 +33,8 @@ not findings.
 Phase B done 2026-12-05: broken links, orphans, depth, `link-urls` (one link-following pass, not a recursive
 crawler). On bulmacalig.com 41 crawled pages pointed to 3373 uncrawled targets, so orphans and depth were not
 judged there; those two paths are verified by tests only.
+Phase C done 2026-12-05: `crawl_check_transport` and raw versus rendered comparison (rendered pages only).
+Checked live on the home pages of bulmacalig.com and erolav.com.
 
 ## Rule for "done"
 
