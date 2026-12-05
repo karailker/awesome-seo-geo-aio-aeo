@@ -3,18 +3,25 @@
 // cover different URL sets (a cap, a different input list).
 import type { Store } from "../db/store.js";
 import { normalizeUrl } from "../domain.js";
+import { isNoindexRow } from "../indexability.js";
 
 const LIST_CAP = 20;
 const SIZE_WARNING_RATIO = 0.5; // the smaller run is less than half the larger one
 
-type Row = { id: string; url: string; status: number | null; hash: string | null; title: string | null; canonical: string | null; started: string };
+type Row = { id: string; url: string; status: number | null; hash: string | null; title: string | null; canonical: string | null; started: string;
+  description: string | null; headings: string | null; structured: string | null; hreflang: string | null; signals: string | null };
+
+const h1Of = (r: Row) => (JSON.parse(r.headings ?? "[]") as { level: number; text: string }[]).filter((h) => h.level === 1).map((h) => h.text).join(" | ");
+const typesOf = (r: Row) => [...new Set((JSON.parse(r.structured ?? "[]") as { type?: string }[]).map((i) => i.type ?? "?"))].sort().join(", ");
+const alternatesOf = (r: Row) => (JSON.parse(r.hreflang ?? "[]") as { lang: string; href: string }[]).map((a) => `${a.lang} ${a.href}`).sort().join(", ");
 
 export type DiffInput = { siteId: string; origin: string; fromRunId: string; toRunId: string };
 
 function rowsOf(store: Store, siteId: string, runId: string): Map<string, Row> {
   const rows = store.sqlite
     .prepare(
-      `SELECT r.id AS id, p.url AS url, r.status AS status, r.content_hash AS hash, r.title AS title, r.canonical AS canonical, r.fetched_at AS started
+      `SELECT r.id AS id, p.url AS url, r.status AS status, r.content_hash AS hash, r.title AS title, r.canonical AS canonical, r.fetched_at AS started,
+              r.meta_description AS description, r.headings_json AS headings, r.structured_data_json AS structured, r.hreflang_json AS hreflang, r.signals_json AS signals
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ? AND p.site_id = ? ORDER BY p.url`,
     )
     .all(runId, siteId) as Row[];
@@ -40,6 +47,7 @@ export function buildCrawlDiff(store: Store, input: DiffInput): string {
   const content: Change[] = [];
   const title: Change[] = [];
   const canonical: Change[] = [];
+  const other: Change[] = [];
   for (const url of both) {
     const a = from.get(url) as Row;
     const b = to.get(url) as Row;
@@ -50,6 +58,14 @@ export function buildCrawlDiff(store: Store, input: DiffInput): string {
       if (a.hash !== b.hash) content.push({ url, detail: `content hash changed ${ids}` });
       if (a.title !== b.title) title.push({ url, detail: `"${a.title ?? ""}" → "${b.title ?? ""}" ${ids}` });
       if (a.canonical !== b.canonical) canonical.push({ url, detail: `${a.canonical ?? "none"} → ${b.canonical ?? "none"} ${ids}` });
+      if (a.description !== b.description) other.push({ url, detail: `meta description changed ${ids}` });
+      if (h1Of(a) !== h1Of(b)) other.push({ url, detail: `h1 "${h1Of(a)}" → "${h1Of(b)}" ${ids}` });
+      if (typesOf(a) !== typesOf(b)) other.push({ url, detail: `structured data types [${typesOf(a)}] → [${typesOf(b)}] ${ids}` });
+      if (alternatesOf(a) !== alternatesOf(b)) other.push({ url, detail: `hreflang changed ${ids}` });
+      // only when both runs recorded signals; an older run is unknown, not a change
+      if (a.signals && b.signals && isNoindexRow(a.signals) !== isNoindexRow(b.signals)) {
+        other.push({ url, detail: `${isNoindexRow(b.signals) ? "noindex added" : "noindex removed"} ${ids}` });
+      }
     }
   }
 
@@ -83,6 +99,9 @@ export function buildCrawlDiff(store: Store, input: DiffInput): string {
     "",
     "## Canonical changes",
     ...lines(canonical),
+    "",
+    "## Other on-page changes",
+    ...lines(other),
     "",
     "## Only in the newer run",
     ...urlLines(onlyTo),

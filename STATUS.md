@@ -11,7 +11,7 @@ Date: 2026-11-23. Phase: P12 in progress (P0–P11 done). Plugin 0.2.4 is publis
 | P2 Sitemap discovery | done | `crawl_discover_sitemap`, `awesome-seo sitemap-ingest`, `/sitemap-sync` |
 | P3 Search Console | done | `google_gsc_*`, GSC ingest, `awesome-seo seo-audit`, `/seo-audit` (search part) |
 | P4 Full crawler | done | `crawl_fetch_pages` (opt-in `render`), `crawl_extract_structured_data`, `crawl_check_access`, `crawl_check_transport`, `crawl-ingest`, `technical-audit`, `/crawl-run`, `/technical-audit` |
-| P5 Performance | done | `performance_psi_run` (local fallback), `performance_crux_query`, `performance_lighthouse_local_run`, `/perf-audit` |
+| P5 Performance | done | `performance_psi_run` (local fallback), `performance_crux_query`, `performance_crux_history`, `performance_lighthouse_local_run`, `/perf-audit` |
 | P6 GEO, AIO, AEO | done, two skills deferred | `awesome-seo geo-audit [--access]`, `/geo-audit`, `/aio-audit`, `/aeo-audit`, `visibility-analyst`; `entity-consistency` and `faq-quality` not built |
 | P7 Analytics | done | GA4 tools and ingest, Metrica tool and ingest, AI referral traffic, traffic section in `seo-audit` |
 | P8 Bing and Yandex Webmaster | done | Bing tools and ingest; Yandex Webmaster tools (incl. in-search samples); three-source reconciliation |

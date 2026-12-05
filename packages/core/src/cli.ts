@@ -333,8 +333,8 @@ function cmdConfig(args: string[]): void {
 
 // Change report: two crawl runs of the site (default: the two most recent), or two sitemap snapshot files.
 function cmdDiff(args: string[]): void {
-  const { values } = parse({ options: { origin: { type: "string" }, from: { type: "string" }, to: { type: "string" }, "sitemap-old": { type: "string" }, "sitemap-new": { type: "string" } } }, args);
-  if (!values.origin) fail("Usage: awesome-seo diff --origin https://example.com [--from <run_id> --to <run_id>] | [--sitemap-old <file.jsonl> --sitemap-new <file.jsonl>]");
+  const { values } = parse({ options: { origin: { type: "string" }, list: { type: "boolean" }, from: { type: "string" }, to: { type: "string" }, "sitemap-old": { type: "string" }, "sitemap-new": { type: "string" } } }, args);
+  if (!values.origin) fail("Usage: awesome-seo diff --origin https://example.com [--list] [--from <run_id> --to <run_id>] | [--sitemap-old <file.jsonl> --sitemap-new <file.jsonl>]");
   const origin = originOf(values.origin as string);
   if (values["sitemap-old"] || values["sitemap-new"]) {
     if (!values["sitemap-old"] || !values["sitemap-new"]) fail("Give both --sitemap-old and --sitemap-new.");
@@ -346,6 +346,11 @@ function cmdDiff(args: string[]): void {
   const store = openStore(dbPath());
   try {
     const siteId = siteIdFor(store, origin);
+    // every stored run is a baseline; --list shows them
+    if (values.list) {
+      out({ ok: true, origin, runs: store.sqlite.prepare("SELECT id, started_at AS startedAt, url_count AS urls, status FROM crawl_runs WHERE site_id = ? ORDER BY started_at DESC").all(siteId) });
+      return;
+    }
     const recent = store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY started_at DESC LIMIT 2").all(siteId) as { id: string }[];
     const toRunId = (values.to as string | undefined) ?? recent[0]?.id;
     const fromRunId = (values.from as string | undefined) ?? recent[1]?.id;

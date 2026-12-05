@@ -1,7 +1,7 @@
 // Tool handlers for the performance MCP. Each returns the ToolResult envelope (docs/MCP.md).
 // Keys come from the environment only. They are never returned, logged, or written.
 import type { ToolResult } from "@karailker/awesome-seo-core";
-import { mapCrux, queryCrux, type FormFactor } from "./crux.js";
+import { mapCrux, mapCruxHistory, queryCrux, type FormFactor } from "./crux.js";
 import { PerfError } from "./errors.js";
 import { runLighthouseLocal } from "./lighthouse.js";
 import { mapLab, mapPsi, runPsi, type Strategy } from "./psi.js";
@@ -144,5 +144,24 @@ export async function cruxQuery(
     return ok("crux", { target, formFactor: input.form_factor ?? "all", field: mapped.field, available: mapped.available }, warnings, mapped.period ?? undefined);
   } catch (err) {
     return fail("crux", err);
+  }
+}
+
+export async function cruxHistory(
+  input: { origin?: string; url?: string; form_factor?: FormFactor; periods?: number },
+  env: Env = process.env,
+  fetchImpl: Fetch = fetch,
+): Promise<ToolResult<unknown>> {
+  try {
+    const value = input.url ?? input.origin;
+    if (value === undefined) throw new PerfError("INVALID_INPUT", "Provide origin or url", false);
+    if (!isHttpUrl(value)) throw new PerfError("INVALID_INPUT", "origin or url must be an http(s) URL", false);
+    const target = input.url !== undefined ? { url: input.url } : { origin: value };
+    const key = requireKey(env, CRUX_KEY_VAR);
+    const mapped = mapCruxHistory((await queryCrux(fetchImpl, key, target, input.form_factor, input.periods ?? 25)) as Record<string, any>);
+    const warnings = mapped.available ? [] : ["Not in the CrUX dataset (too little traffic). No history, nothing inferred."];
+    return ok("crux-history", { target, formFactor: input.form_factor ?? "all", ...mapped }, warnings);
+  } catch (err) {
+    return fail("crux-history", err);
   }
 }

@@ -277,6 +277,19 @@ describe("awesome-seo CLI", () => {
     expect(JSON.parse(readFileSync(file, "utf8").trim())).toEqual({ url: "https://example.com/unseen", source: "link" });
   });
 
+  it("diff --list shows the stored runs and diff reports noindex and h1 changes", () => {
+    const base = { ...JSON.parse(CRAWL_FIXTURE.split("\n")[0] as string), url: "https://example.com/p", final_url: "https://example.com/p", status: 200, errors: [] };
+    ingestCrawlJsonl(store, "s1", JSON.stringify({ ...base, run_id: "old", fetched_at: "2026-11-01T00:00:00Z", headings: [{ level: 1, text: "A" }], signals: { meta_robots: null } }), null);
+    ingestCrawlJsonl(store, "s1", JSON.stringify({ ...base, run_id: "new", fetched_at: "2026-11-02T00:00:00Z", headings: [{ level: 1, text: "B" }], signals: { meta_robots: "noindex" } }), null);
+
+    const list = cli(["diff", "--origin", ORIGIN, "--list"]);
+    const report = cli(["diff", "--origin", ORIGIN]);
+
+    expect((JSON.parse(list.stdout) as { runs: { id: string }[] }).runs.map((r) => r.id)).toEqual(["new", "old"]);
+    expect(report.stdout).toContain('h1 "A" → "B"');
+    expect(report.stdout).toContain("noindex added");
+  });
+
   it("geo-audit without a crawl run fails with guidance to run the crawl first", () => {
     // Given: a seeded site with no crawl run
 

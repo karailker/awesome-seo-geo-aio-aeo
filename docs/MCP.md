@@ -79,6 +79,7 @@ Data tools that write files take `output_path`, relative to the data directory (
 |---|---|---|
 | `performance_psi_run` | `url`, `strategy` (mobile, desktop), `fallback_local` (default true) | Lab values (`lab_*`) and field values (`field_*`) in separate fields, plus opportunities. If PSI fails, the local Lighthouse run is used (`source: lighthouse-local`) and the PSI error goes into `warnings`. VERIFY: PSI quota. |
 | `performance_lighthouse_local_run` | `url`, `strategy` | Local Chrome run. Lab values only. |
+| `performance_crux_history` | `origin` or `url`, `form_factor`, `periods` (1 to 40) | Weekly p75 `field_*` series, including LCP image subparts. Response shape confirmed live 2026-12-05. |
 | `performance_crux_query` | `origin` or `url`, `form_factor?` | `field_*` p75 values only. 404 means "not in dataset", reported as null, not zero. |
 
 ## Crawl server (Python)
