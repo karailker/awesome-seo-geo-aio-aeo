@@ -231,3 +231,53 @@ describe("buildTechnicalAudit", () => {
     expect(audit.facts.every((f) => f.count > 0)).toBe(true);
   });
 });
+
+describe("page signals", () => {
+  const signals = (over: Record<string, unknown> = {}) => ({
+    meta_robots: null, x_robots_tag: null, viewport: true, og: { title: true, description: true, image: true }, twitter_card: true,
+    images: { total: 0, missing_alt: 0, missing_dimensions: 0, lazy: 0 }, html_bytes: 100, ...over,
+  });
+  const audit = (lines: string[]) => {
+    ingestCrawlJsonl(store, SITE_ID, lines.join("\n"), null);
+    return buildTechnicalAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "sig-run" });
+  };
+  const page = (path: string, over: Record<string, unknown>) => record(`${ORIGIN}${path}`, { run_id: "sig-run", ...over });
+
+  it("reports noindex from the meta tag or the header, and none for a plain page", () => {
+    const { report, facts } = audit([
+      page("/meta", { signals: signals({ meta_robots: "NOINDEX, follow" }) }),
+      page("/header", { signals: signals({ x_robots_tag: "googlebot: none" }) }),
+      page("/plain", { signals: signals({ meta_robots: "index, max-image-preview:none" }) }),
+    ]);
+
+    expect(facts.find((f) => f.id === "technical-noindex")).toMatchObject({ count: 2, severity: "high" });
+    const indexability = section(report, "Indexability");
+    expect(indexability).toContain(`${ORIGIN}/meta`);
+    expect(indexability).toContain(`${ORIGIN}/header`);
+    expect(indexability).not.toContain(`${ORIGIN}/plain`);
+    expect(indexability).toMatch(/\[row [^\]]+\]/);
+  });
+
+  it("counts viewport, social tag, image, length and URL problems", () => {
+    const { facts } = audit([
+      page("/Bad_Path", {
+        title: "x".repeat(61), meta_description: "d".repeat(161),
+        signals: signals({ viewport: false, og: { title: false, description: false, image: false }, images: { total: 3, missing_alt: 2, missing_dimensions: 1, lazy: 0 } }),
+      }),
+      page("/good", { meta_description: "fine", signals: signals() }),
+    ]);
+
+    const counts = Object.fromEntries(facts.map((f) => [f.id, f.count]));
+    expect(counts).toMatchObject({
+      "technical-viewport-missing": 1, "technical-og-missing": 1, "technical-img-alt-missing": 1, "technical-img-dimensions-missing": 1,
+      "technical-title-long": 1, "technical-description-long": 1, "technical-url-hygiene": 1,
+    });
+  });
+
+  it("says page signals are unknown for a run recorded without them", () => {
+    const { report, facts } = audit([page("/old", {})]);
+
+    expect(section(report, "Missing data")).toContain("1 page(s) were crawled without page signals");
+    expect(facts.some((f) => f.id === "technical-noindex" || f.id === "technical-viewport-missing")).toBe(false);
+  });
+});

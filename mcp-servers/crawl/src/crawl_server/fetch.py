@@ -86,6 +86,7 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
         "content_hash": None,
         "structured_data": [],
         "jsonld_syntax_errors": None,
+        "signals": None,
         "robots_allowed": True,
         "raw_html_path": None,
         "errors": [],
@@ -150,6 +151,7 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
         record["errors"].append({"code": "EXTRACT_FAILED", "message": "HTML extraction failed", "retryable": False})
         return record
     record.update(fields)
+    record["signals"] |= {"x_robots_tag": resp.headers.get("x-robots-tag"), "html_bytes": len(resp.content)}
     record["_html"] = html if want_raw else None
     return record
 
