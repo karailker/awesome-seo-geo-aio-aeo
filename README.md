@@ -61,6 +61,8 @@ Then, in Claude Code, one command is enough: `/site-check` (quick sample) or `/s
 | `/site-audit` | Full deep audit: every connected source, full crawl, rendering of script-built pages, Search Console URLs, change since the last run, performance sample, evidence-auditor check |
 | `/sitemap-generate` | Writes an XML sitemap from the indexable crawled pages |
 | `/schema-generate` | JSON-LD for one page, from the facts on that page |
+| `/page-audit` | One page: on-page signals, structured data, PageSpeed |
+| `/seo-setup`, `/seo-doctor` | First-time setup; readiness check |
 | `/crawl-run` | Crawls discovered URLs (robots.txt on every hop, 1 request per second per host) and stores the results |
 | `/seo-audit` | Search Console, GA4, Bing, Yandex, and sitemap reconciliation, with traffic and AI referral sections |
 | `/geo-audit`, `/aio-audit`, `/aeo-audit` | GEO, AIO, and AEO checks: citation readiness, AI crawler access, llms.txt, structured data validation |

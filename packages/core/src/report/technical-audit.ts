@@ -6,6 +6,7 @@ import { normalizeUrl } from "../domain.js";
 import { isValidHreflang } from "../hreflang.js";
 import { isNoindex, isNoindexRow } from "../indexability.js";
 import { linkGraph } from "../links.js";
+import type { ScoreBasis } from "../scoring.js";
 import { transportSummary } from "../transport.js";
 
 export const LIST_CAP = 20;
@@ -118,7 +119,7 @@ export function buildTechnicalReport(store: Store, input: TechnicalInput): strin
   return buildTechnicalAudit(store, input).report;
 }
 
-export function buildTechnicalAudit(store: Store, input: TechnicalInput): { report: string; facts: TechnicalFact[] } {
+export function buildTechnicalAudit(store: Store, input: TechnicalInput): { report: string; facts: TechnicalFact[]; basis: ScoreBasis } {
   const runIds = [input.runId, ...(input.extraRunIds ?? [])];
   const rows = rowsFor(store, runIds);
   const fetched = rows.filter(isFetched);
@@ -438,5 +439,5 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-static-text-empty", title: "page(s) returned no static text (likely rendered by JavaScript)", count: noText.length, severity: "info" as const },
     { id: "technical-redirects", title: "URL(s) redirect", count: redirected.length, severity: "info" as const },
   ].filter((f) => f.count > 0);
-  return { report: lines.join("\n"), facts };
+  return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length, urls: rows.length } };
 }

@@ -39,6 +39,8 @@ Phase D done 2026-12-05: hreflang and sitemap checks, `/sitemap-generate`, `/sch
 types. hreflang in HTTP headers or in the sitemap file is not read (HTML link tags only). Verified by tests only.
 Phase E done 2026-12-05: `diff --list` and more diff fields, `performance_crux_history` with LCP image subparts.
 Multi-page lab runs use the existing tool in a loop; no separate runner. CrUX History confirmed with a live call for https://web.dev; the diff additions are verified by tests only.
+Phase F done 2026-12-05: `docs/SCORING.md`, action plan in `awesome-seo audit`, `/page-audit`, `/seo-setup`,
+`/seo-doctor`. The new commands have not been run inside Claude Code.
 
 ## Rule for "done"
 
