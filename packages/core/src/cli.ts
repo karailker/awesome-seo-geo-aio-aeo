@@ -27,6 +27,7 @@ import {
   ingestYandexWebmasterJsonl,
   initConfig,
   mergeCrawl,
+  uncrawledLinks,
   readSearchPages,
   resolveConfig,
   renderSitemapDiff,
@@ -245,6 +246,28 @@ function cmdRenderUrls(args: string[]): void {
     mkdirSync(dirname(outFile), { recursive: true });
     writeFileSync(outFile, urls.map((url) => `${JSON.stringify({ url, source: "render" })}\n`).join(""), "utf8");
     out({ ok: true, origin, run: run.id, file: outFile, toRender: urls.length });
+  } finally {
+    store.close();
+  }
+}
+
+// Internal link targets the given runs did not fetch, written as crawl input.
+function cmdLinkUrls(args: string[]): void {
+  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, out: { type: "string" } } }, args);
+  const runs = (values.run as string[] | undefined) ?? [];
+  if (!values.origin || runs.length === 0) fail("Usage: awesome-seo link-urls --origin https://example.com --run <run_id> [--run <run_id> ...] [--out data/snapshots/link-urls.jsonl]");
+  const origin = originOf(values.origin as string);
+  const outFile = (values.out as string | undefined) ?? "data/snapshots/link-urls.jsonl";
+  const store = openStore(dbPath());
+  try {
+    const siteId = siteIdFor(store, origin);
+    for (const id of runs) {
+      if (!store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ? AND site_id = ?").get(id, siteId)) fail(`Crawl run not found for this site: ${id}`);
+    }
+    const urls = uncrawledLinks(store, siteId, runs);
+    mkdirSync(dirname(outFile), { recursive: true });
+    writeFileSync(outFile, urls.map((url) => `${JSON.stringify({ url, source: "link" })}\n`).join(""), "utf8");
+    out({ ok: true, origin, runs, file: outFile, uncrawled: urls.length });
   } finally {
     store.close();
   }
@@ -478,10 +501,11 @@ try {
     case "config": cmdConfig(rest); break;
     case "audit": cmdAudit(rest); break;
     case "render-urls": cmdRenderUrls(rest); break;
+    case "link-urls": cmdLinkUrls(rest); break;
     case "crawl-merge": cmdCrawlMerge(rest); break;
     case "approval": cmdApproval(rest); break;
     default:
-      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|render-urls|crawl-merge|diff|config|audit|seo-audit|geo-audit|technical-audit|approval> [options]");
+      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|render-urls|crawl-merge|diff|config|audit|seo-audit|geo-audit|technical-audit|approval> [options]");
   }
 } catch (err) {
   console.error(`Error: ${(err as Error).message}`);

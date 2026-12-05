@@ -30,6 +30,9 @@ Each phase ends with tests, evaluation, documentation and a commit.
 Progress: phase A done 2026-12-05 (checked on 3 live pages of bulmacalig.com; no noindex page seen there, so the
 noindex path is verified by tests only). Not included: golden dataset entries, because these are technical-report facts,
 not findings.
+Phase B done 2026-12-05: broken links, orphans, depth, `link-urls` (one link-following pass, not a recursive
+crawler). On bulmacalig.com 41 crawled pages pointed to 3373 uncrawled targets, so orphans and depth were not
+judged there; those two paths are verified by tests only.
 
 ## Rule for "done"
 

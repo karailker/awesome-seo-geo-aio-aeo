@@ -54,3 +54,19 @@ def test_records_x_robots_tag_header_and_html_size():
 
     assert record["signals"]["x_robots_tag"] == "noindex"
     assert record["signals"]["html_bytes"] == len(body)
+
+
+def test_collects_unique_internal_links_without_fragments():
+    html = """<html><body><nav><a href="/a">A</a></nav>
+    <a href="/a#top">again</a><a href="b?x=1">B</a><a href="https://www.example.com/c">C</a>
+    <a href="https://other.test/d">ext</a><a href="mailto:x@example.com">m</a><a href="#here">self</a><a>no href</a>
+    </body></html>"""
+
+    links = extract_page(html, "https://example.com/dir/page")["signals"]["links"]
+
+    assert links == [
+        "https://example.com/a",
+        "https://example.com/dir/b?x=1",
+        "https://www.example.com/c",
+        "https://example.com/dir/page",
+    ]

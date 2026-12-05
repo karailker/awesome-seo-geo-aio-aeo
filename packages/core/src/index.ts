@@ -26,6 +26,7 @@ export * from "./report/full-audit.js";
 export * from "./env.js";
 export * from "./gsc-urls.js";
 export * from "./config.js";
+export * from "./links.js";
 export * from "./crawl-merge.js";
 export * from "./paths.js";
 export * from "./mcp.js";

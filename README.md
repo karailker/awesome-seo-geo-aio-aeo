@@ -91,6 +91,7 @@ The CLI is published as `@karailker/awesome-seo-core` and runs with `npx`:
 | `seo-audit`, `geo-audit` | Markdown reports (inputs: `--gsc`, `--ga4`, `--metrica`, `--bing`, `--yandex`, `--access`) |
 | `technical-audit` | Markdown technical report for one or more crawl runs (`--origin`, optional repeated `--run`, optional `--gsc`) |
 | `gsc-urls` | Search Console pages no crawl run fetched, written as crawl input |
+| `link-urls` | Internal link targets not yet crawled, written as crawl input |
 | `render-urls`, `crawl-merge` | Pages with no static text, and folding a rendered crawl of them into a run |
 | `diff` | Change report between two crawl runs or two sitemap snapshots |
 | `audit` | One report for the whole site (`--mode quick\|deep`): ranked Needs attention list, one Missing data list, technical, GEO and SEO reports |
