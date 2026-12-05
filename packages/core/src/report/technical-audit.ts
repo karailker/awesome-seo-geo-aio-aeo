@@ -3,6 +3,7 @@
 // A URL that robots blocked is "not fetched", never "missing". Nothing is inferred from URLs that were not fetched.
 import type { Store } from "../db/store.js";
 import { normalizeUrl } from "../domain.js";
+import { linkGraph } from "../links.js";
 
 export const LIST_CAP = 20;
 
@@ -195,6 +196,12 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     return issues.length > 0 ? [{ url: r.url, rowId: r.id, detail: issues.join(", ") }] : [];
   });
   const unsignalled = ok.length - signalled.length;
+  const graph = linkGraph(rows, input.origin);
+  const brokenLinks: Problem[] = graph.broken.map((b) => ({
+    url: b.row.url, rowId: b.row.id, detail: `${b.row.status}, linked from ${b.from[0]}${b.from.length > 1 ? ` and ${b.from.length - 1} more` : ""}`,
+  }));
+  const orphans: Problem[] = graph.orphans.map((r) => ({ url: r.url, rowId: r.id, detail: "no internal link from a crawled page" }));
+  const deep: Problem[] = graph.deep.map((d) => ({ url: d.row.url, rowId: d.row.id, detail: `${d.clicks} clicks from the home page` }));
   const block = (label: string, items: Problem[]) => [`- ${label}: ${items.length}.`, ...listLines(items)];
 
   const lines: string[] = [
@@ -267,12 +274,22 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...block(`Title over ${TITLE_MAX} characters`, titleLong),
     ...block("URL hygiene", urlProblems),
     "",
+    "## Internal links",
+    `- Links read from ${graph.sources} page(s).`,
+    ...block("Linked URLs that return an error", brokenLinks),
+    ...(graph.judged
+      ? [...block("Orphan pages", orphans), ...block("Pages more than 3 clicks from the home page (project-defined)", deep)]
+      : ["- Orphan pages and click depth: not judged (links or the home page are missing, or link targets were not crawled)."]),
+    "",
     "## Coverage",
     `- Search Console pages not in this crawl run: ${input.searchPages ? notCrawled.length : "not checked (no Search Console file given)"}.${input.searchPages ? " Their status, redirects and canonical were not checked." : ""}`,
     ...(input.searchPages ? notCrawled.map((u) => `- ${u} — not crawled`).slice(0, LIST_CAP) : []),
     ...(input.searchPages && notCrawled.length > LIST_CAP ? [`- ... and ${notCrawled.length - LIST_CAP} more`] : []),
     "",
     "## Missing data",
+    ...(graph.uncrawled.length > 0
+      ? [`- ${graph.uncrawled.length} internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them.`]
+      : []),
     ...(unsignalled > 0
       ? [`- ${unsignalled} page(s) were crawled without page signals (older crawler), so noindex, viewport, social tags and images are unknown for them. Crawl again.`]
       : []),
@@ -300,6 +317,9 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-description-long", title: "page(s) have a long meta description", count: descriptionLong.length, severity: "info" as const },
     { id: "technical-title-long", title: "page(s) have a long title", count: titleLong.length, severity: "info" as const },
     { id: "technical-url-hygiene", title: "URL(s) are long or use uppercase or underscores", count: urlProblems.length, severity: "info" as const },
+    { id: "technical-links-broken", title: "linked URL(s) return an error", count: brokenLinks.length, severity: "medium" as const },
+    { id: "technical-links-orphan", title: "page(s) have no internal link", count: orphans.length, severity: "low" as const },
+    { id: "technical-links-deep", title: "page(s) are more than 3 clicks deep", count: deep.length, severity: "info" as const },
     { id: "technical-status-problems", title: "URL(s) returned an error status", count: statusProblems.length, severity: "medium" as const },
     { id: "technical-search-pages-not-crawled", title: "Search Console page(s) were not crawled", count: input.searchPages ? notCrawled.length : 0, severity: "medium" as const },
     { id: "technical-canonical-missing", title: "page(s) have no canonical", count: canonicalMissing.length, severity: "low" as const },

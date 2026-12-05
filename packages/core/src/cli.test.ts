@@ -265,6 +265,18 @@ describe("awesome-seo CLI", () => {
     expect(merged.find((m) => m.url.endsWith("/app"))).toMatchObject({ word_count: 700, rendered: true });
   });
 
+  it("link-urls writes the internal link targets a run did not fetch", () => {
+    const base = JSON.parse(CRAWL_FIXTURE.split("\n")[0] as string);
+    ingestCrawlJsonl(store, "s1", JSON.stringify({ ...base, run_id: "linked", signals: { links: ["https://example.com/unseen"] } }), null);
+    const file = join(dir, "links.jsonl");
+
+    const r = cli(["link-urls", "--origin", ORIGIN, "--run", "linked", "--out", file]);
+
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ uncrawled: 1 });
+    expect(JSON.parse(readFileSync(file, "utf8").trim())).toEqual({ url: "https://example.com/unseen", source: "link" });
+  });
+
   it("geo-audit without a crawl run fails with guidance to run the crawl first", () => {
     // Given: a seeded site with no crawl run
 

@@ -10,12 +10,13 @@ import hashlib
 import json
 import re
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import extruct
 from selectolax.lexbor import LexborHTMLParser as HTMLParser  # Modest backend is deprecated in selectolax 1.0
 
 _WHITESPACE = re.compile(r"\s+")
+MAX_LINKS = 1000  # per page, keeps one record bounded
 _HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 _NON_CONTENT = "script, style, noscript, template"
 
@@ -56,6 +57,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
 
     jsonld_errors = jsonld_syntax_errors(tree)  # before scripts are removed below
     signals = page_signals(tree)
+    signals["links"] = internal_links(tree, url)
     for node in tree.css(_NON_CONTENT):
         node.decompose()
     body = tree.body
@@ -95,6 +97,22 @@ def page_signals(tree: HTMLParser) -> dict[str, Any]:
             "lazy": sum(1 for i in images if (i.attributes.get("loading") or "").lower() == "lazy"),
         },
     }
+
+
+def internal_links(tree: HTMLParser, url: str) -> list[str]:
+    """Unique same-host links (www ignored), fragments removed, in document order."""
+    base = urljoin(url, _attr(tree.css_first("base[href]"), "href") or "")
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    found: dict[str, None] = {}
+    for node in tree.css("a[href]"):
+        try:
+            target = urlsplit(urljoin(base, _attr(node, "href") or ""))
+            same = target.scheme in ("http", "https") and (target.hostname or "").removeprefix("www.") == host
+        except ValueError:  # malformed href, for example a broken IPv6 host
+            continue
+        if same:
+            found[urlunsplit(target._replace(path=target.path or "/", fragment=""))] = None
+    return list(found)[:MAX_LINKS]
 
 
 def jsonld_syntax_errors(tree: HTMLParser) -> int:
