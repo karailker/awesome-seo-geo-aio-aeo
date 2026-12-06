@@ -12,7 +12,7 @@ Before changing code, read:
 
 ## Language
 
-- Repo content (code, comments, docs, commit messages, report templates, skill outputs): English.
+- Repo content (code, comments, docs, commit messages, report templates): English. Skill and command outputs are English unless the user asks for another language; then the prose follows the user and field names, ids and quoted tool output stay unchanged.
 - Replies to the user: use the language the user writes in. The user currently writes in Turkish, so reply in Turkish, keeping English technical terms inline.
 
 ## Stack
