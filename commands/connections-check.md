@@ -10,3 +10,5 @@ Check the connections for this project. Read-only. Do not call any write tool. R
 3. For each false credential, give the variable name and the fix from `${CLAUDE_PLUGIN_ROOT}/docs/CREDENTIALS.md` (set it in the shell that starts Claude Code, or start Claude Code with the project launcher). Do not give values.
 4. If a server is not running, say so and suggest `/reload-plugins` or restarting Claude Code. Do not claim it is unconfigured.
 5. If a server reports a credential as true but its tool later returns AUTH_MISSING or PERMISSION_DENIED, say the key is set but not accepted, and point to the setup section for that service.
+
+Language: write the report in English. If the user asks for another language, write the prose in that language and keep field names, ids, file names and quoted tool output unchanged.

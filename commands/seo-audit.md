@@ -16,3 +16,5 @@ Run the search-only SEO audit for `$ARGUMENTS`. Read-only: no approval needed. S
 5. Make sure sitemap URLs are ingested. If the report later says no sitemap URLs exist, tell the user to run `/sitemap-sync`.
 6. Build the report: `mkdir -p data/reports` and then `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seo-audit --origin <origin> --start <start> --end <end> --gsc data/gsc/<file1> --gsc data/gsc/<file2> --ga4 data/ga4/<file3> > data/reports/seo-audit-<host>-<start>-<end>.md`. Pass only the files that were written.
 7. Show the user the report path and a short summary: the findings with their counts, the missing data, and the reconciliation counts. Quote the report's own wording. Do not add conclusions the report does not state. Do not claim sitemap or GA4 results that were not collected.
+
+Language: write the report in English. If the user asks for another language, write the prose in that language and keep field names, ids, file names and quoted tool output unchanged.

@@ -9,3 +9,5 @@ Set up awesome-seo for `$ARGUMENTS` in the current project. Stop and ask for the
 2. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate` and `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>`.
 3. Do what `/connections-check` does. For a missing credential, name the variable and point to `${CLAUDE_PLUGIN_ROOT}/docs/CREDENTIALS.md`. Never ask the user to paste a secret into the chat, and never write one yourself.
 4. Suggest `/site-check` next.
+
+Language: write the report in English. If the user asks for another language, write the prose in that language and keep field names, ids, file names and quoted tool output unchanged.

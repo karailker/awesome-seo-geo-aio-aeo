@@ -3,7 +3,7 @@ description: Full deep audit of the whole site in one command: every connected s
 argument-hint: "[origin] (default: origin from awesome-seo.json)"
 ---
 
-Run the full site audit for `$ARGUMENTS`. Read-only: no write tool is called and no approval is needed. It can take 10 to 25 minutes (one request per second per host), so say so before the crawl. Rules: `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`, `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`. For a fast sample use `/site-check`.
+Run the full site audit for `$ARGUMENTS`. Read-only: no write tool is called and no approval is needed. It can take 30 minutes or more (one request per second per host; measured 27 minutes for about 1,270 fetched pages), so say so before the crawl, and say again at each long step which one is running. Rules: `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`, `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`. For a fast sample use `/site-check`.
 
 1. Settings, connections and database: do steps 1 to 3 of `/site-check`.
 2. Sitemap and full crawl. Discover the sitemap (`mcp__plugin_awesome-seo_crawl__crawl_discover_sitemap`), ingest it, crawl with `mcp__plugin_awesome-seo_crawl__crawl_fetch_pages` using `url_cap` from the settings (default 500), then `crawl-ingest`. Note the run id. If the crawl stopped early (rate limit or time limit, see its warnings), say so, do not crawl more in this run (skip the follow-up crawls of steps 5 and 6) and continue with what was fetched. If the sitemap holds more URLs than the cap, say the audit covers the first N.
@@ -16,3 +16,5 @@ Run the full site audit for `$ARGUMENTS`. Read-only: no write tool is called and
 9. Report. `mkdir -p data/reports`, then `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo audit --origin <origin> --mode deep --run <run id> [--run <gsc run id>] --start <start> --end <end> --access ... --gsc ... --ga4 ... --bing ... --yandex ... > data/reports/site-audit-<host>-<date>.md`.
 10. Check. Ask the `evidence-auditor` agent to check the report. If it reports a FAIL, fix the cause (or say what cannot be fixed) and rebuild.
 11. Show the report path, the technical score (or why there is none), the action plan, the "Needs attention" list, the "Missing data" list, the change since last time and the performance values with their lab or field label. Quote the report's own wording. Do not add conclusions the reports do not state.
+
+Language: write the report in English. If the user asks for another language, write the prose in that language and keep field names, ids, file names and quoted tool output unchanged.

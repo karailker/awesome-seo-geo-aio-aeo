@@ -12,3 +12,5 @@ Run the performance audit for `$ARGUMENTS`. Read-only. Rules: `${CLAUDE_PLUGIN_R
 5. Report with two separate tables: lab (`lab_*`: Lighthouse run, varies between runs) and field (`field_*`: CrUX p75, real users). Never mix them into one column or one score. Show `field_*` as null when CrUX has no data for the URL. Do not estimate it from lab values.
 6. If the user asks for a trend or the field values are poor, call `mcp__plugin_awesome-seo_performance__performance_crux_history` for the origin (or URL) and report the first and last values and the periods. For image LCP, report the subpart series to say where the time goes. For many pages, run steps 2 and 3 over more sample URLs, one at a time, and say how many were sampled.
 7. Use the `cwv-diagnosis` skill to name the metric that drives a poor result. List the top opportunities from PSI. Do not present the project's lab performance score as a Google ranking factor.
+
+Language: write the report in English. If the user asks for another language, write the prose in that language and keep field names, ids, file names and quoted tool output unchanged.

@@ -49,6 +49,10 @@ describe("plugin content", () => {
     expect(fm).toMatch(/^description:\s*\S/m);
   });
 
+  it.each(COMMANDS)("%s states the output language rule", (file) => {
+    expect(read(file)).toContain("Language: write the report in English.");
+  });
+
   it.each(SKILLS)("%s has a name that matches its folder", (file) => {
     const folder = file.split("/").slice(-2)[0];
     expect(frontmatter(read(file))).toMatch(new RegExp(`^name:\\s*${folder}\\s*$`, "m"));

@@ -9,3 +9,5 @@ Run the AIO audit for `$ARGUMENTS`. Read-only.
 2. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo geo-audit --origin <origin> --access <file>.json`.
 3. Show these sections only: Measured (robots and llms.txt lines), Findings whose id starts with `aio-` or `aio-ai-blocked`, Crawler access (AI user agents), Evidence check. Mention the report path.
 4. Keep the measured/inferred basis for each finding. A blocked AI crawler is measured from robots.txt for the sampled URLs, not for the whole site.
+
+Language: write the report in English. If the user asks for another language, write the prose in that language and keep field names, ids, file names and quoted tool output unchanged.
