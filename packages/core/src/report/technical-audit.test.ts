@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openStore, upsertSite, type Store } from "../db/store.js";
 import { ingestCrawlJsonl } from "../ingest/crawl.js";
+import { ingestSitemapJsonl } from "../ingest/sitemap.js";
 import { buildTechnicalAudit, buildTechnicalReport } from "./technical-audit.js";
 
 const SITE_ID = "site-1";
@@ -244,6 +245,7 @@ describe("page signals", () => {
   const page = (path: string, over: Record<string, unknown>) => record(`${ORIGIN}${path}`, { run_id: "sig-run", ...over });
 
   it("reports noindex from the meta tag or the header, and none for a plain page", () => {
+    ingestSitemapJsonl(store, SITE_ID, [`${ORIGIN}/meta`, `${ORIGIN}/header`].map((url) => JSON.stringify({ url, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" })).join("\n"));
     const { report, facts } = audit([
       page("/meta", { signals: signals({ meta_robots: "NOINDEX, follow" }) }),
       page("/header", { signals: signals({ x_robots_tag: "googlebot: none" }) }),
@@ -256,6 +258,26 @@ describe("page signals", () => {
     expect(indexability).toContain(`${ORIGIN}/header`);
     expect(indexability).not.toContain(`${ORIGIN}/plain`);
     expect(indexability).toMatch(/\[row [^\]]+\]/);
+  });
+
+  it("says how many of the sitemap URLs the run checked", () => {
+    ingestSitemapJsonl(store, SITE_ID, ["/a", "/b", "/c"].map((p) => JSON.stringify({ url: `${ORIGIN}${p}`, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" })).join("\n"));
+    const { report } = audit([page("/a", { signals: signals() })]);
+
+    expect(section(report, "Sitemap")).toContain("Sitemap URLs checked in this run: 1 of 3.");
+    expect(section(report, "Missing data")).toContain("Only 1 of 3 sitemap URL(s) were checked in this run");
+  });
+
+  it("treats a noindex page that the sitemap does not list as information, not a high finding", () => {
+    ingestSitemapJsonl(store, SITE_ID, JSON.stringify({ url: `${ORIGIN}/listed`, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" }));
+    const { facts, report } = audit([
+      page("/listed", { signals: signals({ meta_robots: "noindex" }) }),
+      page("/login", { signals: signals({ meta_robots: "noindex,follow" }) }),
+    ]);
+
+    expect(facts.find((f) => f.id === "technical-noindex")).toMatchObject({ count: 1, severity: "high" });
+    expect(facts.find((f) => f.id === "technical-noindex-other")).toMatchObject({ count: 1, severity: "info" });
+    expect(section(report, "Indexability")).toContain(`${ORIGIN}/login`);
   });
 
   it("counts viewport, social tag, image, length and URL problems", () => {

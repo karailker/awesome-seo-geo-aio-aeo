@@ -142,6 +142,22 @@ describe("buildGeoReport", () => {
     expect(report).toContain("- Sitemap: 12 URLs equals the URL cap (12). The sitemap may be truncated, so findings cover only the discovered URLs.");
   });
 
+  it("does not warn about truncation when the sitemap has more URLs than the cap", () => {
+    // Given: 12 sitemap URLs and a cap of 5, so discovery did not stop at the cap
+    store.sqlite.prepare("UPDATE sites SET url_cap = 5").run();
+    const sitemapLines = Array.from({ length: 12 }, (_, i) =>
+      JSON.stringify({ run_id: "sm-1", collected_at: "2026-11-05T09:00:00.000Z", url: `https://example.com/p${i}`, lastmod: null, sitemap_url: "https://example.com/sitemap.xml" }),
+    ).join("\n");
+    ingestSitemapJsonl(store, SITE_ID, sitemapLines);
+    deriveCrawlObservations(store, SITE_ID, runId);
+
+    // When
+    const report = buildGeoReport(store, { siteId: SITE_ID, origin: ORIGIN, runId });
+
+    // Then
+    expect(report).not.toContain("equals the URL cap");
+  });
+
   it("does not count a product page without a byline as missing an author or a date", () => {
     // Given: a product page with a Product node and no author or date
     const productRun = JSON.stringify({

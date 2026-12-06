@@ -6,6 +6,7 @@ import { openStore, upsertSite, type Store } from "../db/store.js";
 import { ingestCrawlJsonl } from "../ingest/crawl.js";
 import { deriveCrawlObservations, ingestAccessReport } from "../ingest/geo.js";
 import { ingestGscJsonl } from "../ingest/gsc.js";
+import { ingestSitemapJsonl } from "../ingest/sitemap.js";
 import { buildFullAudit } from "./full-audit.js";
 
 const RUN = readFileSync(new URL("../../tests/fixtures/geo/site-run.jsonl", import.meta.url), "utf8");
@@ -88,5 +89,23 @@ describe("buildFullAudit", () => {
     expect(report).toContain("# Technical audit: https://example.com");
     expect(report).toContain("# GEO / AIO / AEO audit: https://example.com");
     expect(report).toContain("# SEO audit: https://example.com");
+  });
+});
+
+describe("technical score label", () => {
+  it("says the score covers the checked pages only when less than half of the sitemap was checked", () => {
+    const sitemap = ["/a", "/b", "/c"].map((p) => JSON.stringify({ url: `${ORIGIN}${p}`, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" })).join("\n");
+    ingestSitemapJsonl(store, SITE_ID, sitemap);
+    const page = JSON.stringify({
+      run_id: "one", fetched_at: "2026-11-05T10:00:00.000Z", url: `${ORIGIN}/a`, status: 200, final_url: `${ORIGIN}/a`, redirect_chain: [],
+      content_type: "text/html", title: "A", meta_description: "d", canonical: `${ORIGIN}/a`, lang: "en", hreflang: [],
+      headings: [{ level: 1, text: "H" }], word_count: 400, content_hash: "sha256:x", structured_data: [], robots_allowed: true, raw_html_path: null, errors: [],
+      signals: { meta_robots: null, x_robots_tag: null, viewport: true, og: { title: true, description: true, image: true }, twitter_card: true, images: { total: 0, missing_alt: 0, missing_dimensions: 0, lazy: 0 }, html_bytes: 100 },
+    });
+    ingestCrawlJsonl(store, SITE_ID, page, null);
+
+    const { report } = buildFullAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "one", mode: "deep" });
+
+    expect(section(report, "Technical score")).toContain("100 of 100 for the checked pages only (only 1 of 3 sitemap URLs were checked).");
   });
 });

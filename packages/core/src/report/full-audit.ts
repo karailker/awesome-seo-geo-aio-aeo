@@ -71,7 +71,7 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   const listed = attention.slice(0, MAX_LISTED).map((a) => `- [${a.severity}] ${a.text}`);
   if (attention.length > MAX_LISTED) listed.push(`- ... and ${attention.length - MAX_LISTED} more`);
 
-  const { score, withheld } = technicalScore(technical.facts, technical.basis);
+  const { score, withheld, partialScope } = technicalScore(technical.facts, technical.basis);
   const plan = actionPlan(technical.facts, technical.basis.pages);
 
   const head = [
@@ -86,7 +86,7 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
     "## Technical score",
     score === null
       ? `- Not scored: ${withheld}.`
-      : `- ${score} of 100${input.mode === "quick" ? " for the sampled pages" : ""}. Project-defined (docs/SCORING.md), from crawl checks only; not a ranking factor.`,
+      : `- ${score} of 100${partialScope ? ` for the checked pages only (${partialScope})` : input.mode === "quick" ? " for the sampled pages" : ""}. Project-defined (docs/SCORING.md), from crawl checks only; not a ranking factor.`,
     "",
     "## Action plan (technical)",
     ...(plan.length > 0 ? plan : ["- No technical item above information level."]),

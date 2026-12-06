@@ -287,10 +287,10 @@ function cmdSitemapGenerate(args: string[]): void {
   try {
     const siteId = siteIdFor(store, origin);
     if (!store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ? AND site_id = ?").get(values.run, siteId)) fail(`Crawl run not found for this site: ${values.run}`);
-    const { xml, urls, omitted } = generateSitemap(store, siteId, values.run as string);
+    const { xml, urls, omitted, withLastmod } = generateSitemap(store, siteId, values.run as string);
     mkdirSync(dirname(outFile), { recursive: true });
     writeFileSync(outFile, xml, "utf8");
-    out({ ok: true, file: outFile, urls, omitted });
+    out({ ok: true, file: outFile, urls, omitted, with_lastmod: withLastmod });
   } finally {
     store.close();
   }

@@ -193,10 +193,15 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
       const detail = pick(x);
       return detail ? [{ url: x.r.url, rowId: x.r.id, detail }] : [];
     });
-  const noindex = where(({ s }) => {
+  const noindexAll = where(({ s }) => {
     const from = [isNoindex(s.meta_robots) ? `meta robots "${s.meta_robots}"` : "", isNoindex(s.x_robots_tag) ? `X-Robots-Tag "${s.x_robots_tag}"` : ""].filter(Boolean);
     return from.length > 0 && from.join(", ");
   });
+  // A noindex page the sitemap lists contradicts itself. A noindex page found only through links or Search Console
+  // is often intended (login, account pages), so it is information, not a problem.
+  const sitemapRowIds = new Set(ok.filter((r) => r.source === "sitemap").map((r) => r.id));
+  const noindex = noindexAll.filter((p) => sitemapRowIds.has(p.rowId));
+  const noindexElsewhere = noindexAll.filter((p) => !sitemapRowIds.has(p.rowId));
   const viewportMissing = where(({ s }) => s.viewport === false && "no viewport meta tag");
   const ogMissing = where(({ s }) => {
     const missing = Object.entries(s.og ?? {}).filter(([, present]) => !present).map(([k]) => `og:${k}`);
@@ -265,6 +270,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
 
   // Sitemap URLs that were crawled and should not be listed
   const inSitemap = checked.filter((r) => r.source === "sitemap");
+  const sitemapTotal = (store.sqlite.prepare("SELECT COUNT(*) AS n FROM pages WHERE site_id = ? AND source = 'sitemap'").get(input.siteId) as { n: number }).n;
   const sitemapBad: Problem[] = inSitemap.flatMap((r) => {
     const reasons = [
       r.status !== null && r.status >= 400 ? `status ${r.status}` : "",
@@ -342,7 +348,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...block("Alternates that fail or redirect", hreflangTarget),
     "",
     "## Sitemap",
-    `- Sitemap URLs checked in this run: ${inSitemap.length}.`,
+    `- Sitemap URLs checked in this run: ${inSitemap.length}${sitemapTotal > inSitemap.length ? ` of ${sitemapTotal}` : ""}.`,
     ...block("Listed URLs that should not be listed", sitemapBad),
     ...block("lastmod in the future", futureLastmod),
     "",
@@ -355,7 +361,8 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...listLines(noH1.map((r) => ({ url: r.url, rowId: r.id, detail: "no h1" }))),
     "",
     "## Indexability",
-    ...block("200 pages with noindex", noindex),
+    ...block("200 pages with noindex that the sitemap lists", noindex),
+    ...block("200 pages with noindex found only through links or Search Console (often intended)", noindexElsewhere),
     "",
     "## On-page signals",
     `- Judged on ${signalled.length} of ${ok.length} HTML page(s). Length and URL limits are project-defined.`,
@@ -391,6 +398,9 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...(unchecked.length > 0
       ? [`- ${unchecked.length} URL(s) were not checked (${uncheckedCounts.join(", ")}): the site limited the crawl or it stopped early. Their state is unknown; crawl them again later.`]
       : []),
+    ...(sitemapTotal > inSitemap.length
+      ? [`- Only ${inSitemap.length} of ${sitemapTotal} sitemap URL(s) were checked in this run (URL cap or crawl limits). Findings describe the checked pages only.`]
+      : []),
     ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
     ...(graph.uncrawled.length > 0
       ? [`- ${graph.uncrawled.length} internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them.`]
@@ -413,7 +423,8 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "",
   ];
   const facts: TechnicalFact[] = [
-    { id: "technical-noindex", title: "page(s) are set to noindex", count: noindex.length, severity: "high" as const },
+    { id: "technical-noindex", title: "page(s) are set to noindex and listed in the sitemap", count: noindex.length, severity: "high" as const },
+    { id: "technical-noindex-other", title: "page(s) are set to noindex and not in the sitemap", count: noindexElsewhere.length, severity: "info" as const },
     { id: "technical-viewport-missing", title: "page(s) have no viewport meta tag", count: viewportMissing.length, severity: "medium" as const },
     { id: "technical-img-alt-missing", title: "page(s) have images without alt", count: altMissing.length, severity: "low" as const },
     { id: "technical-img-dimensions-missing", title: "page(s) have images without width or height", count: dimensionsMissing.length, severity: "info" as const },
@@ -447,5 +458,5 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-static-text-empty", title: "page(s) returned no static text (likely rendered by JavaScript)", count: noText.length, severity: "info" as const },
     { id: "technical-redirects", title: "URL(s) redirect", count: redirected.length, severity: "info" as const },
   ].filter((f) => f.count > 0);
-  return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length + unchecked.length, urls: rows.length } };
+  return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length + unchecked.length, urls: rows.length, sitemapChecked: inSitemap.length, sitemapTotal } };
 }
