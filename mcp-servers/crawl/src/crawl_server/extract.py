@@ -58,6 +58,9 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
     jsonld_errors = jsonld_syntax_errors(tree)  # before scripts are removed below
     signals = page_signals(tree)
     signals["links"] = internal_links(tree, url)
+    # Lengths in characters, measured here so reports never estimate them by eye.
+    signals["title_length"] = len(title) if title else None
+    signals["description_length"] = len(meta_description) if meta_description else None
     for node in tree.css(_NON_CONTENT):
         node.decompose()
     body = tree.body
