@@ -92,6 +92,19 @@ describe("sitemap validation and generation", () => {
   });
 });
 
+describe("sitemap lastmod", () => {
+  it("writes lastmod only for URLs whose own sitemap gave one", () => {
+    ingestSitemapJsonl(store, "s", [["/a", "2026-10-01"], ["/b", null]].map(([path, lastmod]) => JSON.stringify({ url: u(path as string), lastmod, run_id: "sm", sitemap_url: u("/sitemap.xml"), collected_at: "2026-11-05T10:00:00.000Z" })).join("\n"));
+    ingest([page("/a"), page("/b")]);
+
+    const { xml, withLastmod } = generateSitemap(store, "s", "r");
+
+    expect(withLastmod).toBe(1);
+    expect(xml).toContain(`<loc>${u("/a")}</loc>\n    <lastmod>2026-10-01</lastmod>`);
+    expect(xml.match(/<lastmod>/g)).toHaveLength(1);
+  });
+});
+
 describe("retired structured data", () => {
   it("lists types Google no longer shows, as information only", () => {
     ingest([page("/faq", { structured_data: [{ syntax: "json-ld", type: "FAQPage", item: {} }, { syntax: "json-ld", type: "Article", item: {} }] })]);

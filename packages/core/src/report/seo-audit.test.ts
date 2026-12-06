@@ -110,6 +110,14 @@ describe("buildSeoAuditReport", () => {
     expect(report).toContain("3 URLs equals the URL cap (3). The sitemap may be truncated");
   });
 
+  it("does not flag a sitemap that is larger than the URL cap as truncated", () => {
+    store.sqlite.prepare("UPDATE sites SET url_cap = 2").run(); // beforeEach ingests 3 sitemap pages
+
+    const report = buildSeoAuditReport(store, INPUT);
+
+    expect(report).not.toContain("equals the URL cap");
+  });
+
   it("reports GA4 AI referral sessions as a measured finding with evidence", () => {
     ingestGa4Jsonl(store, SITE_ID, "https://example.com", GA4_SOURCES);
 

@@ -10,13 +10,24 @@ describe("technicalScore", () => {
     const result = technicalScore([fact("technical-noindex", "high", 20), fact("technical-canonical-missing", "low", 100), fact("technical-redirects", "info", 100)], basis);
 
     // 100 - 25*0.2 - 4*1
-    expect(result).toEqual({ score: 91, withheld: null });
+    expect(result).toEqual({ score: 91, withheld: null, partialScope: null });
   });
 
   it("caps the share at one and never goes below zero", () => {
     const many = Array.from({ length: 6 }, (_, i) => fact(`f${i}`, "high", 500));
 
     expect(technicalScore(many, basis).score).toBe(0);
+  });
+
+  it("labels the score as covering the checked pages only when less than half of the sitemap was checked", () => {
+    const low = technicalScore([], { ...basis, sitemapChecked: 49, sitemapTotal: 100 });
+    const half = technicalScore([], { ...basis, sitemapChecked: 50, sitemapTotal: 100 });
+    const none = technicalScore([], basis);
+
+    expect(low.score).toBe(100);
+    expect(low.partialScope).toBe("only 49 of 100 sitemap URLs were checked");
+    expect(half.partialScope).toBeNull();
+    expect(none.partialScope).toBeNull();
   });
 
   it("is withheld when pages are missing, unsignalled or mostly failed", () => {

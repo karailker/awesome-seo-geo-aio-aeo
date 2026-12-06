@@ -4,20 +4,23 @@ import type { TechnicalFact } from "./report/technical-audit.js";
 
 export const WEIGHTS = { high: 25, medium: 10, low: 4, info: 0 } as const;
 const MAX_FAILED_SHARE = 0.5;
+const MIN_SITEMAP_SHARE = 0.5; // below this share of the sitemap checked, the score is labelled as covering the checked pages only
 
-export type ScoreBasis = { pages: number; unsignalled: number; errored: number; urls: number };
+export type ScoreBasis = { pages: number; unsignalled: number; errored: number; urls: number; sitemapChecked?: number; sitemapTotal?: number };
 
 const points = (fact: TechnicalFact, pages: number) => WEIGHTS[fact.severity] * Math.min(1, fact.count / pages);
 
-export function technicalScore(facts: TechnicalFact[], basis: ScoreBasis): { score: number | null; withheld: string | null } {
+export function technicalScore(facts: TechnicalFact[], basis: ScoreBasis): { score: number | null; withheld: string | null; partialScope: string | null } {
   const withheld =
     basis.pages === 0 ? "no HTML page was fetched"
     : basis.unsignalled > 0 ? `${basis.unsignalled} page(s) were crawled without page signals`
     : basis.errored / basis.urls > MAX_FAILED_SHARE ? `${basis.errored} of ${basis.urls} URLs failed or were not checked`
     : null;
-  if (withheld) return { score: null, withheld };
+  if (withheld) return { score: null, withheld, partialScope: null };
   const lost = facts.reduce((sum, f) => sum + points(f, basis.pages), 0);
-  return { score: Math.max(0, Math.round(100 - lost)), withheld: null };
+  const { sitemapChecked = 0, sitemapTotal = 0 } = basis;
+  const partialScope = sitemapTotal > 0 && sitemapChecked / sitemapTotal < MIN_SITEMAP_SHARE ? `only ${sitemapChecked} of ${sitemapTotal} sitemap URLs were checked` : null;
+  return { score: Math.max(0, Math.round(100 - lost)), withheld: null, partialScope };
 }
 
 type Action = { fix: string; verify: string };
