@@ -89,3 +89,19 @@ def test_keeps_the_static_values_next_to_a_rendered_page(monkeypatch):
 
     assert record["title"] == "Real"
     assert record["signals"]["static"] == {"title": "Loading", "canonical": None, "meta_robots": None, "word_count": 0}
+
+
+def test_measures_title_and_description_length():
+    html = '<html><head><title>  Hello   world </title><meta name="description" content="abcde"></head><body></body></html>'
+
+    signals = extract_page(html, "https://example.com/")["signals"]
+
+    assert signals["title_length"] == len("Hello world")
+    assert signals["description_length"] == 5
+
+
+def test_length_is_null_when_title_and_description_are_absent():
+    signals = extract_page("<html><body></body></html>", "https://example.com/")["signals"]
+
+    assert signals["title_length"] is None
+    assert signals["description_length"] is None
