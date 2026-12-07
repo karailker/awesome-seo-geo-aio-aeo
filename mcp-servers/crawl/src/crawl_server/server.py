@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 import httpx
 from mcp.server.fastmcp import FastMCP
 
+from crawl_server import signature
 from crawl_server.access import check_access
 from crawl_server.env import load_project_env
 from crawl_server.fetch import crawl_pages, fetch_single
@@ -162,7 +163,7 @@ def crawl_extract_structured_data(url: str, render: bool = False) -> dict[str, A
         "source": "crawl",
         "collectedAt": record["fetched_at"],
         "data": record,
-        "warnings": [RENDER_WARNING] if render else [],
+        "warnings": [*([RENDER_WARNING] if render else []), *([note] if (note := signature.problem()) else [])],
         "errors": record["errors"],
     }
 

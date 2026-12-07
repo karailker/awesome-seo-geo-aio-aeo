@@ -66,4 +66,8 @@ def render_html(url: str, timeout: int = RENDER_TIMEOUT_SECONDS) -> str:
         raise RenderError("Chrome could not be started") from exc
     if proc.returncode != 0 or not proc.stdout:
         raise RenderError(f"Chrome exited with status {proc.returncode}")
-    return proc.stdout[:MAX_RENDERED_BYTES].decode("utf-8", errors="replace")
+    html = proc.stdout[:MAX_RENDERED_BYTES].decode("utf-8", errors="replace")
+    # Chrome cannot send custom headers, so a host that limits bots may answer with its limit page instead.
+    if len(html) < 500 and "local_rate_limited" in html:
+        raise RenderError("the host answered the browser with a rate limit page")
+    return html

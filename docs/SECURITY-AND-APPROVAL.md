@@ -63,6 +63,7 @@ Risk levels: `gsc_submit_sitemap`, `yandex_webmaster_add_sitemap`, `bing_submit_
 - robots.txt is checked for every host and every redirect hop. If it cannot be read, access is unknown, and the crawler does not treat the URL as allowed.
 - Per-host rate limit: 1 request per second. Faster needs confirmation.
 - Identifiable User-Agent. The contact URL comes from `AWESOME_SEO_CONTACT_URL`.
+- Optional crawl signature for a store you own (Shopify "Crawler access", Web Bot Auth): `Signature-Input`, `Signature` and `Signature-Agent` are sent only over https to the exact host in `AWESOME_SEO_CRAWL_SIGNATURE_HOST`, decided again on every redirect. The values are secrets: they are never written to JSONL, SQLite, logs or messages. Rate limit, robots.txt and User-Agent rules do not change. Headless Chrome (`render=true`) cannot send them.
 - No authentication bypass, no form submission, no CAPTCHA handling.
 - Raw HTML storage is off by default (`store_raw_html`).
 

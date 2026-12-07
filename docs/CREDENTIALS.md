@@ -20,6 +20,7 @@ Key files can be given as a path relative to the project (for example `./keys/sa
 | yandex | `YANDEX_WEBMASTER_TOKEN`, `YANDEX_METRICA_TOKEN`, `YANDEX_METRICA_COUNTER_ID` | Yandex OAuth token and Metrica counter (optional) | Yandex OAuth app; Metrica counter settings |
 | crawl | `AWESOME_SEO_CONTACT_URL` | A page that describes your crawler; it goes into the User-Agent (optional, but set it before a large crawl) | Your own site or contact page |
 | crawl | `CHROME_PATH` | Chrome binary used for `render=true` (optional) | `which google-chrome` |
+| crawl | `AWESOME_SEO_CRAWL_SIGNATURE_HOST`, `..._INPUT`, `..._SIGNATURE` | Only for a Shopify store you own, when it rate-limits the crawler. Host is the exact domain; the other two are `Signature-Input` (the long value with `keyid=`) and `Signature`, in single quotes. Valid at most 3 months | Shopify admin, Online Store > Preferences > Crawler access > Create signature ([help page](https://help.shopify.com/en/manual/promoting-marketing/seo/crawling-your-store)) |
 
 The Merchant tools use the same service account as Search Console and GA4; no OAuth token file is needed. The Google health check reports only the key file.
 

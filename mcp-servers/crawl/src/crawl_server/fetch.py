@@ -19,6 +19,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from crawl_server import signature
 from crawl_server.extract import extract_page
 from crawl_server.render import RenderError, render_html
 from crawl_server.sitemap import Fetcher
@@ -251,7 +252,10 @@ def crawl_pages(
             "status": status,
             **counts,
         },
-        "warnings": [f"Stopped early, {counts['not_requested']} URL(s) not requested: {stopped}."] if stopped else [],
+        "warnings": [
+            *([f"Stopped early, {counts['not_requested']} URL(s) not requested: {stopped}."] if stopped else []),
+            *([note] if (note := signature.problem()) else []),
+        ],
         "errors": [],
     }
 

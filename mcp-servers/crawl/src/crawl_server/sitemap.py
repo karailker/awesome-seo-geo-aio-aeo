@@ -23,6 +23,8 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from crawl_server import signature
+
 DEFAULT_URL_CAP = 500
 MAX_URL_CAP = 10_000
 MAX_DEPTH = 3
@@ -51,6 +53,12 @@ def user_agent() -> str:
     return f"{USER_AGENT_PRODUCT} (+{contact})"
 
 
+def _sign(request: httpx.Request) -> None:
+    for name in signature.HEADER_NAMES:
+        request.headers.pop(name, None)
+    request.headers.update(signature.headers_for(str(request.url)))
+
+
 class Fetcher:
     """HTTP access with robots.txt checks and a per-host minimum interval."""
 
@@ -60,6 +68,10 @@ class Fetcher:
         self.extra_delay: dict[str, float] = {}
         # origin -> parser, or None when robots.txt could not be read (fail closed).
         self._robots: dict[str, RobotFileParser | None] = {}
+        # A request hook runs for every request, redirects included, so the signature never follows to another host.
+        hooks = client.event_hooks
+        hooks["request"] = [*hooks["request"], _sign]
+        client.event_hooks = hooks
 
     def slow_down(self, host: str, step: float) -> None:
         self.extra_delay[host] = min(self.extra_delay.get(host, 0.0) + step, MAX_EXTRA_DELAY_SECONDS)
@@ -284,6 +296,6 @@ def discover_sitemap(
             "urlCount": len(entries),
             "sitemapCount": counters["sitemaps"],
         },
-        "warnings": warnings,
+        "warnings": [*warnings, *([note] if (note := signature.problem()) else [])],
         "errors": errors,
     }
