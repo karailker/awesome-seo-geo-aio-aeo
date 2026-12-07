@@ -1,7 +1,7 @@
 """Loads the project's .env for the crawler process.
 
 The plugin sets AWESOME_SEO_ENV_FILE to the project's .env. The crawler reads only the names it uses, and the
-project file wins over the shell, so one site's contact URL never leaks into another project. Values are never
+project file wins over the shell, so one site's contact URL or crawl signature never leaks into another project. Values are never
 printed. A missing file changes nothing.
 """
 
@@ -10,8 +10,10 @@ from __future__ import annotations
 import os
 import re
 
+from crawl_server import signature
+
 ENV_FILE_VAR = "AWESOME_SEO_ENV_FILE"
-ALLOWED_NAMES = ("AWESOME_SEO_CONTACT_URL", "CHROME_PATH")
+ALLOWED_NAMES = ("AWESOME_SEO_CONTACT_URL", "CHROME_PATH", *signature.VARS)
 _LINE = re.compile(r"^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
 
 
