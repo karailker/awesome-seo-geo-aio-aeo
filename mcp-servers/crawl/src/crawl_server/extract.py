@@ -63,6 +63,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
     signals["description_length"] = len(meta_description) if meta_description else None
     for node in tree.css(_NON_CONTENT):
         node.decompose()
+    signals.update(main_content_signals(tree))
     body = tree.body
     visible = _WHITESPACE.sub(" ", body.text(separator=" ")).strip() if body else ""
     word_count = len(visible.split()) if visible else 0
@@ -83,6 +84,25 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
     }
 
 
+def main_content_signals(tree: HTMLParser) -> dict[str, Any]:
+    """Facts about the <main> element, apart from header, menu and footer. All null when the page has none."""
+    main = tree.css_first('main, [role="main"]')
+    if main is None:
+        return {"main_word_count": None, "main_heading_levels": None, "first_image_lazy": None}
+    image = main.css_first("img")
+    return {
+        "main_word_count": len(main.text(separator=" ").split()),
+        "main_heading_levels": [int(n.tag[1]) for n in main.css(", ".join(_HEADING_TAGS)) if n.text().strip()],
+        "first_image_lazy": (image.attributes.get("loading") or "").lower() == "lazy" if image else None,
+    }
+
+
+def _has_name(link: Any) -> bool:
+    if link.text().strip() or any(_attr(link, a) for a in ("aria-label", "aria-labelledby", "title")):
+        return True
+    return any(_attr(n, "alt") or _attr(n, "aria-label") for n in link.css("img, svg"))
+
+
 def page_signals(tree: HTMLParser) -> dict[str, Any]:
     """On-page signals as found in the DOM. Raw facts only; core decides what is a problem."""
     robots = [_attr(n, "content") for n in tree.css('meta[name="robots" i], meta[name="googlebot" i]')]
@@ -92,6 +112,7 @@ def page_signals(tree: HTMLParser) -> dict[str, Any]:
         "viewport": tree.css_first('meta[name="viewport" i]') is not None,
         "og": {k: tree.css_first(f'meta[property="og:{k}" i]') is not None for k in ("title", "description", "image")},
         "twitter_card": tree.css_first('meta[name="twitter:card" i]') is not None,
+        "links_without_text": sum(1 for a in tree.css("a[href]") if not _has_name(a)),
         "images": {
             "total": len(images),
             # alt="" marks a decorative image and is valid; only a missing attribute counts
