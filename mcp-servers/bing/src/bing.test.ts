@@ -128,4 +128,13 @@ describe("Bing tools", () => {
     expect(JSON.parse(bodies[0] ?? "{}")).toEqual({ siteUrl: "https://bulmacalig.com/", url: "https://www.bulmacalig.com/kare" });
     expect(r).toMatchObject({ ok: true, data: { submitted: true } });
   });
+
+  // What the live API returns for an accepted URL (12 calls on 2026-12-08, quota reduced by 12).
+  it("treats HTTP 200 with a null result as accepted", async () => {
+    const impl = (async () => new Response(JSON.stringify({ d: null }), { status: 200 })) as typeof fetch;
+
+    const r = await submitUrl({ site: "https://example.com/", url: "https://example.com/a" }, env, impl);
+
+    expect(r).toMatchObject({ ok: true, data: { submitted: true } });
+  });
 });
