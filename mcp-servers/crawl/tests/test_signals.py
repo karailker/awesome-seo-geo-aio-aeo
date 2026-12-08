@@ -105,3 +105,27 @@ def test_length_is_null_when_title_and_description_are_absent():
 
     assert signals["title_length"] is None
     assert signals["description_length"] is None
+
+
+def test_measures_main_content_apart_from_the_template():
+    html = (
+        "<html><body><header><h4>Menu</h4> one two three</header>"
+        '<main><h1>Title</h1><img src="a.jpg" loading="lazy" width="1" height="1"><h2>Sub</h2> four five'
+        '<a href="/x"></a><a href="/y" aria-label="Cart"></a><a href="/z"><img src="b.jpg" alt="Logo"></a><a href="/w">text</a></main>'
+        "<footer>six seven</footer></body></html>"
+    )
+
+    signals = extract_page(html, "https://example.com/")["signals"]
+
+    assert signals["main_word_count"] == len("Title Sub four five text".split())
+    assert signals["main_heading_levels"] == [1, 2]
+    assert signals["first_image_lazy"] is True
+    assert signals["links_without_text"] == 1
+
+
+def test_main_content_signals_are_null_without_a_main_element():
+    signals = extract_page('<html><body><img src="a.jpg">word</body></html>', "https://example.com/")["signals"]
+
+    assert signals["main_word_count"] is None
+    assert signals["main_heading_levels"] is None
+    assert signals["first_image_lazy"] is None
