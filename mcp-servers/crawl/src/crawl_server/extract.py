@@ -19,6 +19,9 @@ _WHITESPACE = re.compile(r"\s+")
 MAX_LINKS = 1000  # per page, keeps one record bounded
 _HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 _NON_CONTENT = "script, style, noscript, template"
+# Cut from the source text, not the parsed tree: a <div> inside <noscript> in <head> (a common tracking pixel) makes
+# the parser close both, so the image no longer sits inside a noscript node.
+_NOSCRIPT = re.compile(r"<noscript\b.*?</noscript\s*>", re.IGNORECASE | re.DOTALL)
 
 
 def _attr(node: Any, name: str) -> str | None:
@@ -56,7 +59,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
             headings.append({"level": int(node.tag[1]), "text": text})
 
     jsonld_errors = jsonld_syntax_errors(tree)  # before scripts are removed below
-    signals = page_signals(tree)
+    signals = page_signals(tree, HTMLParser(_NOSCRIPT.sub("", html)).css("img"))
     signals["links"] = internal_links(tree, url)
     # Lengths in characters, measured here so reports never estimate them by eye.
     signals["title_length"] = len(title) if title else None
@@ -121,10 +124,9 @@ def _has_name(link: Any) -> bool:
     return any(_attr(n, "alt") or _attr(n, "aria-label") for n in link.css("img, svg"))
 
 
-def page_signals(tree: HTMLParser) -> dict[str, Any]:
+def page_signals(tree: HTMLParser, images: list[Any]) -> dict[str, Any]:
     """On-page signals as found in the DOM. Raw facts only; core decides what is a problem."""
     robots = [_attr(n, "content") for n in tree.css('meta[name="robots" i], meta[name="googlebot" i]')]
-    images = tree.css("img")
     return {
         "meta_robots": ", ".join(v for v in robots if v) or None,
         "viewport": tree.css_first('meta[name="viewport" i]') is not None,
