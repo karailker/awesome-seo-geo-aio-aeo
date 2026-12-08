@@ -2,7 +2,7 @@
 // performance MCP server (P5): PageSpeed Insights, CrUX, and a local Lighthouse run used as fallback.
 import { createRequire } from "node:module";
 import { capabilitiesPayload, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
-import { CRUX_KEY_VAR, cruxHistory, cruxQuery, lighthouseLocalRun, PSI_KEY_VAR, psiRun } from "./tools.js";
+import { CRUX_KEY_VAR, cruxHistory, cruxQuery, lighthouseLocalRun, PSI_KEY_VAR, psiRun, saveResult } from "./tools.js";
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
@@ -25,6 +25,7 @@ const CONFIG: StubServerConfig = {
 };
 
 const asText = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
+const output_path = z.string().optional().describe("Also save the result to this .json file under data/, e.g. performance/home.json");
 
 serveMcp(CONFIG.name, CONFIG.version, (server) => {
   server.registerTool(
@@ -46,9 +47,10 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
         url: z.string().url(),
         strategy: z.enum(["mobile", "desktop"]).default("mobile"),
         fallback_local: z.boolean().default(true).describe("Run local Lighthouse when PSI fails"),
+        output_path,
       },
     },
-    async (args) => asText(await psiRun(args)),
+    async ({ output_path: file, ...args }) => asText(await saveResult(await psiRun(args), file)),
   );
   server.registerTool(
     "performance_lighthouse_local_run",
@@ -57,9 +59,10 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
       inputSchema: {
         url: z.string().url(),
         strategy: z.enum(["mobile", "desktop"]).default("mobile"),
+        output_path,
       },
     },
-    async (args) => asText(await lighthouseLocalRun(args)),
+    async ({ output_path: file, ...args }) => asText(await saveResult(await lighthouseLocalRun(args), file)),
   );
   server.registerTool(
     "performance_crux_query",
@@ -69,9 +72,10 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
         origin: z.string().url().optional(),
         url: z.string().url().optional(),
         form_factor: z.enum(["PHONE", "DESKTOP", "TABLET"]).optional(),
+        output_path,
       },
     },
-    async (args) => asText(await cruxQuery(args)),
+    async ({ output_path: file, ...args }) => asText(await saveResult(await cruxQuery(args), file)),
   );
   server.registerTool(
     "performance_crux_history",

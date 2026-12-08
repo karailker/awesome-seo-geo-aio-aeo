@@ -428,6 +428,12 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...(sitemapTotal > inSitemap.length
       ? [`- Only ${inSitemap.length} of ${sitemapTotal} sitemap URL(s) were checked in this run (URL cap or crawl limits). Findings describe the checked pages only.`]
       : []),
+    ...(own.length < ok.length
+      ? [`- Titles and descriptions were not judged on ${ok.length - own.length} of ${ok.length} page(s): they redirect or point their canonical elsewhere.`]
+      : []),
+    ...(ok.length > 0 && !rows.some((r) => r.rendered === 1)
+      ? ["- No page was rendered in a browser, so content added only by scripts is not checked."]
+      : []),
     ...(sitemapCapped
       ? [`- The stored sitemap list has exactly ${urlCap} URL(s), the URL cap. The sitemap may list more; raise urlCap and discover it again.`]
       : []),

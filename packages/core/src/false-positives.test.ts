@@ -108,3 +108,17 @@ describe("checks added after comparing with claude-seo", () => {
     expect(value("heading_skip")).toBe(0);
   });
 });
+
+describe("gaps stated in the report body are also missing data", () => {
+  const missing = () => {
+    const report = audit().report;
+    return report.slice(report.indexOf("## Missing data"));
+  };
+
+  it("says how many pages titles were not judged on, and that nothing was rendered", () => {
+    ingest([page("/p"), page("/p?variant=1", { canonical: u("/p") })]);
+
+    expect(missing()).toContain("- Titles and descriptions were not judged on 1 of 2 page(s)");
+    expect(missing()).toContain("- No page was rendered in a browser");
+  });
+});

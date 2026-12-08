@@ -77,6 +77,7 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   };
   for (const l of missingLines(technical.report)) add("technical", l);
   for (const l of missingLines(geo.report)) add("geo", l);
+  if (input.extraRunIds?.length) add("geo", `GEO, AIO and AEO checks cover the main crawl run only; ${input.extraRunIds.length} follow-up run(s) are not included.`);
   if (seo) for (const l of missingLines(seo.report)) add("seo", l);
   else add("seo", "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built.");
 

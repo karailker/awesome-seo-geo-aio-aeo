@@ -1,8 +1,10 @@
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { mapCrux } from "./crux.js";
 import { mapPsi } from "./psi.js";
-import { cruxHistory, cruxQuery, lighthouseLocalRun, psiRun } from "./tools.js";
+import { cruxHistory, cruxQuery, lighthouseLocalRun, psiRun, saveResult } from "./tools.js";
 import { PerfError } from "./errors.js";
 
 const psiRaw = JSON.parse(readFileSync(new URL("../tests/fixtures/psi-mobile-www-bulmacalig.json", import.meta.url), "utf8"));
@@ -283,5 +285,35 @@ describe("CrUX history", () => {
     expect(result.ok).toBe(true);
     expect((result.data as { series: object }).series).toEqual({});
     expect(result.warnings[0]).toContain("Not in the CrUX dataset");
+  });
+});
+
+describe("saveResult", () => {
+  const dir = () => mkdtempSync(join(tmpdir(), "perf-save-"));
+  const result = { ok: true as const, data: { url: "https://example.com/" }, source: "psi", collectedAt: "2026-12-08T00:00:00.000Z", warnings: [], errors: [] };
+
+  it("writes the result as returned and says where", async () => {
+    const data = dir();
+
+    const out = await saveResult(result, "performance/a.json", { AWESOME_SEO_DATA_DIR: data });
+
+    expect(JSON.parse(readFileSync(join(data, "performance/a.json"), "utf8"))).toEqual(result);
+    expect(out).toMatchObject({ ok: true, savedTo: join(data, "performance/a.json") });
+  });
+
+  it("changes nothing without an output path", async () => {
+    expect(await saveResult(result, undefined, {})).toBe(result);
+  });
+
+  it("refuses a path outside the data directory or without .json, and keeps the result", async () => {
+    const data = dir();
+
+    for (const bad of ["../escape.json", "/etc/passwd.json", "performance/a.txt"]) {
+      const out = await saveResult(result, bad, { AWESOME_SEO_DATA_DIR: data });
+
+      expect(out.warnings.join(" ")).toContain("Result not saved");
+      expect(out.data).toEqual(result.data);
+    }
+    expect(existsSync(join(data, "..", "escape.json"))).toBe(false);
   });
 });

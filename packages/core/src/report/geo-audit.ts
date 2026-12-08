@@ -205,6 +205,7 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     "- Thresholds are project-defined. They are not Google or AI platform ranking factors.",
     "- Author and date signals are read from JSON-LD only. Microdata and visible bylines are not checked.",
     "- Prompt-based AI visibility is out of scope for v1.",
+    "- Search queries are not matched to pages, and entity consistency and FAQ quality are not checked.",
     "",
   );
   return { report: sections.join("\n"), findings: valid, dropped: problems };

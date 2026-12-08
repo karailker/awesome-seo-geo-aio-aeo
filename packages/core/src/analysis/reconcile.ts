@@ -48,9 +48,11 @@ export function reconcileSitemapWith(store: Store, siteId: string, source: Searc
         .all(siteId, OBS_SOURCE[source]) as { url: string; at: string }[])
     : (store.sqlite
         .prepare(
-          "SELECT entity_id AS url, collected_at AS at FROM observations WHERE site_id = ? AND source = ? AND entity_type = 'page' AND period_start <= ? AND period_end >= ?",
+          // A daily row (Bing) belongs to its own date, not to the whole window it was collected in.
+          `SELECT entity_id AS url, collected_at AS at FROM observations WHERE site_id = ? AND source = ? AND entity_type = 'page' AND period_start <= ? AND period_end >= ?
+             AND (json_extract(dimensions_json, '$.date') IS NULL OR substr(json_extract(dimensions_json, '$.date'), 1, 10) BETWEEN ? AND ?)`,
         )
-        .all(siteId, OBS_SOURCE[source], periodEnd, periodStart) as { url: string; at: string }[]);
+        .all(siteId, OBS_SOURCE[source], periodEnd, periodStart, periodStart, periodEnd) as { url: string; at: string }[]);
   const sourceUrls = new Set(rows.map((r) => canonical(r.url)).filter((u): u is string => u !== null));
   const collectedOn = snapshot && rows.length ? rows.map((r) => r.at).sort().at(-1)!.slice(0, 10) : null;
   return {

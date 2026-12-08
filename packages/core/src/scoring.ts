@@ -20,7 +20,9 @@ export function technicalScore(facts: TechnicalFact[], basis: ScoreBasis): { sco
   const lost = facts.reduce((sum, f) => sum + points(f, basis.pages), 0);
   const { sitemapChecked = 0, sitemapTotal = 0 } = basis;
   const partialScope = sitemapTotal > 0 && sitemapChecked / sitemapTotal < MIN_SITEMAP_SHARE ? `only ${sitemapChecked} of ${sitemapTotal} sitemap URLs were checked` : null;
-  return { score: Math.max(0, Math.round(100 - lost)), withheld: null, partialScope };
+  // 100 means nothing above information level was found; a small share must not round that away.
+  const highest = facts.some((f) => f.severity !== "info") ? 99 : 100;
+  return { score: Math.max(0, Math.min(highest, Math.round(100 - lost))), withheld: null, partialScope };
 }
 
 type Action = { fix: string; verify: string };

@@ -56,3 +56,15 @@ describe("actionPlan", () => {
     expect(ids.filter((id) => !ACTIONS[id])).toEqual([]);
   });
 });
+
+describe("a score with something to fix", () => {
+  const basis = { pages: 10000, unsignalled: 0, errored: 0, urls: 10000 };
+
+  it("never rounds up to 100", () => {
+    expect(technicalScore([{ id: "technical-noindex", title: "t", count: 1, severity: "high" }], basis).score).toBe(99);
+  });
+
+  it("is 100 when only information items exist", () => {
+    expect(technicalScore([{ id: "technical-redirects", title: "t", count: 50, severity: "info" }], basis).score).toBe(100);
+  });
+});
