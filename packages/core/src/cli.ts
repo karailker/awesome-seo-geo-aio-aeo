@@ -2,7 +2,7 @@
 // `awesome-seo` CLI: database, ingest, reports, and the approval gate. Used by the plugin's commands and hook
 // (via npx) and by the repo's pnpm scripts. The database path defaults to ./data/awesome-seo.sqlite
 // (override with AWESOME_SEO_DB), so run it from the project directory.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import {
@@ -37,6 +37,7 @@ import {
   urlsNeedingRender,
   normalizeUrl,
   openStore,
+  ProjectConfigSchema,
   recordExecution,
   rejectProposal,
   upsertSite,
@@ -65,6 +66,16 @@ function siteIdFor(store: Store, origin: string): string {
   return row.id;
 }
 
+// Without --run: the newest run at least half as large as the largest one, so a later sample or a follow-up crawl of
+// a few URLs does not replace a full crawl, and an old full crawl does not outlive a newer one.
+function defaultRun(store: Store, siteId: string): { id: string } | undefined {
+  const runs = store.sqlite.prepare("SELECT id, url_count AS urls FROM crawl_runs WHERE site_id = ? ORDER BY started_at DESC").all(siteId) as { id: string; urls: number }[];
+  const largest = Math.max(0, ...runs.map((r) => r.urls));
+  const index = runs.findIndex((r) => r.urls >= largest / 2);
+  if (index > 0) console.error(`Using crawl run ${runs[index]?.id}. Newer, smaller run(s) are not included: ${runs.slice(0, index).map((r) => `${r.id} (${r.urls} URLs)`).join(", ")}. Pass --run to choose.`);
+  return runs[index];
+}
+
 function parse(config: { options: NonNullable<ParseArgsConfig["options"]> }, args: string[]) {
   return parseArgs({ ...config, args, allowPositionals: true });
 }
@@ -80,19 +91,27 @@ function cmdMigrate(): void {
   }
 }
 
+// A value comes from the flag, else from awesome-seo.json (when it is about this site), else from the stored
+// site, else the default. So running seed again never resets what was set before.
 function cmdSeed(args: string[]): void {
-  const { values } = parse({ options: { origin: { type: "string" }, sitemap: { type: "string" }, name: { type: "string" }, "url-cap": { type: "string", default: "500" } } }, args);
-  if (!values.origin) fail("Missing --origin, e.g. --origin https://example.com");
-  const origin = originOf(values.origin as string);
-  const sitemapUrl = normalizeUrl((values.sitemap as string | undefined) ?? `${origin}/sitemap.xml`);
-  const urlCap = Number(values["url-cap"]);
-  if (!Number.isInteger(urlCap) || urlCap <= 0) fail("--url-cap must be a positive integer");
+  const { values } = parse({ options: { origin: { type: "string" }, sitemap: { type: "string" }, name: { type: "string" }, "url-cap": { type: "string" } } }, args);
+  const config = existsSync("awesome-seo.json") ? ProjectConfigSchema.parse(JSON.parse(readFileSync("awesome-seo.json", "utf8"))) : undefined;
   const store = openStore(dbPath());
   try {
-    const existing = store.sqlite.prepare("SELECT id FROM sites WHERE canonical_origin = ?").get(origin) as { id: string } | undefined;
+    const sites = store.sqlite.prepare("SELECT canonical_origin AS origin FROM sites").all() as { origin: string }[];
+    const given = (values.origin as string | undefined) ?? config?.origin ?? (sites.length === 1 ? sites[0]?.origin : undefined);
+    if (!given) fail("Missing --origin, e.g. --origin https://example.com");
+    const origin = originOf(given);
+    const own = config && originOf(config.origin) === origin ? config : undefined;
+    const existing = store.sqlite.prepare("SELECT id, name, sitemap_url AS sitemapUrl, url_cap AS urlCap FROM sites WHERE canonical_origin = ?").get(origin) as
+      | { id: string; name: string; sitemapUrl: string | null; urlCap: number }
+      | undefined;
+    const sitemapUrl = normalizeUrl((values.sitemap as string | undefined) ?? own?.sitemap ?? existing?.sitemapUrl ?? `${origin}/sitemap.xml`);
+    const urlCap = Number((values["url-cap"] as string | undefined) ?? own?.urlCap ?? existing?.urlCap ?? 500);
+    if (!Number.isInteger(urlCap) || urlCap <= 0) fail("--url-cap must be a positive integer");
     upsertSite(store, {
       id: existing?.id ?? crypto.randomUUID(),
-      name: (values.name as string | undefined) ?? new URL(origin).hostname,
+      name: (values.name as string | undefined) ?? existing?.name ?? new URL(origin).hostname,
       canonicalOrigin: origin,
       sitemapUrl,
       urlCap,
@@ -179,7 +198,7 @@ function cmdTechnicalAudit(args: string[]): void {
     }
     const main = requested.length > 0
       ? { id: requested[0] as string }
-      : (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY url_count DESC, started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined);
+      : defaultRun(store, siteId);
     if (!main) fail("No crawl run found for this site. Run /crawl-run first.");
     if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
     // Search Console page URLs from the given JSONL files (the gsc tool output); used for the coverage check.
@@ -199,11 +218,12 @@ function cmdAudit(args: string[]): void {
         run: { type: "string", multiple: true }, access: { type: "string" }, transport: { type: "string" },
         gsc: { type: "string", multiple: true }, ga4: { type: "string", multiple: true }, metrica: { type: "string", multiple: true },
         bing: { type: "string", multiple: true }, yandex: { type: "string", multiple: true },
+        performance: { type: "string", multiple: true }, merchant: { type: "string" }, "diff-from": { type: "string" },
       },
     },
     args,
   );
-  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f]");
+  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>]");
   const mode = (values.mode as string | undefined) ?? "deep";
   if (mode !== "quick" && mode !== "deep") fail("--mode must be quick or deep");
   const start = values.start as string | undefined;
@@ -219,15 +239,19 @@ function cmdAudit(args: string[]): void {
     }
     const main = requested.length > 0
       ? { id: requested[0] as string }
-      : (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY url_count DESC, started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined);
+      : defaultRun(store, siteId);
     if (!main) fail("No crawl run found for this site. Run /crawl-run first.");
+    const diffFrom = values["diff-from"] as string | undefined;
+    if (diffFrom && !store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ? AND site_id = ?").get(diffFrom, siteId)) fail(`Crawl run not found for this site: ${diffFrom}`);
+    const performance = (values.performance as string[] | undefined)?.map((f) => readFileSync(f, "utf8"));
+    const merchant = values.merchant ? readFileSync(values.merchant as string, "utf8") : undefined;
     if (values.access) ingestAccessReport(store, siteId, readFileSync(values.access as string, "utf8"));
     if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
     deriveCrawlObservations(store, siteId, main.id);
     feedSearchInputs(store, siteId, origin, values as FeedValues);
     const gsc = (values.gsc as string[] | undefined) ?? [];
     const searchPages = gsc.length > 0 ? readSearchPages(gsc.map((f) => readFileSync(f, "utf8"))) : undefined;
-    console.log(buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages }).report);
+    console.log(buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom }).report);
   } finally {
     store.close();
   }
@@ -244,7 +268,7 @@ function cmdRenderUrls(args: string[]): void {
     const siteId = siteIdFor(store, origin);
     const run = values.run
       ? (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE id = ? AND site_id = ?").get(values.run, siteId) as { id: string } | undefined)
-      : (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY url_count DESC, started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined);
+      : defaultRun(store, siteId);
     if (!run) fail("No crawl run found for this site. Run /crawl-run first.");
     const urls = urlsNeedingRender(store, siteId, run.id);
     mkdirSync(dirname(outFile), { recursive: true });
@@ -393,7 +417,7 @@ function cmdGeoAudit(args: string[]): void {
     const siteId = siteIdFor(store, origin);
     const run = values.run
       ? (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE id = ? AND site_id = ?").get(values.run, siteId) as { id: string } | undefined)
-      : (store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY url_count DESC, started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined);
+      : defaultRun(store, siteId);
     if (!run) fail("No crawl run found for this site. Run /crawl-run first.");
     if (values.access) ingestAccessReport(store, siteId, readFileSync(values.access as string, "utf8"));
     deriveCrawlObservations(store, siteId, run.id);

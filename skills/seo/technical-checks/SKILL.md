@@ -1,5 +1,5 @@
 ---
-name: technical-audit
+name: technical-checks
 description: Checks crawlability, indexability, canonical and hreflang consistency, status codes, redirect chains, and duplicate titles for sitemap URLs from a crawl run. Use for technical SEO audits of one site after /crawl-run.
 ---
 

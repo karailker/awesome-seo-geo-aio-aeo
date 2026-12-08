@@ -1,4 +1,4 @@
-// Technical audit of one crawl run (skill seo/technical-audit). Reports what was fetched and measured: counts,
+// Technical audit of one crawl run (skill seo/technical-checks). Reports what was fetched and measured: counts,
 // redirects, canonical, titles, hreflang alternates, and headings. Each listed URL cites its crawl_results row id.
 // A URL that robots blocked is "not fetched", never "missing". Nothing is inferred from URLs that were not fetched.
 import type { Store } from "../db/store.js";

@@ -4,6 +4,8 @@
 // and confidence are the ones those reports already give.
 import type { Finding } from "../analysis/evidence.js";
 import type { Store } from "../db/store.js";
+import { buildCrawlDiff } from "./diff.js";
+import { merchantSection, performanceSection } from "./external-sections.js";
 import { buildGeoAudit } from "./geo-audit.js";
 import { buildSeoAudit } from "./seo-audit.js";
 import { buildTechnicalAudit } from "./technical-audit.js";
@@ -23,6 +25,9 @@ export type FullAuditInput = {
   periodStart?: string;
   periodEnd?: string;
   searchPages?: string[];
+  performance?: string[]; // saved performance tool results (JSON text)
+  merchant?: string; // saved google_merchant_list_product_issues result (JSON text)
+  diffFrom?: string; // earlier crawl run to compare with
 };
 
 // The lines of a report's "## Missing data" section.
@@ -35,6 +40,14 @@ function missingLines(report: string): string[] {
     .split("\n")
     .filter((l) => l.startsWith("- "))
     .map((l) => l.slice(2));
+}
+
+// The scope and counts of the change report; the full lists stay in `awesome-seo diff`.
+function changeSection(store: Store, input: FullAuditInput): { lines: string[]; missing: string[] } {
+  if (!input.diffFrom) return { lines: [], missing: ["Changes: no earlier run given (--diff-from), so nothing is compared."] };
+  const diff = buildCrawlDiff(store, { siteId: input.siteId, origin: input.origin, fromRunId: input.diffFrom, toRunId: input.runId });
+  const wanted = diff.slice(diff.indexOf("## Scope"), diff.indexOf("## Status changes")).split("\n").filter((l) => l.startsWith("- "));
+  return { lines: ["## Change since an earlier run", ...wanted, "- Full lists: `awesome-seo diff`.", ""], missing: [] };
 }
 
 const fromFinding = (source: "geo" | "seo", f: Finding): AttentionItem => ({
@@ -67,6 +80,9 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   if (seo) for (const l of missingLines(seo.report)) add("seo", l);
   else add("seo", "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built.");
 
+  const extra = { performance: performanceSection(input.performance ?? []), merchant: merchantSection(input.merchant), changes: changeSection(store, input) };
+  for (const [source, section] of Object.entries(extra)) for (const line of section.missing) add(source, line);
+
   const runs = [input.runId, ...(input.extraRunIds ?? [])];
   const listed = attention.slice(0, MAX_LISTED).map((a) => `- [${a.severity}] ${a.text}`);
   if (attention.length > MAX_LISTED) listed.push(`- ... and ${attention.length - MAX_LISTED} more`);
@@ -97,6 +113,9 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
     "## Missing data",
     ...(missing.size > 0 ? [...missing.values()] : ["- none"]),
     "",
+    ...extra.performance.lines,
+    ...extra.merchant.lines,
+    ...extra.changes.lines,
     "---",
     "",
   ];

@@ -6,7 +6,7 @@ const TIMEOUT_MS = 30_000;
 
 export class WebmasterError extends Error {
   constructor(
-    readonly code: "AUTH_EXPIRED" | "PERMISSION_DENIED" | "NOT_FOUND" | "RATE_LIMITED" | "INVALID_INPUT" | "UPSTREAM_ERROR" | "TIMEOUT",
+    readonly code: "AUTH_MISSING" | "AUTH_EXPIRED" | "PERMISSION_DENIED" | "NOT_FOUND" | "RATE_LIMITED" | "INVALID_INPUT" | "UPSTREAM_ERROR" | "TIMEOUT",
     message: string,
     readonly retryable: boolean,
   ) {

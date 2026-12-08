@@ -34,7 +34,7 @@ type ToolResult<T> = {
 
 Write tools also return `startedAt` and `finishedAt` (the API call's own times). The approval record uses them.
 
-Error codes: `AUTH_MISSING`, `AUTH_EXPIRED`, `PERMISSION_DENIED`, `QUOTA_EXCEEDED`, `NOT_FOUND`, `RATE_LIMITED`, `UPSTREAM_ERROR`, `INVALID_INPUT`, `TIMEOUT`.
+A credential that is not set is `AUTH_MISSING`; one that the service rejects is `AUTH_EXPIRED` or `PERMISSION_DENIED`. Error codes: `AUTH_MISSING`, `AUTH_EXPIRED`, `PERMISSION_DENIED`, `QUOTA_EXCEEDED`, `NOT_FOUND`, `RATE_LIMITED`, `UPSTREAM_ERROR`, `INVALID_INPUT`, `TIMEOUT`.
 
 Data tools that write files take `output_path`, relative to the data directory (`AWESOME_SEO_DATA_DIR`, default `./data`). The path must stay inside that directory and end in `.jsonl`.
 

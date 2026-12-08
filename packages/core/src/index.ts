@@ -14,6 +14,7 @@ export * from "./ingest/metrica.js";
 export * from "./ingest/bing.js";
 export * from "./ingest/yandex-webmaster.js";
 export * from "./approval/engine.js";
+export * from "./approval/gate.js";
 export * from "./analysis/ai-referrers.js";
 export * from "./report/geo-audit.js";
 export * from "./ingest/jsonl.js";

@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // bing MCP server (P8): Bing Webmaster search stats, page stats, and URL info. Read-only.
-import { capabilitiesPayload, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
+import { createRequire } from "node:module";
+import { capabilitiesPayload, gatedWrite, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
 import { BING_KEY_VAR, pageStats, searchStats, submitUrl, urlInfo } from "./tools.js";
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
 
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+
 const CONFIG: StubServerConfig = {
   prefix: "bing",
   name: "bing",
-  version: "0.0.1",
+  version,
   credentialVars: [BING_KEY_VAR],
   tools: [
     { name: "bing_health", access: "read", credentials: [] },
@@ -67,7 +70,7 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
       description: "WRITE: submit a URL to Bing for crawling. Requires an approved proposal for this exact site and URL (approval gate). Daily quota.",
       inputSchema: { site, url: z.string().url() },
     },
-    async (args) => asText(await submitUrl(args)),
+    async (args) => asText(await gatedWrite({ actionType: "bing_submit_url", target: args.site, payload: args }, () => submitUrl(args))),
   );
 }).catch((err) => {
   console.error(err);

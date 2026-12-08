@@ -3,7 +3,7 @@ description: Technical audit of the latest crawl run: counts, redirects, canonic
 argument-hint: "<origin>"
 ---
 
-Run the technical audit for `$ARGUMENTS`. Read-only: no approval needed. Rules: `${CLAUDE_PLUGIN_ROOT}/skills/seo/technical-audit/SKILL.md`.
+Run the technical audit for `$ARGUMENTS`. Read-only: no approval needed. Rules: `${CLAUDE_PLUGIN_ROOT}/skills/seo/technical-checks/SKILL.md`.
 
 1. Parse `origin`. Stop if it is missing.
 2. Make sure the database is current (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate`) and the site is seeded (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>`). If not, stop and say so.

@@ -301,3 +301,82 @@ describe("awesome-seo CLI", () => {
     expect(r.stderr).toContain("No crawl run found for this site. Run /crawl-run first.");
   });
 });
+
+describe("awesome-seo seed", () => {
+  const seed = (args: string[] = []) => spawnSync("node", [CLI, "seed", ...args], { cwd: dir, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+  const config = (over: Record<string, unknown>) => writeFileSync(join(dir, "awesome-seo.json"), JSON.stringify({ origin: ORIGIN, ...over }));
+
+  it("takes the URL cap and sitemap from awesome-seo.json", () => {
+    config({ urlCap: 700, sitemap: `${ORIGIN}/other.xml` });
+
+    const r = seed(["--origin", ORIGIN]);
+
+    expect(JSON.parse(r.stdout)).toMatchObject({ urlCap: 700, sitemapUrl: `${ORIGIN}/other.xml` });
+  });
+
+  it("keeps the stored values when neither a flag nor the file gives one", () => {
+    seed(["--origin", ORIGIN, "--url-cap", "900", "--sitemap", `${ORIGIN}/kept.xml`]);
+
+    const r = seed(["--origin", ORIGIN]);
+
+    expect(JSON.parse(r.stdout)).toMatchObject({ urlCap: 900, sitemapUrl: `${ORIGIN}/kept.xml`, created: false });
+  });
+
+  it("works without --origin for the one known site", () => {
+    const r = seed();
+
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ origin: ORIGIN, urlCap: 500 });
+  });
+
+  it("ignores a settings file that belongs to another site", () => {
+    config({ origin: "https://other.example", urlCap: 700 });
+
+    const r = seed(["--origin", ORIGIN]);
+
+    expect(JSON.parse(r.stdout)).toMatchObject({ urlCap: 500 });
+  });
+});
+
+describe("default crawl run", () => {
+  const run = (runId: string, day: string, count: number) =>
+    ingestCrawlJsonl(store, "s1", Array.from({ length: count }, (_, i) =>
+      JSON.stringify({
+        run_id: runId, url: `${ORIGIN}/p${i}`, fetched_at: `2026-11-${day}T10:00:00.000Z`, status: 200, final_url: `${ORIGIN}/p${i}`, redirect_chain: [],
+        content_type: "text/html", title: "t", meta_description: "d", canonical: `${ORIGIN}/p${i}`, lang: "en", hreflang: [], headings: [],
+        word_count: 10, content_hash: "sha256:x", structured_data: [], robots_allowed: true, raw_html_path: null, errors: [],
+      })).join("\n"), null);
+
+  it("is the newest run of comparable size, not an older larger one, and says what it skipped", () => {
+    run("old-large", "01", 5);
+    run("newer-full", "02", 4);
+    run("newest-sample", "03", 1);
+
+    const r = cli(["technical-audit", "--origin", ORIGIN]);
+
+    expect(r.stdout).toContain("- Crawl run: newer-full");
+    expect(r.stderr).toContain("newest-sample");
+  });
+});
+
+describe("audit with saved tool results", () => {
+  it("adds performance, Merchant and change sections, and refuses an unknown earlier run", () => {
+    const line = (runId: string, title: string) =>
+      JSON.stringify({
+        run_id: runId, url: `${ORIGIN}/`, fetched_at: runId === "a" ? "2026-11-01T10:00:00.000Z" : "2026-11-02T10:00:00.000Z", status: 200, final_url: `${ORIGIN}/`,
+        redirect_chain: [], content_type: "text/html", title, meta_description: "d", canonical: `${ORIGIN}/`, lang: "en", hreflang: [], headings: [],
+        word_count: 10, content_hash: "sha256:x", structured_data: [], robots_allowed: true, raw_html_path: null, errors: [],
+      });
+    ingestCrawlJsonl(store, "s1", line("a", "old"), null);
+    ingestCrawlJsonl(store, "s1", line("b", "new"), null);
+    const perf = join(dir, "perf.json");
+    writeFileSync(perf, JSON.stringify({ ok: true, source: "psi", data: { url: `${ORIGIN}/`, lab: { lab_performance_score: 90 } } }));
+
+    const r = cli(["audit", "--origin", ORIGIN, "--run", "b", "--performance", perf, "--diff-from", "a"]);
+
+    expect(r.stdout).toContain("## Performance");
+    expect(r.stdout).toContain("Title changed: 1.");
+    expect(r.stdout).toContain("(merchant) Merchant Center: no result file given");
+    expect(cli(["audit", "--origin", ORIGIN, "--diff-from", "nope"]).status).not.toBe(0);
+  });
+});

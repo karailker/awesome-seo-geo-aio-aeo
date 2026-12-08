@@ -287,14 +287,19 @@ function metricaLines(store: Store, input: ReportInput): string[] {
 function bingTrafficLines(store: Store, input: ReportInput): string[] {
   const row = store.sqlite
     .prepare(
+      // Each collection stores its own rows for the same day: take the latest value per day, then add up the days.
       `SELECT
          COALESCE(SUM(CASE WHEN metric = 'impressions' THEN value END), 0) AS impressions,
          COALESCE(SUM(CASE WHEN metric = 'clicks' THEN value END), 0) AS clicks,
-         COUNT(DISTINCT json_extract(dimensions_json, '$.date')) AS days
-       FROM observations
-       WHERE site_id = ? AND source = 'bing' AND entity_type = 'site'
-         AND json_extract(dimensions_json, '$.date') IS NOT NULL
-         AND json_extract(dimensions_json, '$.date') BETWEEN ? AND ?`,
+         COUNT(DISTINCT day) AS days
+       FROM (
+         SELECT metric, value, json_extract(dimensions_json, '$.date') AS day,
+                ROW_NUMBER() OVER (PARTITION BY metric, json_extract(dimensions_json, '$.date') ORDER BY collected_at DESC) AS newest
+         FROM observations
+         WHERE site_id = ? AND source = 'bing' AND entity_type = 'site'
+           AND json_extract(dimensions_json, '$.date') BETWEEN ? AND ?
+       )
+       WHERE newest = 1`,
     )
     .get(input.siteId, input.periodStart, input.periodEnd) as { impressions: number; clicks: number; days: number };
   if (row.days === 0) return [];
