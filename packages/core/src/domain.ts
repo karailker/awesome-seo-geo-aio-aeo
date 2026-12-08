@@ -55,6 +55,15 @@ export const ObservationSchema = z.object({
 });
 export type Observation = z.infer<typeof ObservationSchema>;
 
+// Form used only to compare two URLs: percent-escapes are case-insensitive (RFC 3986), so %cc%87 equals %CC%87.
+export function comparableUrl(input: string): string {
+  try {
+    return normalizeUrl(input).replace(/%[0-9a-f]{2}/gi, (escape) => escape.toUpperCase());
+  } catch {
+    return input;
+  }
+}
+
 // Absolute http(s) URL, fragment removed. Throws on anything else.
 export function normalizeUrl(input: string): string {
   const url = new URL(input);

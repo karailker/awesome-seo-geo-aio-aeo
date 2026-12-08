@@ -41,6 +41,17 @@ export function ingestSitemapJsonl(store: Store, siteId: string, jsonl: string):
         lastSeenAt: row.collected_at,
       });
     }
+    // 'sitemap' means "listed by the latest discovery": URLs that left the sitemap stop counting as listed.
+    // ponytail: a discovery cut short (URL cap, a child sitemap that failed) also demotes; the next full one restores.
+    if (rows.length > 0) {
+      const listed = JSON.stringify(rows.map((r) => normalizeUrl(r.url)));
+      store.sqlite
+        .prepare(
+          `UPDATE pages SET source = CASE WHEN url IN (SELECT value FROM json_each(?)) THEN 'sitemap' ELSE 'crawl' END
+           WHERE site_id = ? AND (source = 'sitemap' OR url IN (SELECT value FROM json_each(?)))`,
+        )
+        .run(listed, siteId, listed);
+    }
   });
   return { lines, ingested: rows.length, created, skipped, errors };
 }

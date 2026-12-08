@@ -15,6 +15,13 @@ The score is proportional by design: one high finding on a few pages costs few p
 
 `noindex` is split by where the page was found. A noindex page that the sitemap lists contradicts itself (`technical-noindex`, high). A noindex page found only through links or Search Console is often intended, such as login or account pages (`technical-noindex-other`, information, not scored).
 
+What counts as a problem (since core 0.2.11):
+
+- Canonical and final URL are compared ignoring the case of percent-escapes.
+- A query URL such as `?variant=` whose canonical is the same page without the query is expected and not counted. Pagination (`?page=`) is still counted.
+- Titles and descriptions (shared, long, missing description) are judged once per page: redirected URLs and URLs whose canonical points elsewhere are left out.
+- `technical-first-image-lazy` (low): the first image inside `<main>` has `loading=lazy`. `technical-links-no-text` (information): links with no text, ARIA label, title or image alt.
+
 Only technical crawl facts are scored. Search, traffic, performance, GEO and AEO findings are not.
 
 ## When no score is given

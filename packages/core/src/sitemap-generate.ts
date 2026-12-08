@@ -2,6 +2,7 @@
 // not point their canonical elsewhere. priority and changefreq are left out (Google ignores them). lastmod is
 // written only when the site's own sitemap gave one for that URL (the crawl cannot know it); it is never invented.
 import type { Store } from "./db/store.js";
+import { comparableUrl } from "./domain.js";
 import { isNoindexRow } from "./indexability.js";
 
 const MAX_URLS = 50_000; // sitemap protocol limit per file
@@ -20,7 +21,7 @@ export function generateSitemap(store: Store, siteId: string, runId: string): { 
     (r) =>
       r.status === 200 && JSON.parse(r.errors ?? "[]").length === 0 && // non-HTML carries NOT_HTML
       JSON.parse(r.redirect ?? "[]").length === 0 &&
-      !isNoindexRow(r.signals) && (!r.canonical || r.canonical === r.finalUrl),
+      !isNoindexRow(r.signals) && (!r.canonical || (r.finalUrl !== null && comparableUrl(r.canonical) === comparableUrl(r.finalUrl))),
   );
   const listed = keep.slice(0, MAX_URLS);
   const entries = listed.map((r) => {

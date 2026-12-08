@@ -2,7 +2,7 @@
 // redirects, canonical, titles, hreflang alternates, and headings. Each listed URL cites its crawl_results row id.
 // A URL that robots blocked is "not fetched", never "missing". Nothing is inferred from URLs that were not fetched.
 import type { Store } from "../db/store.js";
-import { normalizeUrl } from "../domain.js";
+import { comparableUrl, normalizeUrl } from "../domain.js";
 import { isValidHreflang } from "../hreflang.js";
 import { isNoindex, isNoindexRow } from "../indexability.js";
 import { linkGraph } from "../links.js";
@@ -33,6 +33,8 @@ type Signals = {
   og?: { title?: boolean; description?: boolean; image?: boolean };
   images?: { total: number; missing_alt: number; missing_dimensions: number };
   static?: { title: string | null; canonical: string | null; meta_robots: string | null; word_count: number }; // rendered pages only
+  first_image_lazy?: boolean | null;
+  links_without_text?: number;
 };
 
 const parseSignals = (raw: string | null): Signals | null => (raw ? (JSON.parse(raw) as Signals) : null);
@@ -114,6 +116,18 @@ function listLines(items: Problem[]): string[] {
   return shown.length > 0 ? shown : ["- none"];
 }
 
+const pointsElsewhere = (r: Row): boolean => !!r.canonical && !!r.finalUrl && comparableUrl(r.canonical) !== comparableUrl(r.finalUrl);
+
+// A query URL (for example ?variant=) whose canonical is the same page without the query is working as intended.
+// Pagination is not: page 2 should not point to page 1.
+const isQueryVariant = (r: Row): boolean => {
+  if (!r.canonical || !r.finalUrl) return false;
+  const bare = new URL(r.finalUrl);
+  if (!bare.search || bare.searchParams.has("page")) return false;
+  bare.search = "";
+  return comparableUrl(r.canonical) === comparableUrl(bare.toString());
+};
+
 // A counted fact for summaries. Only non-zero facts are returned. Severities are project-defined.
 export type TechnicalFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium" | "high" };
 
@@ -139,14 +153,18 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   // Redirects: any fetched URL with at least one hop
   const redirected = fetched.filter((r) => parseArray<unknown>(r.redirect).length > 0);
 
-  // Canonical: exact string comparison with the final URL
+  // Canonical: compared with the final URL, ignoring the case of percent-escapes
   const canonicalMissing = ok.filter((r) => !r.canonical);
-  const canonicalMismatch = ok.filter((r) => r.canonical && r.finalUrl && r.canonical !== r.finalUrl);
+  const canonicalMismatch = ok.filter((r) => pointsElsewhere(r) && !isQueryVariant(r));
+  const canonicalVariants = ok.filter((r) => pointsElsewhere(r) && isQueryVariant(r));
+  // Titles and descriptions are judged once per page: not on redirected URLs, not on URLs that point to another one.
+  const own = ok.filter((r) => parseArray<unknown>(r.redirect).length === 0 && !pointsElsewhere(r));
+  const ownIds = new Set(own.map((r) => r.id));
 
   // Titles: missing, and titles shared by more than one URL
   const titleMissing = ok.filter((r) => !r.title);
   const titleGroups = new Map<string, Row[]>();
-  for (const r of ok) if (r.title) titleGroups.set(r.title, [...(titleGroups.get(r.title) ?? []), r]);
+  for (const r of own) if (r.title) titleGroups.set(r.title, [...(titleGroups.get(r.title) ?? []), r]);
   const shared = [...titleGroups.entries()].filter(([, urls]) => urls.length > 1);
 
   // Hreflang: pages that list alternates. Reciprocity is not judged in this version.
@@ -209,9 +227,12 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   });
   const altMissing = where(({ s }) => !!s.images?.missing_alt && `${s.images.missing_alt} of ${s.images.total} image(s) have no alt attribute`);
   const dimensionsMissing = where(({ s }) => !!s.images?.missing_dimensions && `${s.images.missing_dimensions} of ${s.images.total} image(s) lack width or height`);
-  const descriptionMissing = where(({ r }) => !r.description && "no meta description");
-  const descriptionLong = where(({ r }) => (r.description?.length ?? 0) > DESCRIPTION_MAX && `${r.description?.length} characters`);
-  const titleLong = where(({ r }) => (r.title?.length ?? 0) > TITLE_MAX && `${r.title?.length} characters`);
+  const descriptionMissing = where(({ r }) => ownIds.has(r.id) && !r.description && "no meta description");
+  const descriptionLong = where(({ r }) => ownIds.has(r.id) && (r.description?.length ?? 0) > DESCRIPTION_MAX && `${r.description?.length} characters`);
+  const titleLong = where(({ r }) => ownIds.has(r.id) && (r.title?.length ?? 0) > TITLE_MAX && `${r.title?.length} characters`);
+  const firstImageLazy = where(({ s }) => s.first_image_lazy === true && "the first image in the main content has loading=lazy");
+  const linksNoText = where(({ s }) => !!s.links_without_text && `${s.links_without_text} link(s) have no text, label or image alt`);
+  const olderSignals = signalled.filter((x) => x.s.links_without_text === undefined).length;
   const urlProblems = ok.flatMap((r) => {
     const issues = urlIssues(r.url);
     return issues.length > 0 ? [{ url: r.url, rowId: r.id, detail: issues.join(", ") }] : [];
@@ -254,17 +275,17 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const hreflangReturn: Problem[] = [];
   const hreflangTarget: Problem[] = [];
   for (const { row, alternates } of hreflangPages) {
-    const own = new Set([row.url, norm(row.finalUrl ?? row.url)]);
+    const self = new Set([row.url, norm(row.finalUrl ?? row.url)]);
     const add = (list: Problem[], detail: string) => list.push({ url: row.url, rowId: row.id, detail });
     const bad = alternates.map((a) => a.lang ?? "").filter((code) => !isValidHreflang(code));
     if (bad.length > 0) add(hreflangCode, `invalid code(s): ${bad.join(", ")}`);
     const hrefs = new Set(alternates.map((a) => norm(a.href ?? "")));
-    if (![...own].some((u) => hrefs.has(u))) add(hreflangSelf, "does not list itself");
+    if (![...self].some((u) => hrefs.has(u))) add(hreflangSelf, "does not list itself");
     for (const href of hrefs) {
       const target = byUrl.get(href);
-      if (!target || own.has(href)) continue;
+      if (!target || self.has(href)) continue;
       if (target.status !== 200 || parseArray<unknown>(target.redirect).length > 0) add(hreflangTarget, `alternate ${href} answers ${target.status} or redirects`);
-      else if (!alternatesOf(target).some((a) => own.has(norm(a.href ?? "")))) add(hreflangReturn, `no return link from ${href}`);
+      else if (!alternatesOf(target).some((a) => self.has(norm(a.href ?? "")))) add(hreflangReturn, `no return link from ${href}`);
     }
   }
 
@@ -276,10 +297,12 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
       r.status !== null && r.status >= 400 ? `status ${r.status}` : "",
       parseArray<unknown>(r.redirect).length > 0 ? "redirects" : "",
       isNoindexRow(r.signals) ? "noindex" : "",
-      r.canonical && r.finalUrl && r.canonical !== r.finalUrl ? "canonical points elsewhere" : "",
+      pointsElsewhere(r) ? "canonical points elsewhere" : "",
     ].filter(Boolean);
     return reasons.length > 0 ? [{ url: r.url, rowId: r.id, detail: reasons.join(", ") }] : [];
   });
+  const urlCap = (store.sqlite.prepare("SELECT url_cap AS n FROM sites WHERE id = ?").get(input.siteId) as { n: number } | undefined)?.n;
+  const sitemapCapped = urlCap !== undefined && sitemapTotal === urlCap;
   const futureLastmod: Problem[] = inSitemap
     .filter((r) => r.lastmod && Date.parse(r.lastmod) > Date.parse(r.fetchedAt) + 86_400_000)
     .map((r) => ({ url: r.url, rowId: r.id, detail: `lastmod ${r.lastmod} is after the crawl` }));
@@ -323,8 +346,10 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...listLines(canonicalMissing.map((r) => ({ url: r.url, rowId: r.id, detail: "no canonical link" }))),
     `- Canonical differs from the final URL (200 pages): ${canonicalMismatch.length}.`,
     ...listLines(canonicalMismatch.map((r) => ({ url: r.url, rowId: r.id, detail: `canonical ${r.canonical}, final ${r.finalUrl}` }))),
+    `- Query URLs whose canonical is the same page without the query (expected, not counted above): ${canonicalVariants.length}.`,
     "",
     "## Titles",
+    `- Titles and descriptions are judged on ${own.length} of ${ok.length} page(s): redirected URLs and URLs whose canonical points elsewhere are left out.`,
     `- Missing title (200 pages): ${titleMissing.length}.`,
     ...listLines(titleMissing.map((r) => ({ url: r.url, rowId: r.id, detail: "no title" }))),
     `- Titles shared by more than one URL: ${shared.length} title(s) on ${shared.reduce((n, [, urls]) => n + urls.length, 0)} URL(s).`,
@@ -374,6 +399,8 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...block(`Meta description over ${DESCRIPTION_MAX} characters`, descriptionLong),
     ...block(`Title over ${TITLE_MAX} characters`, titleLong),
     ...block("URL hygiene", urlProblems),
+    ...block("First image in the main content is lazy-loaded", firstImageLazy),
+    ...block("Links without text", linksNoText),
     "",
     "## Internal links",
     `- Links read from ${graph.sources} page(s).`,
@@ -401,6 +428,10 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...(sitemapTotal > inSitemap.length
       ? [`- Only ${inSitemap.length} of ${sitemapTotal} sitemap URL(s) were checked in this run (URL cap or crawl limits). Findings describe the checked pages only.`]
       : []),
+    ...(sitemapCapped
+      ? [`- The stored sitemap list has exactly ${urlCap} URL(s), the URL cap. The sitemap may list more; raise urlCap and discover it again.`]
+      : []),
+    ...(olderSignals > 0 ? [`- ${olderSignals} page(s) were crawled by an older crawler: lazy first images and links without text are unknown for them.`] : []),
     ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
     ...(graph.uncrawled.length > 0
       ? [`- ${graph.uncrawled.length} internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them.`]
@@ -433,6 +464,8 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-description-long", title: "page(s) have a long meta description", count: descriptionLong.length, severity: "info" as const },
     { id: "technical-title-long", title: "page(s) have a long title", count: titleLong.length, severity: "info" as const },
     { id: "technical-url-hygiene", title: "URL(s) are long or use uppercase or underscores", count: urlProblems.length, severity: "info" as const },
+    { id: "technical-first-image-lazy", title: "page(s) lazy-load the first image of the main content", count: firstImageLazy.length, severity: "low" as const },
+    { id: "technical-links-no-text", title: "page(s) have links without text", count: linksNoText.length, severity: "info" as const },
     { id: "technical-links-broken", title: "linked URL(s) return an error", count: brokenLinks.length, severity: "medium" as const },
     { id: "technical-links-orphan", title: "page(s) have no internal link", count: orphans.length, severity: "low" as const },
     { id: "technical-links-deep", title: "page(s) are more than 3 clicks deep", count: deep.length, severity: "info" as const },

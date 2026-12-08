@@ -86,13 +86,14 @@ type Row = {
   rendered: number | null;
   jsonld_syntax_errors: number | null;
   fetched_at: string;
+  signals_json: string | null;
 };
 
 export function deriveCrawlObservations(store: Store, siteId: string, runId: string): number {
   const rows = store.sqlite
     .prepare(
       `SELECT r.id, p.url, r.status, r.word_count, r.headings_json, r.structured_data_json,
-              r.robots_allowed, r.canonical, r.jsonld_syntax_errors, r.fetched_at, r.errors_json, r.rendered
+              r.robots_allowed, r.canonical, r.jsonld_syntax_errors, r.fetched_at, r.errors_json, r.rendered, r.signals_json
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ?`,
     )
     .all(runId) as Row[];
@@ -104,7 +105,11 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
       const items = jsonLdItems(row.structured_data_json);
       const nodes = expandNodes(items);
       const h1 = headings.filter((h) => h.level === 1).length;
-      const skip = headings.some((h, i) => i > 0 && h.level - (headings[i - 1]?.level ?? h.level) > 1) ? 1 : 0;
+      // Heading order and text volume are judged on the main content when the crawler found one, so menus and
+      // footers do not decide them. Pages without a <main>, and older crawls, use the whole page.
+      const main = JSON.parse(row.signals_json ?? "null") as { main_word_count?: number | null; main_heading_levels?: number[] | null } | null;
+      const levels = main?.main_heading_levels?.length ? main.main_heading_levels : headings.map((h) => h.level);
+      const skip = levels.some((level, i) => i > 0 && level - (levels[i - 1] ?? level) > 1) ? 1 : 0;
       // HTML-derived measurements apply to HTML pages only: a fetched text or PDF file has no headings or word count.
       const notHtml = (JSON.parse(row.errors_json ?? "[]") as { code: string }[]).some((e) => e.code === "NOT_HTML");
       const html = row.status === 200 && !notHtml;
@@ -114,7 +119,7 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
       const values: Record<string, number | null> = {
         robots_blocked: row.robots_allowed === null ? null : row.robots_allowed === 0 ? 1 : 0, // null: unknown
         http_error: row.status !== null && row.status >= 400 ? 1 : 0,
-        word_count: html && !textEmpty ? row.word_count : null,
+        word_count: html && !textEmpty ? main?.main_word_count || row.word_count : null,
         h1_count: html && !textEmpty ? h1 : null,
         heading_skip: html && !textEmpty ? skip : null,
         structured_items: html ? items.length : null,

@@ -40,6 +40,7 @@ export const ACTIONS: Record<string, Action> = {
   "technical-viewport-missing": act('add <meta name="viewport" content="width=device-width, initial-scale=1">'),
   "technical-img-alt-missing": act('add alt text, or alt="" for decorative images'),
   "technical-description-missing": act("add a meta description"),
+  "technical-first-image-lazy": act("remove loading=lazy from the image shown first in the main content", "crawl again, then measure LCP with a lab run"),
   "technical-links-broken": act("update or remove links to URLs that return an error"),
   "technical-links-orphan": act("link these pages from a relevant page, or remove them from the sitemap"),
   "technical-tls-problem": act("renew or correct the certificate", transport),

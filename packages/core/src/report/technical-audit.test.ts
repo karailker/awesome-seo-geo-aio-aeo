@@ -89,12 +89,16 @@ describe("buildTechnicalReport", () => {
     expect(sec).toContain(`https://example.com/shared-b — canonical ${ORIGIN}/shared-canon, final ${ORIGIN}/shared-b`);
   });
 
-  it("reports titles shared by more than one URL", () => {
-    const sec = section(report(), "Titles");
+  it("reports titles shared by pages that are each their own canonical", () => {
+    ingestCrawlJsonl(store, SITE_ID, ["/dup-a", "/dup-b"].map((p) => record(`${ORIGIN}${p}`, { run_id: "dups", title: "Twice" })).join("\n"), null);
+
+    const sec = section(buildTechnicalReport(store, { siteId: SITE_ID, origin: ORIGIN, runId: RUN, extraRunIds: ["dups"] }), "Titles");
 
     expect(sec).toContain("- Missing title (200 pages): 0.");
     expect(sec).toContain("- Titles shared by more than one URL: 1 title(s) on 2 URL(s).");
-    expect(sec).toContain('shared title "Shared"');
+    expect(sec).toContain('shared title "Twice"');
+    // /moved redirects and /shared-b points its canonical elsewhere, so their common title is not a duplicate
+    expect(sec).not.toContain('shared title "Shared"');
   });
 
   it("lists pages with hreflang alternates and says what is judged", () => {
@@ -227,7 +231,7 @@ describe("buildTechnicalAudit", () => {
     const byId = Object.fromEntries(audit.facts.map((f) => [f.id, f]));
     expect(byId["technical-status-problems"]).toMatchObject({ count: 1, severity: "medium" });
     expect(byId["technical-canonical-missing"]).toMatchObject({ count: 1, severity: "low" });
-    expect(byId["technical-titles-shared"]).toMatchObject({ count: 1 });
+    expect(byId["technical-titles-shared"]).toBeUndefined();
     expect(byId["technical-search-pages-not-crawled"]).toMatchObject({ count: 1, severity: "medium" });
     expect(audit.facts.every((f) => f.count > 0)).toBe(true);
   });
