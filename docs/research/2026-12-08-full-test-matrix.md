@@ -296,3 +296,13 @@ pages, the new missing-data lines. Plugin 0.2.12 and core 0.2.14 add: one approv
 Yandex with tokens (2026-12-08, bulmacalig.com): the six read tools returned data (3 hosts, 37 searchable pages,
 0 search queries, 270 Metrica visits), and Metrica and the in-search list appeared correctly in an SEO report built on
 a copy of the database. The write tool was not run.
+
+Real write, end to end (2026-12-08, plugin 0.2.12, core 0.2.14, google 0.2.4): a proposal for
+`gsc_submit_sitemap` was approved by the user, the sitemap was submitted once, `google_gsc_list_sitemaps` showed the
+new `lastSubmitted`, a second call with the same payload was blocked by the hook ("proposal is executing"), and the
+execution was recorded as `executed`.
+
+Found while fixing the store (2026-12-08), fixed in plugin 0.2.13 and Bing 0.2.5: all 1060 "image without width or
+height" pages were one tracking pixel inside `<noscript>`; accepted Bing submissions were reported as
+`submitted: false` (12 live calls answered `{"d":null}` and used 12 of the quota). Still open: the Merchant report
+does not say which destination rejected a product.
