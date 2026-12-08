@@ -23,6 +23,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from crawl_server import __version__
 from crawl_server import signature
 
 DEFAULT_URL_CAP = 500
@@ -33,7 +34,7 @@ REQUEST_TIMEOUT_SECONDS = 20.0
 # Per-host minimum interval. Default 1 req/s; slower is always allowed, faster needs confirmation.
 MIN_INTERVAL_SECONDS = 1.0
 MAX_EXTRA_DELAY_SECONDS = 10.0  # added per host after it answers 429
-USER_AGENT_PRODUCT = "awesome-seo-geo-aio-aeo/0.0.1"
+USER_AGENT_PRODUCT = f"awesome-seo-geo-aio-aeo/{__version__}"
 CONTACT_ENV = "AWESOME_SEO_CONTACT_URL"
 CONTACT_PLACEHOLDER = "contact-url-not-configured"
 DATA_DIR_ENV = "AWESOME_SEO_DATA_DIR"

@@ -110,7 +110,7 @@ def test_length_is_null_when_title_and_description_are_absent():
 def test_measures_main_content_apart_from_the_template():
     html = (
         "<html><body><header><h4>Menu</h4> one two three</header>"
-        '<main><h1>Title</h1><img src="a.jpg" loading="lazy" width="1" height="1"><h2>Sub</h2> four five'
+        '<main><h1>Title</h1><img src="a.jpg" loading="lazy" width="800" height="600"><h2>Sub</h2> four five'
         '<a href="/x"></a><a href="/y" aria-label="Cart"></a><a href="/z"><img src="b.jpg" alt="Logo"></a><a href="/w">text</a></main>'
         "<footer>six seven</footer></body></html>"
     )
@@ -129,3 +129,15 @@ def test_main_content_signals_are_null_without_a_main_element():
     assert signals["main_word_count"] is None
     assert signals["main_heading_levels"] is None
     assert signals["first_image_lazy"] is None
+
+
+@pytest.mark.parametrize("main, expected", [
+    # a lazy 120 px cart thumbnail before the eager hero: the hero is what paints
+    ('<img src="t.jpg" loading="lazy" width="120"><img src="h.jpg" fetchpriority="high" width="3840">', False),
+    # a small lazy thumbnail is skipped; the first large image is lazy
+    ('<img src="t.jpg" loading="lazy" width="120"><img src="h.jpg" loading="lazy" width="1200">', True),
+    ('<img src="h.jpg" loading="lazy">', True),
+    ('<img src="t.jpg" loading="lazy" width="48">', None),
+])
+def test_judges_the_image_that_is_likely_painted_first(main, expected):
+    assert extract_page(f"<main>{main}</main>", "https://example.com/")["signals"]["first_image_lazy"] is expected
