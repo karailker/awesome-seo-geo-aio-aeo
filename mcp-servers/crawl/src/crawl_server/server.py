@@ -169,9 +169,10 @@ def crawl_extract_structured_data(url: str, render: bool = False) -> dict[str, A
 
 
 @mcp.tool(name="crawl_check_access")
-def crawl_check_access(site_root: str, sample_urls: list[str]) -> dict[str, Any]:
+def crawl_check_access(site_root: str, sample_urls: list[str], output_path: str | None = None) -> dict[str, Any]:
     """robots.txt rules for AI crawler user agents against sample URLs, plus llms.txt status.
-    Reports 'unknown' (null) when robots.txt cannot be read.
+    Reports 'unknown' (null) when robots.txt cannot be read. output_path (.json under the data directory) also
+    saves the result.
     """
     if urlsplit(site_root).scheme not in ("http", "https"):
         return _invalid("site_root must be an http(s) URL")
@@ -180,18 +181,32 @@ def crawl_check_access(site_root: str, sample_urls: list[str]) -> dict[str, Any]
     if any(urlsplit(u).scheme not in ("http", "https") for u in sample_urls):
         return _invalid("every sample URL must be http(s)")
     with httpx.Client() as client:
-        return check_access(site_root, sample_urls, client)
+        return _save(check_access(site_root, sample_urls, client), output_path)
+
+
+def _save(result: dict[str, Any], output_path: str | None) -> dict[str, Any]:
+    """Also write the result as returned, for the report CLI. A refused path never loses the result."""
+    if not output_path:
+        return result
+    try:
+        target = resolve_output_path(output_path, ".json")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(result), encoding="utf-8")
+    except (ValueError, OSError) as exc:
+        return {**result, "warnings": [*result.get("warnings", []), f"Result not saved: {exc}"]}
+    return {**result, "savedTo": str(target)}
 
 
 @mcp.tool(name="crawl_check_transport")
-def crawl_check_transport(site_root: str) -> dict[str, Any]:
+def crawl_check_transport(site_root: str, output_path: str | None = None) -> dict[str, Any]:
     """HTTPS certificate expiry, security headers, http to https redirect and the www / non-www host of a
-    site. Three requests plus robots.txt. Unknown values are null. Nothing is written.
+    site. Three requests plus robots.txt. Unknown values are null. Nothing is written unless output_path (.json
+    under the data directory) is given.
     """
     if urlsplit(site_root).scheme not in ("http", "https"):
         return _invalid("site_root must be an http(s) URL")
     with httpx.Client() as client:
-        return check_transport(site_root, client)
+        return _save(check_transport(site_root, client), output_path)
 
 
 def main() -> None:

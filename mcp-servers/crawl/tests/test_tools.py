@@ -62,3 +62,27 @@ def test_check_access_validates_sample_size_and_scheme(local_site):
     assert tools.crawl_check_access(local_site.base, [])["errors"][0]["code"] == "INVALID_INPUT"
     assert tools.crawl_check_access("ftp://x", ["https://x/a"])["errors"][0]["code"] == "INVALID_INPUT"
     assert tools.crawl_check_access(local_site.base, ["file:///etc/passwd"])["errors"][0]["code"] == "INVALID_INPUT"
+
+
+@pytest.mark.parametrize("name", ["crawl_check_access", "crawl_check_transport"])
+def test_check_results_can_be_saved_as_returned(tmp_path, monkeypatch, name):
+    returned = {"ok": True, "source": "crawl", "data": {"siteRoot": "https://example.com"}, "warnings": [], "errors": []}
+    monkeypatch.setattr(tools, "check_access", lambda *a: dict(returned))
+    monkeypatch.setattr(tools, "check_transport", lambda *a: dict(returned))
+    args = ("https://example.com", ["https://example.com/"]) if name == "crawl_check_access" else ("https://example.com",)
+
+    result = getattr(tools, name)(*args, output_path="access/a.json")
+
+    assert json.loads((tmp_path / "access" / "a.json").read_text()) == returned
+    assert result["savedTo"] == str(tmp_path / "access" / "a.json")
+
+
+@pytest.mark.parametrize("bad", ["../escape.json", "access/a.jsonl"])
+def test_a_refused_save_path_keeps_the_result(tmp_path, monkeypatch, bad):
+    monkeypatch.setattr(tools, "check_transport", lambda *a: {"ok": True, "data": {}, "warnings": [], "errors": []})
+
+    result = tools.crawl_check_transport("https://example.com", output_path=bad)
+
+    assert result["ok"] is True and "savedTo" not in result
+    assert any("Result not saved" in w for w in result["warnings"])
+    assert not (tmp_path.parent / "escape.json").exists()

@@ -90,9 +90,9 @@ Data tools that write files take `output_path`, relative to the data directory (
 |---|---|---|
 | `crawl_discover_sitemap` | `sitemap_url`, `output_path`, `url_cap` (default 500) | Index and gzip sitemaps. robots.txt checked; unreadable robots fails closed. |
 | `crawl_fetch_pages` | `input_path` (discovery JSONL), `output_path`, `url_cap`, `store_raw_html` (default false), `render` (default false) | Redirect chain, robots check on each hop, 1 request per second per host, retries on 5xx and timeouts. `render=true` loads each page in headless Chrome (system binary, `CHROME_PATH`) and extracts the DOM after scripts ran. Images are not loaded. Chrome still requests the page's scripts, styles and fonts; the per-host limit does not cover those, and the result carries a warning saying so. |
-| `crawl_check_transport` | `site_root` | Certificate expiry, security headers, http to https redirect, www / non-www host. Three requests plus robots.txt; unknown values are null. Nothing written. |
+| `crawl_check_transport` | `site_root`, `output_path?` (.json) | Certificate expiry, security headers, http to https redirect, www / non-www host. Three requests plus robots.txt; unknown values are null. Nothing written. |
 | `crawl_extract_structured_data` | `url`, `render` (default false) | One page: on-page fields, headings, content hash, JSON-LD, microdata, RDFa, invalid JSON-LD count. `render=true` extracts the rendered DOM. Nothing written. |
-| `crawl_check_access` | `site_root`, `sample_urls` (up to 200) | Robots rules for AI user agents on the samples, and llms.txt. Unknown when robots is unreadable. VERIFY: agent tokens. |
+| `crawl_check_access` | `site_root`, `sample_urls` (up to 200), `output_path?` (.json) | Robots rules for AI user agents on the samples, and llms.txt. Unknown when robots is unreadable. VERIFY: agent tokens. |
 
 Crawl signature: when `AWESOME_SEO_CRAWL_SIGNATURE_*` are set, requests over https to that exact host carry the store's signature headers (see `SECURITY-AND-APPROVAL.md`). Unusable values (missing, swapped, expired) are not sent and the crawl tools say why in `warnings`. A rate-limit page answered to headless Chrome is recorded as `RENDER_FAILED`.
 

@@ -113,6 +113,12 @@ export function findExecutable(
   return { ok: true, proposalId: match.id };
 }
 
+// One approval is one write. The server claims it right before sending; recordExecution later sets the outcome.
+// Atomic, so two calls at the same time cannot both claim it. A claimed proposal is never executable again.
+export function claimExecution(store: Store, proposalId: string): boolean {
+  return store.sqlite.prepare("UPDATE action_proposals SET status = 'executing' WHERE id = ? AND status = 'approved'").run(proposalId).changes === 1;
+}
+
 export function recordExecution(
   store: Store,
   proposalId: string,

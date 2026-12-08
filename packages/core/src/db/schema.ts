@@ -143,7 +143,7 @@ export const actionProposals = sqliteTable("action_proposals", {
   payloadHash: text("payload_hash").notNull(),
   expectedImpact: text("expected_impact"),
   riskLevel: text("risk_level").notNull(),
-  status: text("status").notNull(), // pending | approved | rejected | executed | failed | expired
+  status: text("status").notNull(), // pending | approved | executing | rejected | executed | failed | expired
   createdAt: text("created_at").notNull(),
   expiresAt: text("expires_at").notNull(),
 });
