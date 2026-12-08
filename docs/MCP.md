@@ -82,6 +82,8 @@ Data tools that write files take `output_path`, relative to the data directory (
 | `performance_crux_history` | `origin` or `url`, `form_factor`, `periods` (1 to 40) | Weekly p75 `field_*` series, including LCP image subparts. Response shape confirmed live 2026-12-05. |
 | `performance_crux_query` | `origin` or `url`, `form_factor?` | `field_*` p75 values only. 404 means "not in dataset", reported as null, not zero. |
 
+`performance_psi_run`, `performance_lighthouse_local_run` and `performance_crux_query` take an optional `output_path` (a `.json` file under the data directory) and then also save the result there, for `awesome-seo audit --performance`.
+
 ## Crawl server (Python)
 
 | Tool | Input (summary) | Notes |

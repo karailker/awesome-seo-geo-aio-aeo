@@ -244,3 +244,29 @@ describe("data collected more than once", () => {
     expect(after.sourcePageCount).toBe(before);
   });
 });
+
+describe("Bing pages and Yandex Metrica", () => {
+  const page = (url: string, date: string) =>
+    JSON.stringify({
+      run_id: "r", collected_at: "2026-11-02T00:00:00.000Z", site: "https://example.com/", period_start: "2026-09-15", period_end: "2026-10-20",
+      dimensions: { date, page: url }, metrics: { impressions: 3, clicks: 0 },
+    });
+
+  it("reconciles only Bing pages whose row date is in the period, not the whole collection window", () => {
+    ingestBingJsonl(store, SITE_ID, [page("https://example.com/a", "2026-10-05"), page("https://example.com/b", "2026-09-20")].join("\n"));
+
+    const report = buildSeoAuditReport(store, INPUT);
+
+    expect(report).toContain("Bing Webmaster pages: 1.");
+  });
+
+  it("lists Yandex Metrica and GA4 under missing data when they have no rows", () => {
+    ingestGscJsonl(store, SITE_ID, GSC);
+
+    const report = buildSeoAuditReport(store, INPUT);
+    const missing = report.slice(report.indexOf("## Missing data"), report.indexOf("## Findings"));
+
+    expect(missing).toContain("- Yandex Metrica: no data for this site.");
+    expect(missing).toContain("- GA4: no data for this site.");
+  });
+});

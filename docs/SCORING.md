@@ -11,6 +11,8 @@ comparable by it. Code: `packages/core/src/scoring.ts`.
 - `count`: the count of one technical-audit fact (pages, URLs or items, as its title says).
 - Weights: high 25, medium 10, low 4, information 0.
 
+A score of 100 is given only when no fact above information level exists; otherwise it is at most 99.
+
 The score is proportional by design: one high finding on a few pages costs few points, the same finding on every page costs the full weight.
 
 `noindex` is split by where the page was found. A noindex page that the sitemap lists contradicts itself (`technical-noindex`, high). A noindex page found only through links or Search Console is often intended, such as login or account pages (`technical-noindex-other`, information, not scored).

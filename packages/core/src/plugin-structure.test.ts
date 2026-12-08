@@ -56,7 +56,7 @@ describe("plugin content", () => {
   // Without this a model writes a made-up time into file names.
   it.each(COMMANDS)("%s says where a timestamp comes from when it asks for one", (file) => {
     const text = read(file);
-    if (/<UTC [^>]*>/.test(text)) expect(text).toContain("date -u +%Y%m%dT%H%M%SZ");
+    if (/<UTC [^>]*>|\/(site-audit|site-check)-<host>/.test(text)) expect(text).toContain("date -u +%Y%m%dT%H%M%SZ");
   });
 
   it.each(SKILLS)("%s has a name that matches its folder", (file) => {

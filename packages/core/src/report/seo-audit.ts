@@ -158,6 +158,9 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
     else if (recons.find((r) => r.source === src)?.sourcePageCount === 0) missing.push(`${label}: no page-level data for this period. Reconciliation with the sitemap is not possible.`);
   }
   if (gscAvailable && recon.sourcePageCount === 0) missing.push("Search Console: no page-level rows. Reconciliation is not possible.");
+  for (const [table, label] of [["ga4", "GA4"], ["yandex_metrica", "Yandex Metrica"]] as const) {
+    if (!sourceHasRows(store, input.siteId, table)) missing.push(`${label}: no data for this site. Its traffic is not part of this report.`);
+  }
 
   const sections: string[] = [
     `# SEO audit: ${input.origin}`,

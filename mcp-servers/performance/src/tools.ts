@@ -1,6 +1,8 @@
 // Tool handlers for the performance MCP. Each returns the ToolResult envelope (docs/MCP.md).
 // Keys come from the environment only. They are never returned, logged, or written.
-import type { ToolResult } from "@karailker/awesome-seo-core";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import { resolveDataOutput, type ToolResult } from "@karailker/awesome-seo-core";
 import { mapCrux, mapCruxHistory, queryCrux, type FormFactor } from "./crux.js";
 import { PerfError } from "./errors.js";
 import { runLighthouseLocal } from "./lighthouse.js";
@@ -11,6 +13,20 @@ export const CRUX_KEY_VAR = "CRUX_API_KEY";
 
 type Env = NodeJS.ProcessEnv;
 export type Fetch = typeof fetch;
+
+// Writes the whole result to a file under the data directory, for `awesome-seo audit --performance`. A failed
+// result is saved too, so the report can name it as missing data. A refused path never loses the result.
+export async function saveResult<T>(result: ToolResult<T>, outputPath: string | undefined, env: Env = process.env): Promise<ToolResult<T> & { savedTo?: string }> {
+  if (!outputPath) return result;
+  try {
+    const target = resolveDataOutput(outputPath, ".json", env);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, JSON.stringify(result), "utf8");
+    return { ...result, savedTo: target };
+  } catch (err) {
+    return { ...result, warnings: [...result.warnings, `Result not saved: ${err instanceof Error ? err.message : "write failed"}`] };
+  }
+}
 
 function ok<T>(source: string, data: T, warnings: string[] = [], period?: { start: string; end: string }): ToolResult<T> {
   return {

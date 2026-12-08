@@ -270,3 +270,21 @@ Not yet verified live with the new versions; that needs the npm publish and the 
 
 CrUX with a key (2026-12-08): the origin has field values; the two page URLs tried are not in the dataset; the history
 has 25 weekly periods, of which 7 carry LCP values and 4 INP values.
+
+## Live check of plugin 0.2.10, core 0.2.12, MCP packages 0.2.3 (2026-12-08, auto memory off)
+
+Confirmed on erolav.com: server versions; both CrUX tools; the hook gate (3 of 3 blocked) and the published Bing
+package refusing on its own without plugin or hook; `urlCap` applied (571 of 571 URLs); `/sitemap-sync` without an
+error; `/ecommerce-audit` loading its skill; Bing site total 91; the audit with performance, Merchant (134 disapproved)
+and change sections; one lazy first image left (a real one, in the middle of a blog article).
+
+Still open, found by this run:
+
+- A. Bing sitemap reconciliation counts pages by the collection window, not by the row date: 9 pages, 5 in the period.
+- B. Yandex Metrica is not listed under Missing data when it is not configured.
+- C. Gaps stated only in the report body (titles judged on a subset, nothing rendered, GEO on sitemap URLs only).
+- D. Saving performance results for `--performance` needed a script written by the model; the tools have no `output_path`.
+- E. The score rounds to 100 while a high finding exists.
+- F. `/site-audit` does not tell the model where its file-name timestamp comes from.
+
+A to F are fixed in plugin 0.2.11, core 0.2.13 and `awesome-seo-mcp-performance` 0.2.4, each with a test.
