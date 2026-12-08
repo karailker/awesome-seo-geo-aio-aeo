@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStore, upsertSite } from "../db/store.js";
-import { approveProposal, createProposal } from "./engine.js";
+import { approveProposal, createProposal, findExecutable } from "./engine.js";
 import { gatedWrite } from "./gate.js";
 
 const payload = { site: "sc-domain:example.com", feedpath: "https://example.com/sitemap.xml" };
@@ -52,6 +52,29 @@ describe("gatedWrite", () => {
     const changed = await call({ ...payload, feedpath: "https://example.com/other.xml" });
     expect(changed.run).not.toHaveBeenCalled();
     expect(changed.result).toMatchObject({ ok: false, errors: [{ code: "PERMISSION_DENIED" }] });
+  });
+
+  it("lets an approval be used for one write only", async () => {
+    approve(true);
+
+    const first = await call();
+    const second = await call();
+
+    expect(first.run).toHaveBeenCalledTimes(1);
+    expect(second.run).not.toHaveBeenCalled();
+    expect(second.result).toMatchObject({ ok: false, errors: [{ code: "PERMISSION_DENIED" }] });
+    const store = openStore(dbFile());
+    expect(findExecutable(store, { actionType: "gsc_submit_sitemap", target: payload.site, payload }).ok).toBe(false); // the hook sees it too
+    store.close();
+  });
+
+  it("does not give a used approval back when the write throws", async () => {
+    approve(true);
+    const input = { actionType: "gsc_submit_sitemap" as const, target: payload.site, payload };
+
+    await expect(gatedWrite(input, async () => Promise.reject(new Error("network")), env)).rejects.toThrow("network");
+
+    expect((await call()).run).not.toHaveBeenCalled();
   });
 
   it("blocks, and creates nothing, when there is no database", async () => {

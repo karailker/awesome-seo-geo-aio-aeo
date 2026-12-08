@@ -184,14 +184,14 @@ def _err(code: str, url: str, message: str, retryable: bool) -> dict[str, Any]:
     return {"code": code, "message": f"{url}: {message}", "retryable": retryable}
 
 
-def resolve_output_path(output_path: str) -> Path:
-    """Output must be a .jsonl file under AWESOME_SEO_DATA_DIR (default ./data)."""
+def resolve_output_path(output_path: str, suffix: str = ".jsonl") -> Path:
+    """Output must be a file with this suffix under AWESOME_SEO_DATA_DIR (default ./data)."""
     base = Path(os.environ.get(DATA_DIR_ENV, "data")).resolve()
     target = (base / output_path).resolve()
     if base not in target.parents:
         raise ValueError("output_path must stay inside the data directory")
-    if target.suffix != ".jsonl":
-        raise ValueError("output_path must end with .jsonl")
+    if target.suffix != suffix:
+        raise ValueError(f"output_path must end with {suffix}")
     return target
 
 

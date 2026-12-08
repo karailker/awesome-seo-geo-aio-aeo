@@ -32,12 +32,12 @@ Verdicts: `pass`, `fail`, `ran` (completed live; its output was not fully verifi
 | google | `google_merchant_list_product_issues` | pass | pass |
 | yandex | `yandex_health` | pass | pass |
 | yandex | `yandex_capabilities` | pass | pass |
-| yandex | `yandex_metrica_report` | pass | key needed (defect 8) |
-| yandex | `yandex_webmaster_hosts` | pass | key needed (defect 8) |
-| yandex | `yandex_webmaster_host_summary` | pass | key needed (not run) |
-| yandex | `yandex_webmaster_search_queries` | pass | key needed (not run) |
-| yandex | `yandex_webmaster_indexing` | pass | key needed (not run) |
-| yandex | `yandex_webmaster_in_search_urls` | pass | key needed (not run) |
+| yandex | `yandex_metrica_report` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_hosts` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_host_summary` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_search_queries` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_indexing` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_in_search_urls` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
 | yandex | `yandex_webmaster_add_sitemap` | pass | pass: blocked without a proposal; never sent |
 | bing | `bing_health` | pass | pass |
 | bing | `bing_capabilities` | pass | pass |
@@ -288,3 +288,11 @@ Still open, found by this run:
 - F. `/site-audit` does not tell the model where its file-name timestamp comes from.
 
 A to F are fixed in plugin 0.2.11, core 0.2.13 and `awesome-seo-mcp-performance` 0.2.4, each with a test.
+
+Plugin 0.2.11 was checked live with `/site-check`: the model used `output_path` for performance results, 5 Bing
+pages, the new missing-data lines. Plugin 0.2.12 and core 0.2.14 add: one approval per write, and `output_path` on
+`crawl_check_access` and `crawl_check_transport`.
+
+Yandex with tokens (2026-12-08, bulmacalig.com): the six read tools returned data (3 hosts, 37 searchable pages,
+0 search queries, 270 Metrica visits), and Metrica and the in-search list appeared correctly in an SEO report built on
+a copy of the database. The write tool was not run.
