@@ -51,7 +51,7 @@ Maps a site to provider-specific identifiers.
 | id | TEXT PK | |
 | site_id | TEXT FK | |
 | url | TEXT | normalized absolute URL |
-| source | TEXT | `sitemap`, `gsc`, `bing`, `yandex`, `crawl` |
+| source | TEXT | `sitemap`, `gsc`, `bing`, `yandex`, `crawl`. `sitemap` means listed by the latest sitemap discovery; a URL that left the sitemap becomes `crawl` |
 | lastmod | TEXT | from sitemap, nullable |
 | first_seen_at | TEXT | |
 | last_seen_at | TEXT | |
@@ -131,7 +131,7 @@ Indexes:
 | raw_html_path | TEXT | added in P4: gzipped raw HTML, off by default |
 | jsonld_syntax_errors | INTEGER | added in P6: JSON-LD blocks that fail strict JSON parsing; null when not extracted |
 | rendered | INTEGER | migration 0004: 1 when the DOM was read after JavaScript ran (`render=true`), 0 for static HTML, null for runs ingested before the column existed |
-| signals_json | TEXT | migration 0005: `meta_robots`, `x_robots_tag`, `viewport`, `og`, `twitter_card`, `images` counts, `title_length`, `description_length`, `html_bytes`, `links` (internal link targets); null for runs without page signals |
+| signals_json | TEXT | migration 0005: `meta_robots`, `x_robots_tag`, `viewport`, `og`, `twitter_card`, `images` counts, `title_length`, `description_length`, `main_word_count`, `main_heading_levels`, `first_image_lazy` (the last three null without `<main>`), `links_without_text`, `html_bytes`, `links` (internal link targets); null for runs without page signals |
 | errors_json | TEXT | |
 
 ### `audit_runs` (planned: reports are generated, not stored yet)
