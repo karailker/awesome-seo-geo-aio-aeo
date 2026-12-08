@@ -16,7 +16,7 @@ Key files can be given as a path relative to the project (for example `./keys/sa
 | google (Merchant) | `GOOGLE_MERCHANT_ACCOUNT_ID` | Numeric Merchant Center account ID | Merchant Center, account settings |
 | bing | `BING_WEBMASTER_API_KEY` | Bing Webmaster API key | Bing Webmaster Tools, Settings, API Access |
 | performance | `PAGESPEED_API_KEY` | PageSpeed Insights key | Google Cloud console, API key for PageSpeed Insights API |
-| performance | `CRUX_API_KEY` | Chrome UX Report key (optional) | Google Cloud console, API key |
+| performance | `CRUX_API_KEY` | Chrome UX Report key (optional) | Google Cloud console: enable the Chrome UX Report API, create an API key restricted to it (the PageSpeed key can be shared if both APIs are allowed) |
 | yandex | `YANDEX_WEBMASTER_TOKEN`, `YANDEX_METRICA_TOKEN`, `YANDEX_METRICA_COUNTER_ID` | Yandex OAuth token and Metrica counter (optional) | Yandex OAuth app; Metrica counter settings |
 | crawl | `AWESOME_SEO_CONTACT_URL` | A page that describes your crawler; it goes into the User-Agent (optional, but set it before a large crawl) | Your own site or contact page |
 | crawl | `CHROME_PATH` | Chrome binary used for `render=true` (optional) | `which google-chrome` |

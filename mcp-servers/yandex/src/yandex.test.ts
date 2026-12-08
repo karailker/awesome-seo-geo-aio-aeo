@@ -83,12 +83,12 @@ describe("mapping and tool", () => {
     expect(result.warnings.some((w) => w.includes("Row limit reached"))).toBe(true);
   });
 
-  it("reports a missing token as AUTH_EXPIRED without a request", async () => {
+  it("reports a missing token as AUTH_MISSING without a request", async () => {
     const { impl, calls } = fetchReturning(200, raw);
 
     const result = await metricaReport({ date1: "2026-10-01", date2: "2026-10-31", metrics: q.metrics, dimensions: [], limit: 100 }, { YANDEX_METRICA_COUNTER_ID: "113337943" } as NodeJS.ProcessEnv, impl);
 
-    expect(result.errors[0]?.code).toBe("AUTH_EXPIRED");
+    expect(result.errors[0]?.code).toBe("AUTH_MISSING");
     expect(calls).toHaveLength(0);
   });
 

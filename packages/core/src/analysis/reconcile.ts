@@ -1,5 +1,5 @@
-// Sitemap vs search source URL sets (ROADMAP P3/P8). Range sources count pages whose observation period overlaps
-// the report period. The Yandex in-search list is a snapshot: it counts whatever was collected, and the report
+// Sitemap vs search source URL sets (ROADMAP P3/P8). Range sources count pages of the report period, or, when none
+// has exactly that period, of the periods that overlap it. The Yandex in-search list is a snapshot: it counts whatever was collected, and the report
 // states the collection date.
 import { normalizeUrl } from "../domain.js";
 import type { Store } from "../db/store.js";
@@ -35,7 +35,14 @@ export function reconcileSitemapWith(store: Store, siteId: string, source: Searc
       .map(canonical)
       .filter((u): u is string => u !== null),
   );
-  const rows = snapshot
+  // Rows of exactly the report period, when there are any: other overlapping periods would add pages that this
+  // period does not have. Otherwise (daily Bing rows) every period that overlaps.
+  const exact = snapshot
+    ? []
+    : (store.sqlite
+        .prepare("SELECT entity_id AS url, collected_at AS at FROM observations WHERE site_id = ? AND source = ? AND entity_type = 'page' AND period_start = ? AND period_end = ?")
+        .all(siteId, OBS_SOURCE[source], periodStart, periodEnd) as { url: string; at: string }[]);
+  const rows = exact.length > 0 ? exact : snapshot
     ? (store.sqlite
         .prepare("SELECT entity_id AS url, collected_at AS at FROM observations WHERE site_id = ? AND source = ? AND entity_type = 'page'")
         .all(siteId, OBS_SOURCE[source]) as { url: string; at: string }[])

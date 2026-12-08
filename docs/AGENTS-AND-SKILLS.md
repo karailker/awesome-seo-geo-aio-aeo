@@ -17,7 +17,7 @@ Rules for all agents: read the relevant skill first; never call write tools dire
 
 ## Skill standard
 
-Each skill is `skills/<domain>/<name>/SKILL.md` with frontmatter (`name`, `description`) and these sections in order: Purpose, When to use, Inputs, Tools, Method, Evidence rules, Output schema, Quality checks, Missing and failed data.
+Claude Code loads skills one folder deep, so every `skills/<domain>/` is listed under `skills` in `.claude-plugin/plugin.json`; a skill may not have a command's name. Each skill is `skills/<domain>/<name>/SKILL.md` with frontmatter (`name`, `description`) and these sections in order: Purpose, When to use, Inputs, Tools, Method, Evidence rules, Output schema, Quality checks, Missing and failed data.
 
 ## Skill inventory
 
@@ -27,7 +27,7 @@ Each skill is `skills/<domain>/<name>/SKILL.md` with frontmatter (`name`, `descr
 | `seo/sitemap-reconciliation` | built | Sitemap vs Search Console, Bing, and Yandex snapshot. |
 | `seo/indexation-analysis` | built (tool only) | Uses `google_gsc_inspect_url` for a sample. Results are not stored yet. |
 | `seo/schema-generation` | built | Page facts only; no site changes. |
-| `seo/technical-audit` | built | `awesome-seo technical-audit`. |
+| `seo/technical-checks` | built | `awesome-seo technical-audit`. |
 | `geo/citation-readiness` | built | Thin content, author and date presence (JSON-LD). |
 | `geo/entity-consistency` | not built | Deferred from P6. |
 | `aio/crawler-access` | built | AI user agents on samples; llms.txt. |
@@ -50,7 +50,7 @@ Each skill is `skills/<domain>/<name>/SKILL.md` with frontmatter (`name`, `descr
 | `/sitemap-sync` | `crawl_discover_sitemap`, then `awesome-seo sitemap-ingest` | built |
 | `/seo-audit` | Search Console, GA4, Bing, Yandex, sitemap; `awesome-seo seo-audit` | built |
 | `/crawl-run` | `crawl_fetch_pages`, then `awesome-seo crawl-ingest` | built |
-| `/technical-audit` | `awesome-seo technical-audit` on the stored crawl run (skill `seo/technical-audit`) | built |
+| `/technical-audit` | `awesome-seo technical-audit` on the stored crawl run (skill `seo/technical-checks`) | built |
 | `/geo-audit` | `crawl_check_access` saved to `data/access/`, then `awesome-seo geo-audit --access` (all GEO, AIO, AEO sections) | built |
 | `/aio-audit` | same report; AIO sections | built |
 | `/aeo-audit` | same report; AEO sections | built |

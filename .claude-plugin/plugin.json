@@ -1,11 +1,21 @@
 {
   "name": "awesome-seo",
   "description": "Local SEO / GEO / AIO / AEO auditor for a single site: sitemap-driven crawl, search console and analytics APIs, performance measurements, evidence-backed reports.",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "license": "MIT",
   "author": {
     "name": "Ilker Kara"
   },
+  "skills": [
+    "./skills/aeo/",
+    "./skills/aio/",
+    "./skills/analytics/",
+    "./skills/ecommerce/",
+    "./skills/geo/",
+    "./skills/intelligence/",
+    "./skills/performance/",
+    "./skills/seo/"
+  ],
   "mcpServers": {
     "google": {
       "command": "npx",

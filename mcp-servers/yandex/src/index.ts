@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // yandex MCP server (P7): Yandex Metrica aggregated reports. Webmaster tools come in P8.
-import { capabilitiesPayload, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
+import { createRequire } from "node:module";
+import { capabilitiesPayload, gatedWrite, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
 import { METRICA_COUNTER_VAR, METRICA_TOKEN_VAR, metricaReport } from "./tools.js";
 import { addSitemap, hostSummary, indexing, inSearchUrls, listHosts, searchQueries, WEBMASTER_TOKEN_VAR } from "./webmaster-tools.js";
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
 
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+
 const CONFIG: StubServerConfig = {
   prefix: "yandex",
   name: "yandex",
-  version: "0.0.1",
+  version,
   credentialVars: [METRICA_TOKEN_VAR, METRICA_COUNTER_VAR, WEBMASTER_TOKEN_VAR],
   tools: [
     { name: "yandex_health", access: "read", credentials: [] },
@@ -92,7 +95,7 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
       description: "WRITE: add a sitemap to a Yandex Webmaster host. Requires an approved proposal for this exact host and sitemap (approval gate).",
       inputSchema: { host_id: z.string().min(1), sitemap_url: z.string().url() },
     },
-    async (args) => asText(await addSitemap(args)),
+    async (args) => asText(await gatedWrite({ actionType: "yandex_webmaster_add_sitemap", target: args.host_id, payload: args }, () => addSitemap(args))),
   );
 }).catch((err) => {
   console.error(err);

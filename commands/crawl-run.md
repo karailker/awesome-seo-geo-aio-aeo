@@ -11,7 +11,7 @@ Crawl the seeded site's URLs. Read-only. The site gets one request per second pe
 4. URL cap: `$ARGUMENTS` if it is a number, otherwise the site's `url_cap` (default 500).
 5. Call `mcp__plugin_awesome-seo_crawl__crawl_fetch_pages` with:
    - `input_path`: the snapshot path relative to `data/`
-   - `output_path`: `crawl/<host>-<UTC timestamp>.jsonl`
+   - `output_path`: `crawl/<host>-<UTC timestamp>.jsonl` (take it from `date -u +%Y%m%dT%H%M%SZ`; never write one from memory)
    - `url_cap`: from step 4
    - `store_raw_html`: false (default; only change it if the user asks)
 6. If the result has `ok: false`, report the errors and stop. Do not ingest.

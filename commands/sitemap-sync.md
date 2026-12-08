@@ -10,7 +10,7 @@ Sync sitemap URLs for the seeded site. Read-only: no approval needed.
 3. If `$ARGUMENTS` gives a sitemap URL, use it. Otherwise use the site's sitemap URL from step 2.
 4. Call the MCP tool `mcp__plugin_awesome-seo_crawl__crawl_discover_sitemap` with:
    - `sitemap_url`: the sitemap URL
-   - `output_path`: `snapshots/sitemap-<UTC timestamp, e.g. 20261105T100000Z>.jsonl`
+   - `output_path`: `snapshots/sitemap-<UTC timestamp, e.g. 20261105T100000Z>.jsonl` (take it from `date -u +%Y%m%dT%H%M%SZ`; never write one from memory)
    - `url_cap`: the site's `url_cap` (default 500)
 5. If the result has `ok: false`, report the errors and stop. Do not ingest.
 6. Otherwise run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo sitemap-ingest --origin <origin> data/<output_path>`. The JSONL path is under the data directory (`data/`).

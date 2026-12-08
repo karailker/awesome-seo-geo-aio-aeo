@@ -54,7 +54,7 @@ Deliverables:
 - `google` MCP: `google_gsc_list_properties`, `google_gsc_search_analytics`, `google_gsc_inspect_url`, `google_gsc_list_sitemaps`
 - Auth via service account (credential reference in SQLite, key file outside the repo)
 - `search-analyst` agent
-- Skills: `seo/technical-audit`, `seo/indexation-analysis`, `seo/query-analysis`, `seo/sitemap-reconciliation`
+- Skills: `seo/technical-checks`, `seo/indexation-analysis`, `seo/query-analysis`, `seo/sitemap-reconciliation`
 - `intelligence/evidence-validation`, `intelligence/report-generation`
 - `evidence-auditor` agent
 - `/seo-audit` command (search-only scope for now)

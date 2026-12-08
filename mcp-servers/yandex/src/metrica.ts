@@ -18,7 +18,7 @@ export type MetricaQuery = {
 
 export class MetricaError extends Error {
   constructor(
-    readonly code: "AUTH_EXPIRED" | "PERMISSION_DENIED" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "INVALID_INPUT" | "UPSTREAM_ERROR" | "TIMEOUT" | "NOT_FOUND",
+    readonly code: "AUTH_MISSING" | "AUTH_EXPIRED" | "PERMISSION_DENIED" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "INVALID_INPUT" | "UPSTREAM_ERROR" | "TIMEOUT" | "NOT_FOUND",
     message: string,
     readonly retryable: boolean,
   ) {

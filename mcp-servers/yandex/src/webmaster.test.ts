@@ -93,7 +93,7 @@ describe("Yandex Webmaster tools", () => {
 
     const r = await listHosts({} as NodeJS.ProcessEnv, impl);
 
-    expect(r.errors[0]?.code).toBe("AUTH_EXPIRED");
+    expect(r.errors[0]?.code).toBe("AUTH_MISSING");
     expect(calls).toHaveLength(0);
   });
 

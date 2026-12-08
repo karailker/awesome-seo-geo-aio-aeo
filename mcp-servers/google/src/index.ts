@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // google MCP server: Search Console (P3) and GA4 Data API (P7). Merchant Center comes later.
-import { capabilitiesPayload, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
+import { createRequire } from "node:module";
+import { capabilitiesPayload, gatedWrite, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
 import { loadServiceAccount, SEARCH_CONSOLE_READONLY_SCOPE, TokenProvider, type ServiceAccount } from "./gsc/auth.js";
 import { GscClient } from "./gsc/client.js";
 import { GscError } from "./gsc/errors.js";
@@ -15,10 +16,12 @@ const KEY_VAR = "GOOGLE_SERVICE_ACCOUNT_KEY_FILE";
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
 
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+
 const CONFIG: StubServerConfig = {
   prefix: "google",
   name: "google",
-  version: "0.0.1",
+  version,
   credentialVars: [KEY_VAR],
   tools: [
     { name: "google_health", access: "read", credentials: [] },
@@ -125,7 +128,7 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
       description: "WRITE: submit a sitemap to Search Console. Requires an approved proposal for this exact site and feedpath (approval gate).",
       inputSchema: { site: siteSchema, feedpath: z.string().url().describe("Sitemap URL") },
     },
-    async (args) => asText(await submitSitemap(getWriteClient, args)),
+    async (args) => asText(await gatedWrite({ actionType: "gsc_submit_sitemap", target: args.site, payload: args }, () => submitSitemap(getWriteClient, args))),
   );
   server.registerTool(
     "google_gsc_list_sitemaps",

@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // performance MCP server (P5): PageSpeed Insights, CrUX, and a local Lighthouse run used as fallback.
+import { createRequire } from "node:module";
 import { capabilitiesPayload, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
 import { CRUX_KEY_VAR, cruxHistory, cruxQuery, lighthouseLocalRun, PSI_KEY_VAR, psiRun } from "./tools.js";
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
 
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+
 const CONFIG: StubServerConfig = {
   prefix: "performance",
   name: "performance",
-  version: "0.0.1",
+  version,
   credentialVars: [PSI_KEY_VAR, CRUX_KEY_VAR],
   tools: [
     { name: "performance_health", access: "read", credentials: [] },

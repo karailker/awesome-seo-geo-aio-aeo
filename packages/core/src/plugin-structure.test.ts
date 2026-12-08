@@ -53,6 +53,12 @@ describe("plugin content", () => {
     expect(read(file)).toContain("Language: write the report in English.");
   });
 
+  // Without this a model writes a made-up time into file names.
+  it.each(COMMANDS)("%s says where a timestamp comes from when it asks for one", (file) => {
+    const text = read(file);
+    if (/<UTC [^>]*>/.test(text)) expect(text).toContain("date -u +%Y%m%dT%H%M%SZ");
+  });
+
   it.each(SKILLS)("%s has a name that matches its folder", (file) => {
     const folder = file.split("/").slice(-2)[0];
     expect(frontmatter(read(file))).toMatch(new RegExp(`^name:\\s*${folder}\\s*$`, "m"));
@@ -109,6 +115,33 @@ describe("plugin manifests and hook", () => {
     }
     expect(plugin.mcpServers.crawl.env.AWESOME_SEO_DATA_DIR).toBe("${CLAUDE_PROJECT_DIR}/data");
     expect(plugin.mcpServers.crawl.env.AWESOME_SEO_ENV_FILE).toBe("${CLAUDE_PROJECT_DIR}/.env");
+  });
+
+  // Claude Code loads skills one folder deep. Skills grouped by area are found only when plugin.json names the areas.
+  it("registers the folder of every skill", () => {
+    const listed = new Set((plugin.skills as string[] | undefined) ?? []);
+    const areas = [...new Set(SKILLS.map((f) => `./${f.split("/").slice(0, 2).join("/")}/`))];
+    expect(areas.filter((a) => !listed.has(a))).toEqual([]);
+  });
+
+  it("gives no skill the name of a command, which would hide one of them", () => {
+    const commands = new Set(COMMANDS.map((f) => f.split("/").pop()?.replace(/\.md$/, "")));
+    expect(SKILLS.map((f) => f.split("/").slice(-2)[0]).filter((s) => commands.has(s))).toEqual([]);
+  });
+
+  it("makes every server report its real version", () => {
+    for (const server of ["google", "yandex", "bing", "performance"]) {
+      expect(read(`mcp-servers/${server}/src/index.ts`)).toContain('createRequire(import.meta.url)("../package.json")');
+    }
+    expect(read("mcp-servers/crawl/src/crawl_server/__init__.py")).toContain(`__version__ = "${plugin.version}"`);
+  });
+
+  it("checks the approval inside every server that has a write tool", () => {
+    for (const server of ["google", "yandex", "bing", "performance"]) {
+      const source = read(`mcp-servers/${server}/src/index.ts`);
+      const writes = source.match(/access: "write"/g)?.length ?? 0;
+      expect(source.match(/await gatedWrite\(/g)?.length ?? 0, server).toBe(writes);
+    }
   });
 
   it("gates every write tool and only write tools", () => {

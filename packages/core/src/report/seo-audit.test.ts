@@ -216,3 +216,31 @@ describe("buildSeoAudit", () => {
     expect(audit.dropped).toEqual([]);
   });
 });
+
+describe("data collected more than once", () => {
+  const bing = (collectedAt: string, periodStart: string, impressions: number) =>
+    JSON.stringify({
+      run_id: collectedAt, collected_at: collectedAt, site: "https://example.com/", period_start: periodStart, period_end: "2026-10-31",
+      dimensions: { date: "2026-10-05" }, metrics: { impressions, clicks: 1 },
+    });
+
+  it("counts each Bing day once, from the latest collection", () => {
+    ingestBingJsonl(store, SITE_ID, bing("2026-11-01T00:00:00.000Z", "2026-10-01", 40));
+    ingestBingJsonl(store, SITE_ID, bing("2026-11-02T00:00:00.000Z", "2026-10-03", 50));
+
+    const report = buildSeoAuditReport(store, INPUT);
+
+    expect(report).toContain("- Bing Webmaster: 50 impressions and 1 clicks over 1 day(s)");
+  });
+
+  it("reconciles on rows of the report period when they exist, not on other overlapping periods", () => {
+    ingestGscJsonl(store, SITE_ID, GSC);
+    const before = reconcileSitemapWithGsc(store, SITE_ID, PERIOD.periodStart, PERIOD.periodEnd).sourcePageCount;
+    const wider = GSC.replaceAll('"2026-10-01"', '"2026-09-20"').replaceAll("example.com/a", "example.com/only-in-other-period");
+    ingestGscJsonl(store, SITE_ID, wider);
+
+    const after = reconcileSitemapWithGsc(store, SITE_ID, PERIOD.periodStart, PERIOD.periodEnd);
+
+    expect(after.sourcePageCount).toBe(before);
+  });
+});

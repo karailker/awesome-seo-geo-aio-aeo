@@ -20,7 +20,7 @@ export async function metricaReport(
     const counterId = input.counter_id ?? env[METRICA_COUNTER_VAR];
     if (!counterId) throw new MetricaError("INVALID_INPUT", "counter_id is not given and YANDEX_METRICA_COUNTER_ID is not set", false);
     const token = env[METRICA_TOKEN_VAR];
-    if (!token) throw new MetricaError("AUTH_EXPIRED", `${METRICA_TOKEN_VAR} is not set`, false);
+    if (!token) throw new MetricaError("AUTH_MISSING", `${METRICA_TOKEN_VAR} is not set`, false);
     const query: MetricaQuery = { counterId, metrics: input.metrics, dimensions: input.dimensions, date1: input.date1, date2: input.date2, limit: input.limit };
     const raw = await runMetricaQuery(fetchImpl, token, query);
     const mapped = mapMetrica(raw as Record<string, unknown>, query);

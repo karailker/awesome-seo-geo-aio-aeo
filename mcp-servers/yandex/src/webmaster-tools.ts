@@ -18,7 +18,7 @@ function fail(err: unknown): ToolResult<never> {
 }
 function token(env: Env): string {
   const t = env[WEBMASTER_TOKEN_VAR];
-  if (!t) throw new WebmasterError("AUTH_EXPIRED", `${WEBMASTER_TOKEN_VAR} is not set`, false);
+  if (!t) throw new WebmasterError("AUTH_MISSING", `${WEBMASTER_TOKEN_VAR} is not set`, false);
   return t;
 }
 
