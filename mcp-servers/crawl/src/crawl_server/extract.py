@@ -89,12 +89,30 @@ def main_content_signals(tree: HTMLParser) -> dict[str, Any]:
     main = tree.css_first('main, [role="main"]')
     if main is None:
         return {"main_word_count": None, "main_heading_levels": None, "first_image_lazy": None}
-    image = main.css_first("img")
     return {
         "main_word_count": len(main.text(separator=" ").split()),
         "main_heading_levels": [int(n.tag[1]) for n in main.css(", ".join(_HEADING_TAGS)) if n.text().strip()],
-        "first_image_lazy": (image.attributes.get("loading") or "").lower() == "lazy" if image else None,
+        "first_image_lazy": _first_image_lazy(main),
     }
+
+
+SMALL_IMAGE_WIDTH = 200  # project-defined: thumbnails and icons are not what paints first
+
+
+def _first_image_lazy(main: Any) -> bool | None:
+    """Is the image likely painted first lazy-loaded? An eager fetchpriority=high image settles it: no."""
+
+    def attr(image: Any, name: str) -> str:
+        return (image.attributes.get(name) or "").strip().lower()
+
+    images = main.css("img")
+    if any(attr(i, "fetchpriority") == "high" and attr(i, "loading") != "lazy" for i in images):
+        return False
+    for image in images:
+        width = attr(image, "width")
+        if not (width.isdigit() and int(width) <= SMALL_IMAGE_WIDTH):
+            return attr(image, "loading") == "lazy"
+    return None
 
 
 def _has_name(link: Any) -> bool:

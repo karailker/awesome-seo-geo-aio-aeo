@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from crawl_server import sitemap
+from crawl_server import __version__, sitemap
 from crawl_server.sitemap import discover_sitemap, resolve_output_path
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sitemaps"
@@ -156,7 +156,7 @@ def test_sends_identifiable_user_agent(tmp_path, monkeypatch):
     discover_sitemap(f"{BASE}/plain.xml", tmp_path / "ua.jsonl", client=client)
 
     agents = {r.headers["user-agent"] for r in seen}
-    assert agents == {"awesome-seo-geo-aio-aeo/0.0.1 (+https://example.org/about-the-crawler)"}
+    assert agents == {f"awesome-seo-geo-aio-aeo/{__version__} (+https://example.org/about-the-crawler)"}
 
 
 def test_output_path_must_stay_inside_data_dir_and_end_with_jsonl(tmp_path, monkeypatch):

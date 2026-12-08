@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-from crawl_server import signature
+from crawl_server import __version__, signature
 from crawl_server.access import check_access
 from crawl_server.env import load_project_env
 from crawl_server.fetch import crawl_pages, fetch_single
@@ -24,7 +24,7 @@ from crawl_server.sitemap import DATA_DIR_ENV, DEFAULT_URL_CAP, MAX_URL_CAP, dis
 from crawl_server.transport import check_transport
 
 SERVER_NAME = "crawl"
-VERSION = "0.0.1"
+VERSION = __version__
 
 # The crawler needs no credentials (docs/SECURITY-AND-APPROVAL.md).
 CREDENTIAL_VARS: list[str] = []
