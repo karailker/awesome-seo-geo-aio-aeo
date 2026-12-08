@@ -118,8 +118,8 @@ export async function submitUrl(input: { site: string; url: string }, env: Env =
     const url = siteUrl(input.url);
     const d = await bingCall(fetchImpl, key(env), "SubmitUrl", {}, { siteUrl: site, url });
     const finishedAt = new Date().toISOString();
-    // Only an explicit true counts as accepted. The SubmitUrl response shape is not verified; confirm with bing_url_info.
-    return ok({ site, url, submitted: d === true, response: d, startedAt, finishedAt }, ["Bing URL submission is subject to a daily quota (VERIFY). Confirm with bing_url_info."]);
+    // An accepted URL answers HTTP 200 with {"d":null} (seen live 2026-12-08); errors are thrown by bingCall.
+    return ok({ site, url, submitted: d !== false, response: d, startedAt, finishedAt }, ["Bing URL submission is subject to a daily quota (VERIFY). Confirm with bing_url_info."]);
   } catch (err) {
     // Failed calls still carry their timing, so the execution record can use real times.
     return { ...fail(err), startedAt, finishedAt: new Date().toISOString() };
