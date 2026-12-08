@@ -141,3 +141,11 @@ def test_main_content_signals_are_null_without_a_main_element():
 ])
 def test_judges_the_image_that_is_likely_painted_first(main, expected):
     assert extract_page(f"<main>{main}</main>", "https://example.com/")["signals"]["first_image_lazy"] is expected
+
+
+def test_images_inside_noscript_are_not_page_images():
+    html = '<html><head><noscript><div><img src="https://tracker.example/watch/1" alt=""></div></noscript></head><body><img src="a.jpg" alt="" width="1" height="1"></body></html>'
+
+    images = extract_page(html, "https://example.com/")["signals"]["images"]
+
+    assert images == {"total": 1, "missing_alt": 0, "missing_dimensions": 0, "lazy": 0}
