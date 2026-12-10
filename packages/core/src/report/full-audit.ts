@@ -9,7 +9,8 @@ import { merchantSection, performanceSection } from "./external-sections.js";
 import { buildGeoAudit } from "./geo-audit.js";
 import { buildSeoAudit } from "./seo-audit.js";
 import { buildTechnicalAudit } from "./technical-audit.js";
-import { actionPlan, technicalScore } from "../scoring.js";
+import { actionItems, actionPlan, technicalScore } from "../scoring.js";
+import { AUDIT_SCHEMA_VERSION, type AuditData } from "./audit-data.js";
 
 const MAX_LISTED = 25;
 const RANK = { high: 0, medium: 1, low: 2, info: 3 } as const;
@@ -29,6 +30,7 @@ export type FullAuditInput = {
   performance?: string[]; // saved performance tool results (JSON text)
   merchant?: string; // saved google_merchant_list_product_issues result (JSON text)
   diffFrom?: string; // earlier crawl run to compare with
+  generatedAt?: string; // ISO UTC time written to the audit data; default now
 };
 
 // The lines of a report's "## Missing data" section.
@@ -58,7 +60,11 @@ const fromFinding = (source: "geo" | "seo", f: Finding): AttentionItem => ({
   text: `${f.title} (${source}; confidence ${f.confidence}${f.basis ? `, ${f.basis}` : ""}; ${f.evidenceIds.length} observation(s) as evidence)`,
 });
 
-export function buildFullAudit(store: Store, input: FullAuditInput): { report: string; attention: AttentionItem[] } {
+const findingData = (f: Finding) => ({
+  id: f.id, title: f.title, severity: f.severity, confidence: f.confidence, basis: f.basis ?? null, affectedCount: f.affectedCount, evidenceIds: f.evidenceIds,
+});
+
+export function buildFullAudit(store: Store, input: FullAuditInput): { report: string; attention: AttentionItem[]; data: AuditData } {
   const technical = buildTechnicalAudit(store, { siteId: input.siteId, origin: input.origin, runId: input.runId, extraRunIds: input.extraRunIds, searchPages: input.searchPages, thinWords: input.thinWords });
   const geo = buildGeoAudit(store, { siteId: input.siteId, origin: input.origin, runId: input.runId });
   const hasPeriod = Boolean(input.periodStart && input.periodEnd);
@@ -73,8 +79,11 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   ].sort((a, b) => RANK[a.severity] - RANK[b.severity] || b.affected - a.affected || a.text.localeCompare(b.text));
 
   const missing = new Map<string, string>();
+  const missingData: AuditData["missing"] = [];
   const add = (source: string, line: string) => {
-    if (!missing.has(line)) missing.set(line, `- (${source}) ${line}`);
+    if (missing.has(line)) return;
+    missing.set(line, `- (${source}) ${line}`);
+    missingData.push({ source, text: line });
   };
   for (const l of missingLines(technical.report)) add("technical", l);
   for (const l of missingLines(geo.report)) add("geo", l);
@@ -121,5 +130,23 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
     "---",
     "",
   ];
-  return { report: [...head, technical.report, "---", "", geo.report, ...(seo ? ["---", "", seo.report] : [])].join("\n"), attention };
+  const data: AuditData = {
+    schemaVersion: AUDIT_SCHEMA_VERSION,
+    meta: {
+      origin: input.origin,
+      runIds: runs,
+      period: hasPeriod ? { start: input.periodStart as string, end: input.periodEnd as string } : null,
+      mode: input.mode,
+      generatedAt: input.generatedAt ?? new Date().toISOString(),
+    },
+    technical: { score, withheld, partialScope, facts: technical.facts },
+    findings: [
+      ...geo.findings.map((f) => ({ source: "geo" as const, ...findingData(f) })),
+      ...(seo ? seo.findings.map((f) => ({ source: "seo" as const, ...findingData(f) })) : []),
+    ],
+    attention: attention.map((a) => ({ severity: a.severity, source: a.source, text: a.text, affected: a.affected })),
+    actionPlan: actionItems(technical.facts, technical.basis.pages).map(({ title: _title, ...item }) => item),
+    missing: missingData,
+  };
+  return { data, report: [...head, technical.report, "---", "", geo.report, ...(seo ? ["---", "", seo.report] : [])].join("\n"), attention };
 }
