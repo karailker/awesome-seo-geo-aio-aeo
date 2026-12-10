@@ -8,6 +8,7 @@ import { isNoindex, isNoindexRow } from "../indexability.js";
 import { linkGraph } from "../links.js";
 import type { ScoreBasis } from "../scoring.js";
 import { transportSummary } from "../transport.js";
+import { templateSection } from "./template-groups.js";
 
 export const LIST_CAP = 20;
 
@@ -63,12 +64,13 @@ type Row = {
   lastmod: string | null;
   structured: string | null;
   fetchedAt: string;
+  contentHash: string | null;
 };
 
 // searchPages: page URLs from Search Console. Those missing from the crawl run were never checked.
 // extraRunIds: more crawl runs to report together (for example a crawl of Search Console URLs). A URL fetched in
 // several runs is reported once, from the latest fetch.
-export type TechnicalInput = { siteId: string; origin: string; runId: string; extraRunIds?: string[]; searchPages?: string[] };
+export type TechnicalInput = { siteId: string; origin: string; runId: string; extraRunIds?: string[]; searchPages?: string[]; thinWords?: number };
 
 type Problem = { url: string; rowId: string; detail: string };
 
@@ -78,7 +80,7 @@ function rowsFor(store: Store, runIds: string[]): Row[] {
     .prepare(
       `SELECT r.id AS id, p.url AS url, r.status AS status, r.final_url AS finalUrl, r.redirect_chain_json AS redirect,
               r.title AS title, r.canonical AS canonical, r.hreflang_json AS hreflang, r.headings_json AS headings, r.word_count AS words,
-              r.errors_json AS errors, r.rendered AS rendered, r.meta_description AS description, r.signals_json AS signals, p.source AS source, p.lastmod AS lastmod, r.structured_data_json AS structured, r.fetched_at AS fetchedAt
+              r.errors_json AS errors, r.rendered AS rendered, r.meta_description AS description, r.signals_json AS signals, p.source AS source, p.lastmod AS lastmod, r.structured_data_json AS structured, r.fetched_at AS fetchedAt, r.content_hash AS contentHash
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id IN (${marks}) ORDER BY p.url, r.fetched_at DESC`,
     )
     .all(...runIds) as Row[];
@@ -313,6 +315,9 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     return found.length > 0 ? [{ url: r.url, rowId: r.id, detail: found.map((t) => `${t}: ${RETIRED_TYPES[t]}`).join("; ") }] : [];
   });
 
+  const sitemapUrls = (store.sqlite.prepare("SELECT url FROM pages WHERE site_id = ? AND source = 'sitemap'").all(input.siteId) as { url: string }[]).map((p) => p.url);
+  const templates = templateSection({ rows: own, crawled: ok.length, sitemapUrls, inlinks: graph.judged ? graph.inlinkCount : null, minMainWords: input.thinWords });
+
   const lines: string[] = [
     `# Technical audit: ${input.origin}`,
     "",
@@ -356,6 +361,9 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...listLines(
       shared.flatMap(([title, urls]) => urls.map((r) => ({ url: r.url, rowId: r.id, detail: `shared title "${title}"` }))),
     ),
+    "",
+    "## Template groups",
+    ...templates.lines,
     "",
     "## Hreflang",
     `- Pages listing alternates: ${hreflangPages.length} (${alternateTotal} alternate link(s)). Return links and targets are judged only for crawled pages.`,
@@ -437,6 +445,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...(sitemapCapped
       ? [`- The stored sitemap list has exactly ${urlCap} URL(s), the URL cap. The sitemap may list more; raise urlCap and discover it again.`]
       : []),
+    ...templates.missing.map((m) => `- ${m}`),
     ...(olderSignals > 0 ? [`- ${olderSignals} page(s) were crawled by an older crawler: lazy first images and links without text are unknown for them.`] : []),
     ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
     ...(graph.uncrawled.length > 0
@@ -496,6 +505,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-no-h1", title: "page(s) have no h1", count: noH1.length, severity: "low" as const },
     { id: "technical-static-text-empty", title: "page(s) returned no static text (likely rendered by JavaScript)", count: noText.length, severity: "info" as const },
     { id: "technical-redirects", title: "URL(s) redirect", count: redirected.length, severity: "info" as const },
+    ...templates.facts,
   ].filter((f) => f.count > 0);
   return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length + unchecked.length, urls: rows.length, sitemapChecked: inSitemap.length, sitemapTotal } };
 }

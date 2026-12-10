@@ -76,6 +76,13 @@ function defaultRun(store: Store, siteId: string): { id: string } | undefined {
   return runs[index];
 }
 
+// Project setting from awesome-seo.json in the working directory, when it is about this site.
+function thinWordsSetting(origin: string): number | undefined {
+  if (!existsSync("awesome-seo.json")) return undefined;
+  const config = ProjectConfigSchema.parse(JSON.parse(readFileSync("awesome-seo.json", "utf8")));
+  return originOf(config.origin) === origin ? config.thinContentWords : undefined;
+}
+
 function parse(config: { options: NonNullable<ParseArgsConfig["options"]> }, args: string[]) {
   return parseArgs({ ...config, args, allowPositionals: true });
 }
@@ -203,7 +210,7 @@ function cmdTechnicalAudit(args: string[]): void {
     if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
     // Search Console page URLs from the given JSONL files (the gsc tool output); used for the coverage check.
     const searchPages = values.gsc ? readSearchPages((values.gsc as string[]).map((file) => readFileSync(file, "utf8"))) : undefined;
-    console.log(buildTechnicalReport(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), searchPages }));
+    console.log(buildTechnicalReport(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), searchPages, thinWords: thinWordsSetting(origin) }));
   } finally {
     store.close();
   }
@@ -251,7 +258,7 @@ function cmdAudit(args: string[]): void {
     feedSearchInputs(store, siteId, origin, values as FeedValues);
     const gsc = (values.gsc as string[] | undefined) ?? [];
     const searchPages = gsc.length > 0 ? readSearchPages(gsc.map((f) => readFileSync(f, "utf8"))) : undefined;
-    console.log(buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom }).report);
+    console.log(buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom, thinWords: thinWordsSetting(origin) }).report);
   } finally {
     store.close();
   }

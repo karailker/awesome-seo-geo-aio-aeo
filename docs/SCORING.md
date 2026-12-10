@@ -24,6 +24,14 @@ What counts as a problem (since core 0.2.11):
 - Titles and descriptions (shared, long, missing description) are judged once per page: redirected URLs and URLs whose canonical points elsewhere are left out.
 - `technical-first-image-lazy` (low): the first image inside `<main>` has `loading=lazy`. `technical-links-no-text` (information): links with no text, ARIA label, title or image alt.
 
+Template groups (since G1, `report/template-groups.ts`): 200 HTML pages that are not redirected and whose canonical does not point elsewhere are grouped by path shape (first path segment, or the first two after a language code; pages with fewer than two segments are not grouped). Groups under 10 pages are listed, not judged. All numbers are project-defined, not ranking factors. A group is flagged when:
+
+- `technical-template-thin` (low): at least 50% of pages with known text have under 100 main-content words, or the number set as `thinContentWords` in `awesome-seo.json` (`signals.main_word_count`, else the page word count; at least 10 pages with known text). Pages with no static text and no rendering are unknown, not thin.
+- `technical-template-duplicate` (medium): at least 30% of pages share a content hash with another page of the group (hash of visible text; pages with unknown or empty text are left out).
+- `technical-template-titles` (information, not scored; the per-title fact above is scored): fewer than 70% of pages have a title unique within the group.
+
+The count of each fact is the number of pages that meet the condition inside flagged groups. The section also reports share of crawled pages, share of sitemap URLs, median internal inlinks (only when the link graph is judged), and says when the crawl covers under half of a group's sitemap URLs.
+
 Only technical crawl facts are scored. Search, traffic, performance, GEO and AEO findings are not.
 
 ## When no score is given

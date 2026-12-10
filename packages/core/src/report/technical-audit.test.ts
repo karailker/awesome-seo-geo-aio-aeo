@@ -307,3 +307,89 @@ describe("page signals", () => {
     expect(facts.some((f) => f.id === "technical-noindex" || f.id === "technical-viewport-missing")).toBe(false);
   });
 });
+
+describe("template groups", () => {
+  const signals = (over: Record<string, unknown> = {}) => ({
+    meta_robots: null, x_robots_tag: null, viewport: true, og: { title: true, description: true, image: true }, twitter_card: true,
+    images: { total: 0, missing_alt: 0, missing_dimensions: 0, lazy: 0 }, html_bytes: 100, ...over,
+  });
+  const page = (path: string, over: Record<string, unknown>) => record(`${ORIGIN}${path}`, { run_id: "tpl-run", ...over });
+  // n pages under /prefix/, built by `make(i)`
+  const many = (prefix: string, n: number, make: (i: number) => Record<string, unknown>) =>
+    Array.from({ length: n }, (_, i) => page(`/${prefix}/p${i}`, make(i)));
+  const audit = (lines: string[]) => {
+    ingestCrawlJsonl(store, SITE_ID, lines.join("\n"), null);
+    return buildTechnicalAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "tpl-run" });
+  };
+  const good = (i: number) => ({ title: `Good ${i}`, meta_description: `d${i}`, word_count: 500, content_hash: `sha256:g${i}`, signals: signals({ main_word_count: 400 }) });
+  const thin = (i: number) => ({ title: `Thin ${i}`, meta_description: `d${i}`, word_count: 300, content_hash: `sha256:t${i}`, signals: signals({ main_word_count: 40 }) });
+
+  it("uses the project's thin-content word setting instead of the default", () => {
+    // 60 main words: fine at the default of 100 words? No, thin. With the setting at 50 it is not.
+    const sixty = (i: number) => ({ title: `Mid ${i}`, meta_description: `d${i}`, word_count: 300, content_hash: `sha256:m${i}`, signals: signals({ main_word_count: 60 }) });
+    ingestCrawlJsonl(store, SITE_ID, many("notes", 10, sixty).join("\n"), null);
+
+    const byDefault = buildTechnicalAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "tpl-run" });
+    const relaxed = buildTechnicalAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "tpl-run", thinWords: 50 });
+
+    expect(byDefault.facts.some((f) => f.id === "technical-template-thin")).toBe(true);
+    expect(relaxed.facts.some((f) => f.id === "technical-template-thin")).toBe(false);
+    expect(section(relaxed.report, "Template groups")).toContain("under 50 main-content words");
+  });
+
+  it("judges two groups separately and flags only the thin one, citing rows", () => {
+    const { report, facts } = audit([...many("guides", 10, good), ...many("words", 10, thin)]);
+    const sec = section(report, "Template groups");
+
+    expect(sec).toContain("/guides/*: 10 pages");
+    expect(sec).toContain("/words/*: 10 pages");
+    expect(sec).toMatch(/\/words\/\*[^\n]*flagged: thin/);
+    expect(sec).not.toMatch(/\/guides\/\*[^\n]*flagged/);
+    expect(sec).toMatch(/\/words\/p0 — 40 main-content words \[row [0-9a-f-]{36}\]/);
+    expect(facts.find((f) => f.id === "technical-template-thin")).toMatchObject({ count: 10, severity: "low" });
+  });
+
+  it("uses main-content words, not the whole-page count, when the signal exists", () => {
+    const { report } = audit(many("words", 10, thin));
+
+    expect(section(report, "Template groups")).toContain("median 40 main-content words, minimum 40");
+  });
+
+  it("does not judge a group below the minimum size", () => {
+    const { report, facts } = audit(many("tiny", 9, thin));
+
+    expect(section(report, "Template groups")).toContain("below the minimum of 10 pages");
+    expect(facts.some((f) => f.id.startsWith("technical-template"))).toBe(false);
+  });
+
+  it("flags a group whose pages share one content hash and reports the share", () => {
+    const { report, facts } = audit(many("tags", 10, (i) => ({ ...good(i), content_hash: "sha256:same" })));
+
+    expect(section(report, "Template groups")).toMatch(/\/tags\/\*[^\n]*flagged: identical content/);
+    expect(section(report, "Template groups")).toContain("identical content hash: 100%");
+    expect(facts.find((f) => f.id === "technical-template-duplicate")).toMatchObject({ count: 10, severity: "medium" });
+  });
+
+  it("reports word counts as unknown, not thin, for pages with no static text and no rendering", () => {
+    const { report, facts } = audit(many("app", 10, (i) => ({ title: `App ${i}`, word_count: 0, content_hash: "sha256:empty", signals: signals() })));
+    const sec = section(report, "Template groups");
+
+    expect(facts.some((f) => f.id.startsWith("technical-template"))).toBe(false);
+    expect(sec).toContain("word count unknown for 10 of 10");
+    expect(section(report, "Missing data")).toContain("Template groups: word count and content hash are unknown");
+  });
+
+  it("falls back to the page word count when a page has no main-content signal", () => {
+    const { report } = audit(many("old", 10, (i) => ({ title: `Old ${i}`, content_hash: `sha256:o${i}`, word_count: 60, signals: signals() })));
+
+    expect(section(report, "Template groups")).toContain("median 60 main-content words");
+  });
+
+  it("says when the crawl covers only part of a group's sitemap URLs", () => {
+    ingestSitemapJsonl(store, SITE_ID, Array.from({ length: 40 }, (_, i) => JSON.stringify({ url: `${ORIGIN}/guides/p${i}`, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" })).join("\n"));
+    const { report } = audit(many("guides", 10, good));
+
+    expect(section(report, "Template groups")).toContain("10 of 40 sitemap URLs crawled");
+    expect(section(report, "Missing data")).toContain("Template groups: the crawl covers only part");
+  });
+});
