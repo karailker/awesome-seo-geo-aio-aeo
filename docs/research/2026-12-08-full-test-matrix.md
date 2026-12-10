@@ -306,3 +306,5 @@ Found while fixing the store (2026-12-08), fixed in plugin 0.2.13 and Bing 0.2.5
 height" pages were one tracking pixel inside `<noscript>`; accepted Bing submissions were reported as
 `submitted: false` (12 live calls answered `{"d":null}` and used 12 of the quota). Still open: the Merchant report
 does not say which destination rejected a product.
+
+Closed (2026-12-10): the Merchant tool and report now split product issues and disapproved products by reporting context, so free listings, Shopping ads and ad-only rejections are counted apart.

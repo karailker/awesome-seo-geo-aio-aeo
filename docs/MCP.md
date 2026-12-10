@@ -50,7 +50,7 @@ Data tools that write files take `output_path`, relative to the data directory (
 | `google_ga4_get_metadata` | `property_id` | Dimension and metric names. |
 | `google_ga4_run_report` | `property_id`, `start_date`, `end_date`, `dimensions`, `metrics`, `limit` ≤ 100000, `output_path` | JSONL. User and session identifiers are refused. |
 | `google_merchant_list_products` | `account?`, `page_size` ≤ 250 | Deferred (P9): the site sells no products. Code only. |
-| `google_merchant_list_product_issues` | `account?`, `page_size` ≤ 250 | Deferred (P9). Issues grouped by code. |
+| `google_merchant_list_product_issues` | `account?`, `page_size` ≤ 250, `output_path?` (.json) | Deferred (P9). Issues grouped by code, each split by reporting context with `resolution` and `documentation`; distinct disapproved products per reporting context (`disapprovedProductsByContext`); products disapproved only on ad surfaces; destination statuses of products that are not approved everywhere. Products per group are capped at 40 in the tool result (warning); `output_path` saves the full result. VERIFY: destinationStatuses fields (read from a live response, 2026-12-08). |
 
 ## Yandex server
 

@@ -1,6 +1,9 @@
 // Most fixtures below are hand-written from the documented product shape. The LIVE_SHAPE fixture follows a response
 // recorded from a live Merchant Center account (link and title nested under productAttributes).
 import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TokenProvider, type ServiceAccount } from "../gsc/auth.js";
 import { MERCHANT_SCOPE, MerchantClient } from "./api.js";
@@ -172,5 +175,99 @@ describe("Merchant products and issues", () => {
     const r = await listProducts(async () => c, { page_size: 10 }, env);
 
     expect(r.errors[0]?.code).toBe("AUTH_EXPIRED");
+  });
+});
+
+// Field names as the live Merchant API returns them (productStatus.destinationStatuses, itemLevelIssues). Account 1234567890.
+describe("Merchant destinations", () => {
+  const issue = (code: string, reportingContext: string) => ({
+    code, severity: "DISAPPROVED", resolution: "merchant_action", reportingContext, description: `${code} text`, detail: "d",
+    documentation: `https://support.example/${code}`, applicableCountries: ["TR"],
+  });
+  const dest = (reportingContext: string, status: "approved" | "disapproved" | "pending") => ({ reportingContext, [`${status}Countries`]: ["TR"] });
+  const item = (id: string, destinationStatuses: unknown[], itemLevelIssues: unknown[] = []) => ({
+    name: `accounts/1234567890/products/tr~TRY_1~${id}`, offerId: id, productAttributes: { title: id, link: `https://shop.example/${id}` },
+    productStatus: { destinationStatuses, itemLevelIssues },
+  });
+  const FIXTURE = {
+    products: [
+      item("both", [dest("FREE_LISTINGS", "disapproved"), dest("SHOPPING_ADS", "disapproved")], [issue("weapons_policy", "FREE_LISTINGS"), issue("weapons_policy", "SHOPPING_ADS")]),
+      item("adsonly", [dest("FREE_LISTINGS", "approved"), dest("DEMAND_GEN_ADS", "disapproved"), dest("VIDEO_ADS", "disapproved")], [issue("image_policy", "DEMAND_GEN_ADS"), issue("image_policy", "VIDEO_ADS")]),
+      item("fine", [dest("FREE_LISTINGS", "approved"), dest("SHOPPING_ADS", "approved")]),
+      item("newctx", [dest("FREE_LISTINGS", "approved"), dest("SOME_NEW_SURFACE", "disapproved")], [issue("new_policy", "SOME_NEW_SURFACE")]),
+    ],
+  };
+  type Result = { data: {
+    issueGroups: { code: string; documentation: string; resolution: string; productCount: number; byContext: { reportingContext: string; productCount: number }[] }[];
+    disapprovedProductsByContext: Record<string, number>;
+    rejectedOnlyOnAdSurfaces: { count: number; products: { offerId: string }[] };
+    productDestinations: { offerId: string; destinations: Record<string, string> }[];
+  }; warnings: string[]; savedTo?: string };
+  const run = async (body: unknown, input: { output_path?: string } = {}, e: NodeJS.ProcessEnv = env) =>
+    (await listProductIssues(async () => client(() => json(body)), { account: ACCOUNT, page_size: 250, ...input }, e)) as unknown as Result;
+
+  it("counts distinct disapproved products per reporting context, including contexts it does not know", async () => {
+    const { data } = await run(FIXTURE);
+
+    expect(data.disapprovedProductsByContext).toEqual({ FREE_LISTINGS: 1, SHOPPING_ADS: 1, DEMAND_GEN_ADS: 1, VIDEO_ADS: 1, SOME_NEW_SURFACE: 1 });
+  });
+
+  it("lists products rejected only on ad surfaces apart from those rejected on free listings", async () => {
+    const { data } = await run(FIXTURE);
+
+    expect(data.rejectedOnlyOnAdSurfaces.products.map((p) => p.offerId)).toEqual(["adsonly", "newctx"]);
+    expect(data.rejectedOnlyOnAdSurfaces.count).toBe(2);
+  });
+
+  it("gives each non-approved product its destination statuses and leaves approved products out", async () => {
+    const { data } = await run(FIXTURE);
+
+    expect(data.productDestinations.map((p) => p.offerId)).toEqual(["both", "adsonly", "newctx"]);
+    expect(data.productDestinations[0]?.destinations).toEqual({ FREE_LISTINGS: "disapproved", SHOPPING_ADS: "disapproved" });
+  });
+
+  it("splits each issue group by reporting context and keeps documentation and resolution", async () => {
+    const { data } = await run(FIXTURE);
+
+    const group = data.issueGroups.find((g) => g.code === "image_policy");
+    expect(group).toMatchObject({ documentation: "https://support.example/image_policy", resolution: "merchant_action", productCount: 1 });
+    expect(group?.byContext).toEqual([{ reportingContext: "DEMAND_GEN_ADS", severity: "DISAPPROVED", productCount: 1 }, { reportingContext: "VIDEO_ADS", severity: "DISAPPROVED", productCount: 1 }]);
+  });
+
+  it("still returns the old fields for a response without destinationStatuses", async () => {
+    const { data } = await run(LIVE_SHAPE);
+
+    expect(data.issueGroups[0]).toMatchObject({ code: "weapons_policy", productCount: 2 });
+    expect(data.disapprovedProductsByContext).toEqual({});
+    expect(data.productDestinations).toEqual([]);
+  });
+
+  describe("with a large catalogue", () => {
+    const many = { products: Array.from({ length: 400 }, (_, n) => item(`offer-${n}-${"x".repeat(20)}`, [dest("FREE_LISTINGS", "disapproved"), dest("SHOPPING_ADS", "disapproved")], [issue("weapons_policy", "FREE_LISTINGS"), issue("weapons_policy", "SHOPPING_ADS"), issue("image_policy", "SHOPPING_ADS")])) };
+
+    it("stays under 100,000 characters, caps products per group and says so", async () => {
+      const result = await run(many);
+
+      expect(JSON.stringify(result).length).toBeLessThan(100_000);
+      expect(result.data.issueGroups[0]?.productCount).toBe(400);
+      expect(result.warnings.join(" ")).toContain("first 40 products");
+    });
+
+    it("saves the uncapped result under the data directory when output_path is given", async () => {
+      const dir = mkdtempSync(join(tmpdir(), "merchant-"));
+
+      const result = await run(many, { output_path: "merchant/issues.json" }, { ...env, AWESOME_SEO_DATA_DIR: dir });
+
+      const saved = JSON.parse(readFileSync(join(dir, "merchant", "issues.json"), "utf8")) as { data: { issueGroups: { products: unknown[] }[] } };
+      expect(result.savedTo).toBe(join(dir, "merchant", "issues.json"));
+      expect(saved.data.issueGroups[0]?.products).toHaveLength(400);
+    });
+
+    it("returns the result with a warning when the output path is refused", async () => {
+      const result = await run(many, { output_path: "../escape.json" });
+
+      expect(result.data.issueGroups.length).toBeGreaterThan(0);
+      expect(result.warnings.join(" ")).toContain("Result not saved");
+    });
   });
 });

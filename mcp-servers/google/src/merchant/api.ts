@@ -10,13 +10,19 @@ const BASE = "https://merchantapi.googleapis.com/products/v1";
 const TIMEOUT_MS = 30_000;
 export const MERCHANT_MAX_PAGE = 250; // VERIFY
 
-export type MerchantIssue = { code: string; severity: string; description: string | null; attribute: string | null };
+// VERIFY: productStatus.destinationStatuses and the itemLevelIssues fields below were read from a live response (2026-12-08).
+export type MerchantIssue = {
+  code: string; severity: string; description: string | null; attribute: string | null;
+  reportingContext?: string | null; resolution?: string | null; documentation?: string | null; detail?: string | null; applicableCountries?: string[];
+};
+export type MerchantDestination = { reportingContext: string; approvedCountries: string[]; disapprovedCountries: string[]; pendingCountries: string[] };
 export type MerchantProduct = {
   name: string;
   offerId: string;
   title: string | null;
   link: string | null;
   issues: MerchantIssue[];
+  destinations?: MerchantDestination[];
 };
 
 export class MerchantClient {
@@ -47,7 +53,10 @@ export class MerchantClient {
         offerId?: string;
         link?: string;
         productAttributes?: { title?: string; link?: string }; // the live API nests title and link here
-        productStatus?: { itemLevelIssues?: { code: string; severity?: string; description?: string; attribute?: string }[] };
+        productStatus?: {
+          itemLevelIssues?: { code: string; severity?: string; description?: string; attribute?: string; reportingContext?: string; resolution?: string; documentation?: string; detail?: string; applicableCountries?: string[] }[];
+          destinationStatuses?: { reportingContext?: string; approvedCountries?: string[]; disapprovedCountries?: string[]; pendingCountries?: string[] }[];
+        };
       }[];
       nextPageToken?: string;
     };
@@ -62,6 +71,17 @@ export class MerchantClient {
           severity: i.severity ?? "unknown",
           description: i.description ?? null,
           attribute: i.attribute ?? null,
+          reportingContext: i.reportingContext ?? null,
+          resolution: i.resolution ?? null,
+          documentation: i.documentation ?? null,
+          detail: i.detail ?? null,
+          applicableCountries: i.applicableCountries ?? [],
+        })),
+        destinations: (p.productStatus?.destinationStatuses ?? []).map((d) => ({
+          reportingContext: d.reportingContext ?? "UNSPECIFIED",
+          approvedCountries: d.approvedCountries ?? [],
+          disapprovedCountries: d.disapprovedCountries ?? [],
+          pendingCountries: d.pendingCountries ?? [],
         })),
       })),
       nextPageToken: body.nextPageToken,

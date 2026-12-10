@@ -82,27 +82,64 @@ export function performanceSection(files: string[]): Section {
   };
 }
 
-type IssueGroup = { code: string; severity: string; description: string | null; products: { name: string }[] };
+type IssueGroup = { code: string; severity: string; description: string | null; productCount?: number; contexts?: string[]; products: { name: string }[] };
+type MerchantData = {
+  productsRead?: number;
+  issueGroups?: IssueGroup[];
+  disapprovedProductsByContext?: Record<string, number>;
+  rejectedOnlyOnAdSurfaces?: { count: number };
+};
+
+// Free listings and Shopping ads lead; any other context follows in name order.
+const LEADING_CONTEXTS = ["FREE_LISTINGS", "SHOPPING_ADS"];
+const contextOrder = (names: string[]) => [...LEADING_CONTEXTS.filter((c) => names.includes(c)), ...names.filter((c) => !LEADING_CONTEXTS.includes(c)).sort()];
 
 export function merchantSection(file: string | undefined): Section {
   if (file === undefined) return { lines: [], missing: ["Merchant Center: no result file given, so feed issues are not part of this report."] };
   const result = parseResult(file);
   if (!result) return { lines: [], missing: ["Merchant Center: the result file could not be read."] };
-  const data = result.data as { productsRead?: number; issueGroups?: IssueGroup[] } | null | undefined;
+  const data = result.data as MerchantData | null | undefined;
   if (!result.ok || !data?.issueGroups) return { lines: [], missing: [failure("Merchant Center", result)] };
-  const disapproved = new Set(data.issueGroups.filter((g) => g.severity === "DISAPPROVED").flatMap((g) => g.products.map((p) => p.name)));
   const cell = (value: string | null) => (value ?? "-").replace(/\|/g, "/");
+  const missing = (result.warnings ?? []).map((w) => `Merchant Center: ${w}`);
+  const byContext = data.disapprovedProductsByContext;
+  const count = (g: IssueGroup) => g.productCount ?? g.products.length;
+  if (!byContext) {
+    const disapproved = new Set(data.issueGroups.filter((g) => g.severity === "DISAPPROVED").flatMap((g) => g.products.map((p) => p.name)));
+    return {
+      lines: [
+        "## Merchant Center",
+        `- Products read: ${data.productsRead ?? "unknown"}. Products with a DISAPPROVED issue: ${disapproved.size}.`,
+        `- Collected: ${result.collectedAt ?? "unknown"}.`,
+        "",
+        "| Issue code | Severity | Description | Products |",
+        "|---|---|---|---|",
+        ...data.issueGroups.map((g) => `| ${cell(g.code)} | ${cell(g.severity)} | ${cell(g.description)} | ${count(g)} |`),
+        "",
+      ],
+      missing: [...missing, "Merchant Center: destinations are unknown in this result (saved before per-destination data), so the DISAPPROVED count mixes free listings and ad surfaces."],
+    };
+  }
   return {
     lines: [
       "## Merchant Center",
-      `- Products read: ${data.productsRead ?? "unknown"}. Products with a DISAPPROVED issue: ${disapproved.size}.`,
-      `- Collected: ${result.collectedAt ?? "unknown"}.`,
+      `- Products read: ${data.productsRead ?? "unknown"}. Collected: ${result.collectedAt ?? "unknown"}.`,
       "",
-      "| Issue code | Severity | Description | Products |",
-      "|---|---|---|---|",
-      ...data.issueGroups.map((g) => `| ${cell(g.code)} | ${cell(g.severity)} | ${cell(g.description)} | ${g.products.length} |`),
+      "Distinct disapproved products per reporting context (a product can be disapproved in several):",
+      "",
+      "| Reporting context | Disapproved products |",
+      "|---|---|",
+      ...contextOrder(Object.keys(byContext)).map((c) => `| ${cell(c)} | ${byContext[c]} |`),
+      "",
+      `- Disapproved only on ad surfaces, with free listings not disapproved: ${data.rejectedOnlyOnAdSurfaces?.count ?? 0}.`,
+      "",
+      "| Issue code | Severity | Description | Products | Reporting contexts |",
+      "|---|---|---|---|---|",
+      ...data.issueGroups.map((g) => `| ${cell(g.code)} | ${cell(g.severity)} | ${cell(g.description)} | ${count(g)} | ${cell(contextOrder(g.contexts ?? []).join(", ") || null)} |`),
+      "",
+      "A product count for an issue code covers every context listed for it. It is not the number of products lost on free listings; use the first table for that.",
       "",
     ],
-    missing: (result.warnings ?? []).map((w) => `Merchant Center: ${w}`),
+    missing,
   };
 }
