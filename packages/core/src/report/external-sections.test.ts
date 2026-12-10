@@ -67,6 +67,42 @@ describe("merchantSection", () => {
     expect(text).toContain("| a | DISAPPROVED | Weapons | 2 |");
   });
 
+  it("says destinations are unknown for a result saved without destination data", () => {
+    const { missing } = merchantSection(merchant);
+
+    expect(missing).toEqual([expect.stringContaining("destinations are unknown")]);
+  });
+
+  describe("with destination data", () => {
+    const withDestinations = JSON.stringify({
+      ok: true, source: "merchant", collectedAt: "2026-12-10T07:00:00.000Z", warnings: [],
+      data: {
+        account: "1234567890", productsRead: 4,
+        disapprovedProductsByContext: { VIDEO_ADS: 1, SHOPPING_ADS: 1, SOME_NEW_SURFACE: 1, FREE_LISTINGS: 1 },
+        rejectedOnlyOnAdSurfaces: { count: 2, products: [] },
+        issueGroups: [
+          { code: "weapons_policy", severity: "DISAPPROVED", description: "Weapons", productCount: 3, contexts: ["SHOPPING_ADS", "FREE_LISTINGS"], products: [product("p1")] },
+        ],
+      },
+    });
+
+    it("leads with free listings and Shopping ads, then other contexts, with the ad-only count", () => {
+      const { lines, missing } = merchantSection(withDestinations);
+      const text = lines.join("\n");
+
+      expect(text).toContain("| FREE_LISTINGS | 1 |\n| SHOPPING_ADS | 1 |\n| SOME_NEW_SURFACE | 1 |\n| VIDEO_ADS | 1 |");
+      expect(text).toContain("Disapproved only on ad surfaces, with free listings not disapproved: 2.");
+      expect(missing).toEqual([]);
+    });
+
+    it("shows products and contexts per code and says a code count is not a count of products lost on free listings", () => {
+      const text = merchantSection(withDestinations).lines.join("\n");
+
+      expect(text).toContain("| weapons_policy | DISAPPROVED | Weapons | 3 | FREE_LISTINGS, SHOPPING_ADS |");
+      expect(text).toContain("It is not the number of products lost on free listings");
+    });
+  });
+
   it("says it is not included when no file is given", () => {
     expect(merchantSection(undefined).missing).toEqual(["Merchant Center: no result file given, so feed issues are not part of this report."]);
   });

@@ -171,8 +171,12 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
   server.registerTool(
     "google_merchant_list_product_issues",
     {
-      description: "Merchant Center product issues grouped by code, each listing the affected products and URLs. Read-only.",
-      inputSchema: { account: z.string().regex(/^\d+$/).optional(), page_size: z.number().int().min(1).max(250).default(250) },
+      description: "Merchant Center product issues grouped by code (with the affected products, URLs, and issues split by reporting context), plus distinct disapproved products per reporting context. Read-only.",
+      inputSchema: {
+        account: z.string().regex(/^\d+$/).optional(),
+        page_size: z.number().int().min(1).max(250).default(250),
+        output_path: z.string().optional().describe("Also save the full result to this .json file under data/, e.g. merchant/issues.json"),
+      },
     },
     async (args) => asText(await listProductIssues(getMerchantClient, args)),
   );
