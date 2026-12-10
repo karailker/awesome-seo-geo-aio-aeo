@@ -58,13 +58,14 @@ export const ACTIONS: Record<string, Action> = {
   "technical-render-differs": act("send title, canonical, robots and main text in the server HTML", "crawl with render=true again"),
 };
 
-export function actionPlan(facts: TechnicalFact[], pages: number): string[] {
+// Non-information facts, largest point loss first, with the fix and the check for each.
+export function actionItems(facts: TechnicalFact[], pages: number) {
   return facts
     .filter((f) => f.severity !== "info")
     .sort((a, b) => points(b, Math.max(1, pages)) - points(a, Math.max(1, pages)) || b.count - a.count)
-    .flatMap((f, i) => [
-      `${i + 1}. [${f.severity}] ${f.count} ${f.title} (${f.id})`,
-      `   - Fix: ${ACTIONS[f.id]?.fix ?? "see the section in the technical audit"}`,
-      `   - Verify: ${ACTIONS[f.id]?.verify ?? recrawl}`,
-    ]);
+    .map((f) => ({ id: f.id, severity: f.severity, count: f.count, title: f.title, fix: ACTIONS[f.id]?.fix ?? "see the section in the technical audit", verify: ACTIONS[f.id]?.verify ?? recrawl }));
+}
+
+export function actionPlan(facts: TechnicalFact[], pages: number): string[] {
+  return actionItems(facts, pages).flatMap((a, i) => [`${i + 1}. [${a.severity}] ${a.count} ${a.title} (${a.id})`, `   - Fix: ${a.fix}`, `   - Verify: ${a.verify}`]);
 }

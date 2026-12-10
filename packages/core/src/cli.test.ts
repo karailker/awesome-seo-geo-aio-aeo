@@ -396,3 +396,76 @@ describe("thinContentWords setting", () => {
     expect(run(dir)).toContain("under 40 main-content words");
   });
 });
+
+describe("audit --json and audit-validate", () => {
+  it("writes audit data that audit-validate accepts, and the Markdown report stays on stdout", () => {
+    // Given: a crawl run
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+    const file = join(dir, "out", "audit-data.json");
+
+    // When
+    const audit = cli(["audit", "--origin", ORIGIN, "--json", file]);
+    const check = cli(["audit-validate", file]);
+
+    // Then
+    expect(audit.status).toBe(0);
+    expect(audit.stdout).toContain("# Site audit: https://example.com");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ schemaVersion: 1, meta: { origin: ORIGIN, period: null } });
+    expect(check.status).toBe(0);
+    expect(JSON.parse(check.stdout)).toMatchObject({ ok: true });
+  });
+
+  it("audit-validate exits non-zero and lists the problem when a finding has no evidence", () => {
+    // Given: valid audit data with the evidence of one finding removed
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+    const file = join(dir, "audit-data.json");
+    cli(["audit", "--origin", ORIGIN, "--json", file]);
+    const data = JSON.parse(readFileSync(file, "utf8"));
+    data.findings.find((f: { severity: string }) => f.severity !== "info").evidenceIds = [];
+    writeFileSync(file, JSON.stringify(data));
+
+    // When
+    const r = cli(["audit-validate", file]);
+
+    // Then
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("has no evidence id");
+  });
+
+  it("audit-validate fails on a file that is not JSON", () => {
+    const file = join(dir, "bad.json");
+    writeFileSync(file, "not json");
+
+    expect(cli(["audit-validate", file]).status).not.toBe(0);
+  });
+});
+
+describe("fixes", () => {
+  it("writes the fix kit files and refuses to overwrite them", () => {
+    // Given: a crawl run
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+    const run = (extra: string[] = []) => spawnSync("node", [CLI, "fixes", "--origin", ORIGIN, "--out", "kit", ...extra], { cwd: dir, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+
+    // When
+    const first = run();
+    const second = run();
+    const forced = run(["--force"]);
+
+    // Then
+    expect(first.status).toBe(0);
+    expect(JSON.parse(first.stdout).files.map((f: { name: string }) => f.name)).toEqual(["metadata.csv", "redirects.csv", "sitemap-problems.csv", "broken-links.csv", "README.md"]);
+    expect(readFileSync(join(dir, "kit", "README.md"), "utf8")).toContain("Nothing was invented");
+    expect(second.status).not.toBe(0);
+    expect(second.stderr).toContain("Not overwriting");
+    expect(forced.status).toBe(0);
+  });
+
+  it("refuses an output directory outside the working directory", () => {
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+
+    const r = spawnSync("node", [CLI, "fixes", "--origin", ORIGIN, "--out", "../kit-escape"], { cwd: dir, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("outside the working directory");
+  });
+});

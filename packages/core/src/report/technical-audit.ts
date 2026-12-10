@@ -23,8 +23,8 @@ const RETIRED_TYPES: Record<string, string> = {
 };
 
 // Project-defined thresholds. Search engines publish no fixed limits; they cut text by display width.
-const TITLE_MAX = 60;
-const DESCRIPTION_MAX = 160;
+export const TITLE_MAX = 60;
+export const DESCRIPTION_MAX = 160;
 const URL_MAX = 100;
 
 type Signals = {
@@ -45,7 +45,7 @@ const urlIssues = (url: string): string[] => {
   return [url.length > URL_MAX ? `longer than ${URL_MAX} characters` : "", /[A-Z]/.test(path) ? "uppercase in path" : "", path.includes("_") ? "underscore in path" : ""].filter(Boolean);
 };
 
-type Row = {
+export type Row = {
   id: string;
   url: string;
   status: number | null;
@@ -72,9 +72,9 @@ type Row = {
 // several runs is reported once, from the latest fetch.
 export type TechnicalInput = { siteId: string; origin: string; runId: string; extraRunIds?: string[]; searchPages?: string[]; thinWords?: number };
 
-type Problem = { url: string; rowId: string; detail: string };
+export type Problem = { url: string; rowId: string; detail: string };
 
-function rowsFor(store: Store, runIds: string[]): Row[] {
+export function rowsFor(store: Store, runIds: string[]): Row[] {
   const marks = runIds.map(() => "?").join(",");
   const rows = store.sqlite
     .prepare(
@@ -89,7 +89,7 @@ function rowsFor(store: Store, runIds: string[]): Row[] {
   return rows.filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true)));
 }
 
-const parseArray = <T>(raw: string | null): T[] => {
+export const parseArray = <T>(raw: string | null): T[] => {
   if (!raw) return [];
   try {
     const v = JSON.parse(raw);
@@ -104,13 +104,13 @@ const INFORMATIONAL_CODES = ["NOT_HTML"];
 const codesOf = (row: Row): string[] => parseArray<{ code: string }>(row.errors).map((e) => e.code);
 const failureCodes = (row: Row): string[] => codesOf(row).filter((c) => !INFORMATIONAL_CODES.includes(c));
 const isRobotBlocked = (row: Row): boolean => failureCodes(row).includes("ROBOTS_DISALLOWED");
-const isFetched = (row: Row): boolean => failureCodes(row).length === 0;
+export const isFetched = (row: Row): boolean => failureCodes(row).length === 0;
 // The page's state is unknown: the server refused for rate, or the crawler stopped before asking.
-const isUnchecked = (row: Row): boolean => failureCodes(row).some((c) => c === "RATE_LIMITED" || c === "NOT_REQUESTED");
+export const isUnchecked = (row: Row): boolean => failureCodes(row).some((c) => c === "RATE_LIMITED" || c === "NOT_REQUESTED");
 const isNotHtml = (row: Row): boolean => codesOf(row).includes("NOT_HTML");
 const isErrored = (row: Row): boolean => !isFetched(row) && !isRobotBlocked(row) && !isUnchecked(row);
 // HTML pages: fetched, status 200, and HTML. On-page checks apply only to these.
-const is200 = (row: Row): boolean => isFetched(row) && row.status === 200 && !isNotHtml(row);
+export const is200 = (row: Row): boolean => isFetched(row) && row.status === 200 && !isNotHtml(row);
 
 function listLines(items: Problem[]): string[] {
   const shown = items.slice(0, LIST_CAP).map((p) => `- ${p.url} — ${p.detail} [row ${p.rowId}]`);
@@ -118,7 +118,19 @@ function listLines(items: Problem[]): string[] {
   return shown.length > 0 ? shown : ["- none"];
 }
 
-const pointsElsewhere = (r: Row): boolean => !!r.canonical && !!r.finalUrl && comparableUrl(r.canonical) !== comparableUrl(r.finalUrl);
+export const pointsElsewhere = (r: Row): boolean => !!r.canonical && !!r.finalUrl && comparableUrl(r.canonical) !== comparableUrl(r.finalUrl);
+
+// Sitemap URLs (crawled, not left unchecked) that should not be listed: error status, redirect, noindex, canonical elsewhere.
+export const sitemapProblems = (inSitemap: Row[]): Problem[] =>
+  inSitemap.flatMap((r) => {
+    const reasons = [
+      r.status !== null && r.status >= 400 ? `status ${r.status}` : "",
+      parseArray<unknown>(r.redirect).length > 0 ? "redirects" : "",
+      isNoindexRow(r.signals) ? "noindex" : "",
+      pointsElsewhere(r) ? "canonical points elsewhere" : "",
+    ].filter(Boolean);
+    return reasons.length > 0 ? [{ url: r.url, rowId: r.id, detail: reasons.join(", ") }] : [];
+  });
 
 // A query URL (for example ?variant=) whose canonical is the same page without the query is working as intended.
 // Pagination is not: page 2 should not point to page 1.
@@ -294,15 +306,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   // Sitemap URLs that were crawled and should not be listed
   const inSitemap = checked.filter((r) => r.source === "sitemap");
   const sitemapTotal = (store.sqlite.prepare("SELECT COUNT(*) AS n FROM pages WHERE site_id = ? AND source = 'sitemap'").get(input.siteId) as { n: number }).n;
-  const sitemapBad: Problem[] = inSitemap.flatMap((r) => {
-    const reasons = [
-      r.status !== null && r.status >= 400 ? `status ${r.status}` : "",
-      parseArray<unknown>(r.redirect).length > 0 ? "redirects" : "",
-      isNoindexRow(r.signals) ? "noindex" : "",
-      pointsElsewhere(r) ? "canonical points elsewhere" : "",
-    ].filter(Boolean);
-    return reasons.length > 0 ? [{ url: r.url, rowId: r.id, detail: reasons.join(", ") }] : [];
-  });
+  const sitemapBad = sitemapProblems(inSitemap);
   const urlCap = (store.sqlite.prepare("SELECT url_cap AS n FROM sites WHERE id = ?").get(input.siteId) as { n: number } | undefined)?.n;
   const sitemapCapped = urlCap !== undefined && sitemapTotal === urlCap;
   const futureLastmod: Problem[] = inSitemap

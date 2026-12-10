@@ -8,6 +8,7 @@ import { parseArgs, type ParseArgsConfig } from "node:util";
 import {
   ACTION_TYPES,
   buildCrawlDiff,
+  buildFixKit,
   buildFullAudit,
   buildTechnicalReport,
   approveProposal,
@@ -41,6 +42,8 @@ import {
   recordExecution,
   rejectProposal,
   upsertSite,
+  validateAuditData,
+  writeFixKit,
   type ActionType,
   type Payload,
   type Store,
@@ -225,12 +228,12 @@ function cmdAudit(args: string[]): void {
         run: { type: "string", multiple: true }, access: { type: "string" }, transport: { type: "string" },
         gsc: { type: "string", multiple: true }, ga4: { type: "string", multiple: true }, metrica: { type: "string", multiple: true },
         bing: { type: "string", multiple: true }, yandex: { type: "string", multiple: true },
-        performance: { type: "string", multiple: true }, merchant: { type: "string" }, "diff-from": { type: "string" },
+        performance: { type: "string", multiple: true }, merchant: { type: "string" }, "diff-from": { type: "string" }, json: { type: "string" },
       },
     },
     args,
   );
-  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>]");
+  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>] [--json <file>]");
   const mode = (values.mode as string | undefined) ?? "deep";
   if (mode !== "quick" && mode !== "deep") fail("--mode must be quick or deep");
   const start = values.start as string | undefined;
@@ -258,7 +261,50 @@ function cmdAudit(args: string[]): void {
     feedSearchInputs(store, siteId, origin, values as FeedValues);
     const gsc = (values.gsc as string[] | undefined) ?? [];
     const searchPages = gsc.length > 0 ? readSearchPages(gsc.map((f) => readFileSync(f, "utf8"))) : undefined;
-    console.log(buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom, thinWords: thinWordsSetting(origin) }).report);
+    const { report, data } = buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom, thinWords: thinWordsSetting(origin) });
+    console.log(report);
+    if (values.json) {
+      mkdirSync(dirname(values.json as string), { recursive: true });
+      writeFileSync(values.json as string, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+    }
+  } finally {
+    store.close();
+  }
+}
+
+// Checks a file written by `audit --json` against the schema and its arithmetic.
+function cmdAuditValidate(args: string[]): void {
+  const file = args[0];
+  if (!file) fail("Usage: awesome-seo audit-validate <audit-data.json>");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch (err) {
+    fail(`${file}: cannot be read as JSON (${(err as Error).message})`);
+  }
+  const result = validateAuditData(raw);
+  if (!result.ok) fail(`${file}: ${result.errors.length} problem(s)\n${result.errors.map((e) => `- ${e}`).join("\n")}`);
+  out({ ok: true, file, facts: result.data.technical.facts.length, findings: result.data.findings.length, missing: result.data.missing.length });
+}
+
+// Paste-ready CSV files from measured crawl facts; proposed values stay empty. Writes only under --out.
+function cmdFixes(args: string[]): void {
+  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, gsc: { type: "string", multiple: true }, out: { type: "string" }, force: { type: "boolean" } } }, args);
+  if (!values.origin || !values.out) fail("Usage: awesome-seo fixes --origin https://example.com --out <dir> [--run <run_id> ...] [--gsc <file.jsonl> ...] [--force]");
+  const origin = originOf(values.origin as string);
+  const store = openStore(dbPath());
+  try {
+    const siteId = siteIdFor(store, origin);
+    const requested = (values.run as string[] | undefined) ?? [];
+    for (const id of requested) {
+      if (!store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ? AND site_id = ?").get(id, siteId)) fail(`Crawl run not found for this site: ${id}`);
+    }
+    const main = requested.length > 0 ? { id: requested[0] as string } : defaultRun(store, siteId);
+    if (!main) fail("No crawl run found for this site. Run /crawl-run first.");
+    const gsc = (values.gsc as string[] | undefined)?.map((f) => readFileSync(f, "utf8"));
+    const files = buildFixKit(store, { siteId, origin, runIds: [main.id, ...requested.slice(1)], gsc });
+    const dir = writeFixKit(values.out as string, files, { force: Boolean(values.force) });
+    out({ ok: true, dir, files: files.map((f) => ({ name: f.name, rows: f.rows })) });
   } finally {
     store.close();
   }
@@ -559,13 +605,15 @@ try {
     case "diff": cmdDiff(rest); break;
     case "config": cmdConfig(rest); break;
     case "audit": cmdAudit(rest); break;
+    case "audit-validate": cmdAuditValidate(rest); break;
+    case "fixes": cmdFixes(rest); break;
     case "render-urls": cmdRenderUrls(rest); break;
     case "link-urls": cmdLinkUrls(rest); break;
     case "sitemap-generate": cmdSitemapGenerate(rest); break;
     case "crawl-merge": cmdCrawlMerge(rest); break;
     case "approval": cmdApproval(rest); break;
     default:
-      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|seo-audit|geo-audit|technical-audit|approval> [options]");
+      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|fixes|seo-audit|geo-audit|technical-audit|approval> [options]");
   }
 } catch (err) {
   console.error(`Error: ${(err as Error).message}`);
