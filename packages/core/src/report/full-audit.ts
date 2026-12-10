@@ -25,6 +25,7 @@ export type FullAuditInput = {
   periodStart?: string;
   periodEnd?: string;
   searchPages?: string[];
+  thinWords?: number; // project setting thinContentWords
   performance?: string[]; // saved performance tool results (JSON text)
   merchant?: string; // saved google_merchant_list_product_issues result (JSON text)
   diffFrom?: string; // earlier crawl run to compare with
@@ -58,7 +59,7 @@ const fromFinding = (source: "geo" | "seo", f: Finding): AttentionItem => ({
 });
 
 export function buildFullAudit(store: Store, input: FullAuditInput): { report: string; attention: AttentionItem[] } {
-  const technical = buildTechnicalAudit(store, { siteId: input.siteId, origin: input.origin, runId: input.runId, extraRunIds: input.extraRunIds, searchPages: input.searchPages });
+  const technical = buildTechnicalAudit(store, { siteId: input.siteId, origin: input.origin, runId: input.runId, extraRunIds: input.extraRunIds, searchPages: input.searchPages, thinWords: input.thinWords });
   const geo = buildGeoAudit(store, { siteId: input.siteId, origin: input.origin, runId: input.runId });
   const hasPeriod = Boolean(input.periodStart && input.periodEnd);
   const seo = hasPeriod

@@ -55,6 +55,10 @@ export function linkGraph(rows: LinkRow[], origin: string) {
     }
   }
   const linked = new Set([...out.entries()].flatMap(([from, to]) => [...to].filter((t) => t !== from)));
+  // distinct crawled pages that link to a page (a redirected URL counts as its final URL); only meaningful when `judged`
+  const inlinks = new Map<string, number>();
+  for (const [from, to] of out) for (const t of to) if (t !== from) inlinks.set(t, (inlinks.get(t) ?? 0) + 1);
+  const inlinkCount = (url: string): number => inlinks.get(resolve(url)) ?? 0;
   // one row per destination page: the pages that answered 200 under their own URL
   const pages = judged ? rows.filter((r) => r.status === 200 && out.has(r.url) && resolve(r.url) === r.url) : [];
   return {
@@ -62,6 +66,7 @@ export function linkGraph(rows: LinkRow[], origin: string) {
     uncrawled,
     broken,
     judged,
+    inlinkCount,
     orphans: pages.filter((r) => r.url !== home && !linked.has(r.url)),
     deep: pages.flatMap((r) => ((depth.get(r.url) ?? 0) > MAX_DEPTH ? [{ row: r, clicks: depth.get(r.url) as number }] : [])),
   };

@@ -13,6 +13,7 @@ export const ProjectConfigSchema = z
     origin: z.string().url(),
     sitemap: z.string().url().optional(),
     urlCap: z.number().int().positive().max(10000).optional(),
+    thinContentWords: z.number().int().min(20).max(2000).optional(), // main-content words under which a page counts as thin in template groups
     gsc: z.object({ property: z.string().min(1) }).strict().optional(),
     ga4: z.object({ propertyId: digits }).strict().optional(),
     bing: z.object({ site: z.string().url() }).strict().optional(),
@@ -29,6 +30,7 @@ export type ResolvedConfig = {
   host: string;
   sitemap: string;
   urlCap: number;
+  thinContentWords: number | undefined;
   performanceUrls: string[];
   sources: {
     gsc: Source<{ property: string; defaulted: boolean }>;
@@ -54,6 +56,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     host,
     sitemap: c.sitemap ?? `${origin}/sitemap.xml`,
     urlCap: c.urlCap ?? 500,
+    thinContentWords: c.thinContentWords,
     performanceUrls: c.performance?.urls ?? [],
     sources: {
       // Search Console and Bing default from the origin. The defaults are guesses and are labelled as such.

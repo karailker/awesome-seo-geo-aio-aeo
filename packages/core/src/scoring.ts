@@ -53,6 +53,8 @@ export const ACTIONS: Record<string, Action> = {
   "technical-hreflang-self": act("add an hreflang entry for the page itself"),
   "technical-hreflang-return": act("add the matching hreflang link on the target page"),
   "technical-hreflang-target": act("point hreflang to the final URL that answers 200"),
+  "technical-template-thin": act("write more specific main content for the thin pages of the template, or merge or remove pages with nothing of their own", "crawl again and check that the template group is no longer flagged"),
+  "technical-template-duplicate": act("give each page of the template its own content, or point duplicates to one canonical page", "crawl again and check that the template group is no longer flagged"),
   "technical-render-differs": act("send title, canonical, robots and main text in the server HTML", "crawl with render=true again"),
 };
 

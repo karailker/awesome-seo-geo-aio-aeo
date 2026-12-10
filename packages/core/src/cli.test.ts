@@ -380,3 +380,19 @@ describe("audit with saved tool results", () => {
     expect(cli(["audit", "--origin", ORIGIN, "--diff-from", "nope"]).status).not.toBe(0);
   });
 });
+
+describe("thinContentWords setting", () => {
+  it("is read from awesome-seo.json in the working directory", () => {
+    const page = (i: number) =>
+      JSON.stringify({
+        run_id: "t1", url: `${ORIGIN}/notes/p${i}`, fetched_at: "2026-11-05T10:00:00.000Z", status: 200, final_url: `${ORIGIN}/notes/p${i}`, redirect_chain: [],
+        content_type: "text/html", title: `T${i}`, meta_description: `d${i}`, canonical: `${ORIGIN}/notes/p${i}`, lang: "en", hreflang: [], headings: [],
+        word_count: 60, content_hash: `sha256:${i}`, structured_data: [], robots_allowed: true, raw_html_path: null, errors: [],
+      });
+    ingestCrawlJsonl(store, "s1", Array.from({ length: 10 }, (_, i) => page(i)).join("\n"), null);
+    const run = (cwd: string) => spawnSync("node", [CLI, "technical-audit", "--origin", ORIGIN], { cwd, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" }).stdout;
+    writeFileSync(join(dir, "awesome-seo.json"), JSON.stringify({ origin: ORIGIN, thinContentWords: 40 }));
+
+    expect(run(dir)).toContain("under 40 main-content words");
+  });
+});
