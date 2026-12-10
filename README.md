@@ -4,7 +4,7 @@ A Claude Code plugin that audits one website across SEO (Search Engine Optimizat
 
 Local-first: data stays in a SQLite file in your project folder. Write actions to search engines (sitemap submit, URL submit) need an approved proposal, and a hook blocks them until one exists.
 
-**Status (2026-12-08):** plugin 0.2.13, core 0.2.14. A full test of every command, agent and tool on one live store ran on 2026-12-08 (`docs/research/2026-12-08-full-test-matrix.md`). See `STATUS.md` for live checks, known gaps, and open decisions.
+**Status (2026-12-08):** plugin 0.2.14, core 0.2.15. A full test of every command, agent and tool on one live store ran on 2026-12-08 (`docs/research/2026-12-08-full-test-matrix.md`). See `STATUS.md` for live checks, known gaps, and open decisions.
 
 **Terms:** SEO = Search Engine Optimization. GEO = Generative Engine Optimization. AIO = AI Optimization (AI discoverability). AEO = Answer Engine Optimization. GSC = Google Search Console. GA4 = Google Analytics 4. PSI = PageSpeed Insights. CrUX = Chrome User Experience Report. MCP = Model Context Protocol.
 
