@@ -15,15 +15,18 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+          run_install: false
+
       - name: Enable corepack
-        run: |
-          corepack enable
-          corepack prepare --activate
+        run: corepack enable
 
       - name: Get pnpm store directory
         id: pnpm-cache
         shell: bash
-        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v4
         with:
@@ -39,7 +42,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          corepack pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile
           cd mcp-servers/crawl && uv sync
 
       - name: Verify
