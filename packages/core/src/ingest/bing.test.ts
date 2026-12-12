@@ -13,7 +13,7 @@ let store: Store;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-bing-"));
   store = openStore(join(dir, "b.sqlite"));
-  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://bulmacalig.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
+  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://example.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
 });
 afterEach(() => {
   store.close();
@@ -29,7 +29,7 @@ describe("ingestBingJsonl", () => {
     const site = store.sqlite.prepare("SELECT COUNT(*) AS n FROM observations WHERE source = 'bing' AND entity_type = 'site'").get() as { n: number };
     expect(site.n).toBe(31 * 2);
     const page = store.sqlite.prepare("SELECT entity_id FROM observations WHERE source = 'bing' AND entity_type = 'page' LIMIT 1").get() as { entity_id: string };
-    expect(page.entity_id).toBe("https://www.bulmacalig.com/");
+    expect(page.entity_id).toBe("https://www.example.com/");
   });
 
   it("is idempotent for the same run", () => {

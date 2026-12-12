@@ -1,5 +1,5 @@
 {
-  "_note": "Recorded from the live Yandex Webmaster API v4 for host https:www.bulmacalig.com:443 (not ownership-verified). Trimmed: first 5 queries only; aggregates otherwise.",
+  "_note": "Recorded from the live Yandex Webmaster API v4 for host https:www.example.com:443 (not ownership-verified). Trimmed: first 5 queries only; aggregates otherwise.",
   "user_id": 2431724119,
   "summary": {
     "sqi": 0,
@@ -83,19 +83,19 @@
   ],
   "sitemaps": [
     {
-      "sitemap_url": "https://www.bulmacalig.com/sitemap-pages.xml",
+      "sitemap_url": "https://www.example.com/sitemap-pages.xml",
       "errors_count": 0
     },
     {
-      "sitemap_url": "https://www.bulmacalig.com/sitemap-sozluk-1.xml",
+      "sitemap_url": "https://www.example.com/sitemap-sozluk-1.xml",
       "errors_count": 0
     },
     {
-      "sitemap_url": "https://www.bulmacalig.com/sitemap-sozluk-hubs.xml",
+      "sitemap_url": "https://www.example.com/sitemap-sozluk-hubs.xml",
       "errors_count": 0
     },
     {
-      "sitemap_url": "https://www.bulmacalig.com/sitemap.xml",
+      "sitemap_url": "https://www.example.com/sitemap.xml",
       "errors_count": 0
     }
   ],

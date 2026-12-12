@@ -1,5 +1,5 @@
 {
-  "_note": "Recorded from the live Bing Webmaster API for https://bulmacalig.com/ (API key in query string per Bing API; key not stored here). Trimmed to 3 rows per list.",
+  "_note": "Recorded from the live Bing Webmaster API for https://example.com/ (API key in query string per Bing API; key not stored here). Trimmed to 3 rows per list.",
   "rank_and_traffic": [
     {
       "__type": "RankAndTrafficStats:#Microsoft.Bing.Webmaster.Api",
@@ -28,7 +28,7 @@
       "Clicks": 0,
       "Date": "/Date(1791504000000)/",
       "Impressions": 1,
-      "Query": "https://www.bulmacalig.com/"
+      "Query": "https://www.example.com/"
     },
     {
       "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
@@ -37,7 +37,7 @@
       "Clicks": 0,
       "Date": "/Date(1792108800000)/",
       "Impressions": 44,
-      "Query": "https://www.bulmacalig.com/cengel"
+      "Query": "https://www.example.com/cengel"
     },
     {
       "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
@@ -46,7 +46,7 @@
       "Clicks": 0,
       "Date": "/Date(1792108800000)/",
       "Impressions": 4,
-      "Query": "https://www.bulmacalig.com/"
+      "Query": "https://www.example.com/"
     }
   ],
   "url_info": {
@@ -58,6 +58,6 @@
     "IsPage": true,
     "LastCrawledDate": "/Date(1793664696000)/",
     "TotalChildUrlCount": 0,
-    "Url": "https://www.bulmacalig.com/"
+    "Url": "https://www.example.com/"
   }
 }

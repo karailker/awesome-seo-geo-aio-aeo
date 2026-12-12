@@ -14,6 +14,7 @@ data/
 *.sqlite
 *.sqlite3
 *.db
+STATUS.local.md
 
 # Secrets: .env is dev-only and must never be committed (docs/SECURITY-AND-APPROVAL.md)
 .env
