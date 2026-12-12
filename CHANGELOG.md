@@ -1,0 +1,73 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`), `.nvmrc`, and `gitleaks` secret scanning.
+- `CONTRIBUTING.md`, `SECURITY.md`, and GitHub issue templates (`bug`, `false-positive`, `feature`).
+- Documentation consistency and Node engine checks in `plugin-structure.test.ts`.
+
+### Changed
+- Scrubbed operational property IDs, proposal IDs, and local paths from public docs and test fixtures into gitignored `STATUS.local.md`.
+- Aligned `docs/ARCHITECTURE.md` and root `package.json` (`engines.node >=22.18`) with the implemented codebase.
+
+## [0.2.14] - 2026-12-10
+
+### Added
+- Template-group analysis in technical audit and per-site `thinContentWords` setting in `awesome-seo.json` (core 0.2.15).
+- `audit --json` with `audit-validate` validator and `fixes` fix kit generator.
+- Merchant report split between free listings and ad surfaces (`google` MCP 0.2.5).
+
+## [0.2.13] - 2026-12-08
+
+### Fixed
+- Stop counting tracking images inside `<noscript>` as page images.
+- Report accepted Bing URL submissions as submitted (`bing` MCP 0.2.5).
+
+## [0.2.12] - 2026-12-08
+
+### Changed
+- Single-use approval enforcement for write proposals (core 0.2.14; `google`, `bing`, `yandex` 0.2.4).
+- Crawler access and transport checks save JSON results directly.
+
+## [0.2.11] - 2026-12-08
+
+### Fixed
+- Bing pages outside the date window excluded from reconciliation; missing-data gaps and performance result saving fixed (core 0.2.13, `performance` 0.2.4).
+- Score of 100 no longer awarded when scored findings exist.
+
+## [0.2.10] - 2026-12-08
+
+### Fixed
+- Repeated search collections, unregistered skills, lazy-image check, lost URL cap, default crawl run selection, and approval checks inside write tools (core 0.2.12, MCP servers 0.2.3).
+
+## [0.2.9] - 2026-12-08
+
+### Added
+- Main-content word count, heading order, lazy first image, and links-without-text checks (core 0.2.11).
+
+### Fixed
+- False positives on query variants, percent-encoding case, redirected duplicates, and stale sitemap membership.
+
+## [0.2.8] - 2026-12-07
+
+### Added
+- Optional crawl signature support for owned Shopify stores in the Python crawler.
+
+## [0.2.7] - 2026-12-06
+
+### Fixed
+- `noindex` split by sitemap membership, sitemap coverage in report and score label, crawler title/description lengths, `lastmod` preservation, output language rule, and URL-cap wording (core 0.2.10).
+
+## [0.2.6] - 2026-12-05
+
+### Fixed
+- False sitemap alarm in `/site-check` (core 0.2.9).
+
+## [0.2.5] - 2026-12-05
+
+### Added
+- `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit` (`/site-check`, `/site-audit`), `/page-audit`, `/seo-setup`, `/seo-doctor`, `/sitemap-generate`, `render-urls`, `crawl-merge`, `diff`, `gsc-urls`, `performance_crux_history`, and `docs/SCORING.md`.
