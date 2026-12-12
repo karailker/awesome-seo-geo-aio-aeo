@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ensureSite`: origin commands create the one site row, so a first audit does not need `migrate` then `seed`.
 - `/seo-doctor` readiness helper (`doctorReport`) for Node >= 22.18, uv, Chrome, and a writable data directory.
 - Missing-data lines name docs/CREDENTIALS.md for Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant.
+- README is a short product page. Sample reports regenerate with `pnpm examples`. Benchmark labelling is documented and not run on public sites.
 
 ### Added
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`), `.nvmrc`, and `gitleaks` secret scanning.
