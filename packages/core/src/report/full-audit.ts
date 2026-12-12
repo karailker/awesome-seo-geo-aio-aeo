@@ -89,7 +89,7 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   for (const l of missingLines(geo.report)) add("geo", l);
   if (input.extraRunIds?.length) add("geo", `GEO, AIO and AEO checks cover the main crawl run only; ${input.extraRunIds.length} follow-up run(s) are not included.`);
   if (seo) for (const l of missingLines(seo.report)) add("seo", l);
-  else add("seo", "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built.");
+  else add("seo", "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date.");
 
   const extra = { performance: performanceSection(input.performance ?? []), merchant: merchantSection(input.merchant), changes: changeSection(store, input) };
   for (const [source, section] of Object.entries(extra)) for (const line of section.missing) add(source, line);

@@ -51,6 +51,18 @@ jobs:
       - name: Evaluate
         run: pnpm evaluate | tee evaluation-output.txt
 
+      - name: Demo site smoke
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY_FILE: ""
+          GOOGLE_APPLICATION_CREDENTIALS: ""
+          BING_WEBMASTER_API_KEY: ""
+          YANDEX_METRICA_TOKEN: ""
+          YANDEX_WEBMASTER_TOKEN: ""
+          YANDEX_METRICA_COUNTER_ID: ""
+          PAGESPEED_API_KEY: ""
+          CRUX_API_KEY: ""
+        run: pnpm -C packages/core exec vitest run src/demo-site-smoke.test.ts
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

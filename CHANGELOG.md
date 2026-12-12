@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Local demo site and a keyless smoke test (`examples/demo-site`, `src/demo-site-smoke.test.ts`).
+- `ensureSite`: origin commands create the one site row, so a first audit does not need `migrate` then `seed`.
+- `/seo-doctor` readiness helper (`doctorReport`) for Node >= 22.18, uv, Chrome, and a writable data directory.
+- Missing-data lines name docs/CREDENTIALS.md for Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant.
+
+### Added
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`), `.nvmrc`, and `gitleaks` secret scanning.
 - `CONTRIBUTING.md`, `SECURITY.md`, and GitHub issue templates (`bug`, `false-positive`, `feature`).
 - Documentation consistency and Node engine checks in `plugin-structure.test.ts`.

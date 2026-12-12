@@ -16,6 +16,7 @@ import {
   buildSeoAuditReport,
   createProposal,
   deriveCrawlObservations,
+  ensureSite,
   diffSitemaps,
   findExecutable,
   ingestAccessReport,
@@ -64,9 +65,7 @@ function originOf(raw: string): string {
 }
 
 function siteIdFor(store: Store, origin: string): string {
-  const row = store.sqlite.prepare("SELECT id FROM sites WHERE canonical_origin = ?").get(origin) as { id: string } | undefined;
-  if (!row) throw new Error(`No seeded site for ${origin}. Run: awesome-seo seed --origin ${origin}`);
-  return row.id;
+  return ensureSite(store, origin);
 }
 
 // Without --run: the newest run at least half as large as the largest one, so a later sample or a follow-up crawl of

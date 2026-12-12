@@ -6,7 +6,7 @@ argument-hint: "<origin>"
 Set up awesome-seo for `$ARGUMENTS` in the current project. Stop and ask for the origin if it is missing.
 
 1. If `awesome-seo.json` does not exist, run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo config --init --origin <origin>`. Never overwrite an existing file. Then show `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo config`.
-2. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate` and `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>`.
+2. Database and site are created by the first `awesome-seo` command that takes `--origin`. You can still run `migrate` and `seed --origin <origin>` if you want the row before the first audit.
 3. Do what `/connections-check` does. For a missing credential, name the variable and point to `${CLAUDE_PLUGIN_ROOT}/docs/CREDENTIALS.md`. Never ask the user to paste a secret into the chat, and never write one yourself.
 4. Suggest `/site-check` next.
 

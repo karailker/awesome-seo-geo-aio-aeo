@@ -1,0 +1,23 @@
+{
+  "expectedFacts": [
+    { "id": "technical-noindex", "urlIncludes": "/pages/noindex.html" },
+    { "id": "technical-titles-shared", "urlIncludes": "/pages/duplicate-title.html" },
+    { "id": "technical-img-alt-missing", "urlIncludes": "/pages/missing-alt.html" },
+    { "id": "technical-links-broken", "urlIncludes": "/pages/not-found.html" },
+    { "id": "technical-first-image-lazy", "urlIncludes": "/pages/lazy-image.html" }
+  ],
+  "expectedFindings": [
+    { "id": "aeo-jsonld-syntax" },
+    { "id": "aio-ai-blocked-GPTBot" }
+  ],
+  "requiredMissing": [
+    "Search Console",
+    "GA4",
+    "Bing",
+    "Yandex",
+    "PageSpeed Insights",
+    "CrUX",
+    "Merchant Center"
+  ],
+  "robotsBlockedUrlIncludes": "/pages/blocked.html"
+}
