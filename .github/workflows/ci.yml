@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "mcp-servers/crawl/uv.lock"
+
+      - name: Install dependencies
+        run: |
+          corepack pnpm install --frozen-lockfile
+          cd mcp-servers/crawl && uv sync
+
+      - name: Verify
+        run: corepack pnpm verify
+
+      - name: Evaluate
+        run: corepack pnpm evaluate | tee evaluation-output.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation-output
+          path: evaluation-output.txt
