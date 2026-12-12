@@ -38,7 +38,7 @@ One service account covers Search Console, GA4 and Merchant.
 
 ## Project launcher (optional, older setups)
 
-The `.env` file is read by the servers themselves now, so a launcher is not needed. The launcher pattern is kept for reference: it loads `.env` in the shell and starts Claude Code. The launcher pattern is in the erolav project (`bin/claude-erolav`): it loads `.env`, sets `GOOGLE_SERVICE_ACCOUNT_KEY_FILE` from the project's key path, and unsets other sites' Yandex and CrUX variables.
+The `.env` file is read by the servers themselves now, so a launcher is not needed. The launcher pattern is kept for reference: it loads `.env` in the shell, sets `GOOGLE_SERVICE_ACCOUNT_KEY_FILE` from the project's key path, unsets other sites' Yandex and CrUX variables, and starts Claude Code.
 
 Start Claude Code from a real terminal, not from a non-interactive shell. Sessions started any other way use the shell's variables, which may belong to another site.
 

@@ -1,8 +1,8 @@
 {
-  "_note": "Recorded from the live Metrica Stat API (counter 113337943, 2026-10-01 to 2026-10-31, traffic source). Aggregates only; trimmed to the fields the mapper reads.",
+  "_note": "Recorded from the live Metrica Stat API (counter 987654321, 2026-10-01 to 2026-10-31, traffic source). Aggregates only; trimmed to the fields the mapper reads.",
   "query": {
     "ids": [
-      113337943
+      987654321
     ],
     "dimensions": [
       "ym:s:trafficSource"
