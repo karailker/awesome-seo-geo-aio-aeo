@@ -46,10 +46,10 @@ jobs:
           cd mcp-servers/crawl && uv sync
 
       - name: Verify
-        run: corepack pnpm verify
+        run: pnpm verify
 
       - name: Evaluate
-        run: corepack pnpm evaluate | tee evaluation-output.txt
+        run: pnpm evaluate | tee evaluation-output.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
