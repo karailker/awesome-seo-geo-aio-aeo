@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>__ORIGIN__/</loc></url>
+  <url><loc>__ORIGIN__/pages/noindex.html</loc></url>
+  <url><loc>__ORIGIN__/pages/duplicate-title.html</loc></url>
+  <url><loc>__ORIGIN__/pages/duplicate-title-b.html</loc></url>
+  <url><loc>__ORIGIN__/pages/missing-alt.html</loc></url>
+  <url><loc>__ORIGIN__/pages/broken-link.html</loc></url>
+  <url><loc>__ORIGIN__/pages/not-found.html</loc></url>
+  <url><loc>__ORIGIN__/pages/invalid-jsonld.html</loc></url>
+  <url><loc>__ORIGIN__/pages/lazy-image.html</loc></url>
+  <url><loc>__ORIGIN__/pages/blocked.html</loc></url>
+</urlset>

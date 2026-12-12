@@ -22,7 +22,7 @@ approval. A new top-level dependency needs the owner's approval first.
 | Phase | Goal | Size | Exit gate |
 |---|---|---|---|
 | 0 | Hygiene and trust (done 2026-12-12) | 2–3 days | CI green on every push; no operational data in the public repo |
-| 1 | Zero-config first run | 1 week | Fresh machine: install, then `/site-check <url>` gives a report in under 5 minutes with no env vars |
+| 1 | Zero-config first run (done 2026-12-12; Yandex and performance cold starts not timed) | 1 week | Fresh machine: install, then `/site-check <url>` gives a report in under 5 minutes with no env vars |
 | 2 | Positioning and showcase | 1 week | README is a product page with a demo, a sample report and a published benchmark |
 | 3 | Measurable coverage gaps | 3–4 weeks | G2, G5, G6, G7, G8, G9 and G10-lite shipped, each with golden cases at precision and recall 1.00 |
 | 4 | Scale and continuity | 3 weeks | Multi-site, 5,000-URL crawls with resume, scheduled drift checks, Windows CI |

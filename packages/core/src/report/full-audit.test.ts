@@ -71,7 +71,7 @@ describe("buildFullAudit", () => {
   it("says the SEO part is missing when no period is given, and still reports the crawl", () => {
     const { report, attention } = buildFullAudit(store, { ...base, periodStart: undefined, periodEnd: undefined });
 
-    expect(section(report, "Missing data")).toContain("- (seo) Search Console, GA4, Bing and Yandex: no period given, so the search part was not built.");
+    expect(section(report, "Missing data")).toContain("- (seo) Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date.");
     expect(attention.some((a) => a.source === "seo")).toBe(false);
     expect(attention.some((a) => a.source === "geo")).toBe(true);
   });
