@@ -1,5 +1,6 @@
 // SQLite store: single writer (docs/DATA-MODEL.md). Opens with WAL, foreign keys, busy_timeout,
 // and applies pending migrations from migrations/ (recorded in schema_migrations).
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,6 +71,47 @@ export function applyMigrations(sqlite: Database.Database): string[] {
 // All statements on the store's connection inside fn share one transaction; a throw rolls back.
 export function withTransaction<T>(store: Store, fn: () => T): T {
   return store.sqlite.transaction(fn)();
+}
+
+
+export type EnsureSiteOptions = { name?: string; sitemapUrl?: string; urlCap?: number };
+
+// One site per database. Creates the row for this origin, or updates only the fields that were passed.
+export function ensureSite(store: Store, origin: string, options: EnsureSiteOptions = {}): string {
+  const canonical = new URL(normalizeUrl(origin)).origin;
+  const existing = store.sqlite
+    .prepare("SELECT id, name, sitemap_url AS sitemapUrl, url_cap AS urlCap FROM sites WHERE canonical_origin = ?")
+    .get(canonical) as { id: string; name: string; sitemapUrl: string | null; urlCap: number } | undefined;
+  if (existing) {
+    const next = {
+      name: options.name ?? existing.name,
+      sitemapUrl: options.sitemapUrl === undefined ? existing.sitemapUrl : normalizeUrl(options.sitemapUrl),
+      urlCap: options.urlCap ?? existing.urlCap,
+    };
+    if (next.name !== existing.name || next.sitemapUrl !== existing.sitemapUrl || next.urlCap !== existing.urlCap) {
+      upsertSite(store, {
+        id: existing.id,
+        name: next.name,
+        canonicalOrigin: canonical,
+        sitemapUrl: next.sitemapUrl,
+        urlCap: next.urlCap,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    return existing.id;
+  }
+  const others = store.sqlite.prepare("SELECT COUNT(*) AS n FROM sites").get() as { n: number };
+  if (others.n > 0) throw new Error(`Database already has a site. Refusing to add ${canonical}.`);
+  const id = randomUUID();
+  upsertSite(store, {
+    id,
+    name: options.name ?? new URL(canonical).hostname,
+    canonicalOrigin: canonical,
+    sitemapUrl: normalizeUrl(options.sitemapUrl ?? `${canonical}/sitemap.xml`),
+    urlCap: options.urlCap ?? 500,
+    createdAt: new Date().toISOString(),
+  });
+  return id;
 }
 
 export function upsertSite(store: Store, input: Site): void {

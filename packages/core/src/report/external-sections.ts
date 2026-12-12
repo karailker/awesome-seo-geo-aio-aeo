@@ -27,7 +27,7 @@ function parseResult(text: string): ToolResult | null {
 const failure = (label: string, result: ToolResult) => `${label} (${result.source ?? "unknown source"}): ${result.errors?.[0]?.code ?? "failed"}, no values.`;
 
 export function performanceSection(files: string[]): Section {
-  if (files.length === 0) return { lines: [], missing: ["Performance: no result file given, so lab and field values are not part of this report."] };
+  if (files.length === 0) return { lines: [], missing: ["Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report."] };
   const missing: string[] = [];
   const rows: string[] = [];
   for (const text of files) {
