@@ -153,7 +153,11 @@ Plugin updates reach users through the marketplace: `claude plugin marketplace u
 - `docs/DATA-MODEL.md`: SQLite tables
 - `docs/AGENTS-AND-SKILLS.md`: agents, skills, commands, status
 - `docs/SECURITY-AND-APPROVAL.md`: credentials, approval flow, hook, crawler policy
-- `STATUS.md`: current state, live checks, known gaps, open decisions
+- `STATUS.md`: current state, known gaps
+- `CHANGELOG.md`: release history
+- `CONTRIBUTING.md`: setup, verification, adding golden evaluation cases
+- `SECURITY.md`: vulnerability reporting and write-tool policy
+- [Report a bug or false positive](https://github.com/karailker/awesome-seo-geo-aio-aeo/issues/new/choose)
 
 ## License
 
