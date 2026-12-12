@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **Current phase: P12 (in progress)**. Done: P0–P11 (P9 read-only part done and verified on the erolav Merchant account; P10 live-tested, with a Yandex write blocked by a provider outage). Added in P12 so far: `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit`, `/site-check` and `/site-audit`. Parity with claude-seo (`docs/research/2026-12-05-claude-seo-parity-plan.md`, approved 2026-12-05): phases A (page signals), B (internal link graph) C (transport, raw versus rendered) D (hreflang, sitemap, schema) and E (drift, CrUX history) done; F (score and action plan, `docs/SCORING.md`; single page, setup, doctor) done. (CrUX History confirmed live). Last change: 2026-12-05. Details per phase below; the current repo state is in `STATUS.md`.
+Status: **Current phase: P12 (in progress); Competitive plan Phase 0 done (2026-12-12)**. Done: P0–P11 (P9 read-only part done and verified on a test Merchant account; P10 live-tested, with a Yandex write blocked by a provider outage). Added in P12 so far: `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit`, `/site-check` and `/site-audit`. Parity with claude-seo (`docs/research/2026-12-05-claude-seo-parity-plan.md`, approved 2026-12-05): phases A (page signals), B (internal link graph) C (transport, raw versus rendered) D (hreflang, sitemap, schema) and E (drift, CrUX history) done; F (score and action plan, `docs/SCORING.md`; single page, setup, doctor) done. (CrUX History confirmed live). Competitive plan (`docs/plans/2026-12-11-competitive-plan.md`): Phase 0 (CI, gitleaks, operational data scrub, doc drift, project files, release-check changelog) done. Last change: 2026-12-12. Details per phase below; the current repo state is in `STATUS.md`.
 
 Update the status line when a phase is complete. Phases are sequential unless noted.
 
@@ -48,7 +48,7 @@ Done when:
 
 ## P3: Search Console vertical slice ✅
 
-Verification notes (2026-11-05): fixtures cover auth, client, tools, ingest, reconciliation, report, and the evidence gate. Live: `sites.list`, `sitemaps`, and `searchAnalytics` (page and query dimensions) run against `sc-domain:bulmacalig.com` with read-only scope. Not verified: URL Inspection (not called live). VERIFY: URL Inspection quota is 2000 requests per property per day and 600 per minute; the searchAnalytics row limit is 25000 per request; the data delay is typically 2-3 days. All three come from the public docs and need re-checking before reliance.
+Verification notes (2026-11-05): fixtures cover auth, client, tools, ingest, reconciliation, report, and the evidence gate. Live: `sites.list`, `sitemaps`, and `searchAnalytics` (page and query dimensions) run against a Search Console domain property with read-only scope. Not verified: URL Inspection (not called live). VERIFY: URL Inspection quota is 2000 requests per property per day and 600 per minute; the searchAnalytics row limit is 25000 per request; the data delay is typically 2-3 days. All three come from the public docs and need re-checking before reliance.
 
 Deliverables:
 - `google` MCP: `google_gsc_list_properties`, `google_gsc_search_analytics`, `google_gsc_inspect_url`, `google_gsc_list_sitemaps`
@@ -67,7 +67,7 @@ Done when:
 
 ## P4: Full crawler ✅
 
-Verification notes (2026-11-05): crawler tests (36) run against a local HTTP server in `tests/conftest.py`, with no external network. Live: five sitemap URLs of `www.bulmacalig.com` were crawled (5 of 5 status 200, robots allowed) and ingested. Not done in P4: the `seo-audit` report does not yet use crawl data. The `technical-audit` skill is written, but its report section is not implemented.
+Verification notes (2026-11-05): crawler tests (36) run against a local HTTP server in `tests/conftest.py`, with no external network. Live: five sitemap URLs of a test site were crawled (5 of 5 status 200, robots allowed) and ingested. Not done in P4: the `seo-audit` report does not yet use crawl data. The `technical-audit` skill is written, but its report section is not implemented.
 
 Deliverables:
 - `crawl_fetch_pages`: robots.txt compliance, per-host rate limit, identifiable UA, timeout and retry policy, JSONL output, optional gzipped raw HTML (off by default)
@@ -83,7 +83,7 @@ Done when:
 
 ## P5: Performance ✅
 
-Verification notes (2026-11-05): PSI, local Lighthouse, and the PSI-to-local fallback are verified live. CrUX is verified live: the key's API restriction was fixed by the user, and a real high-traffic origin (`https://web.dev`) returned field metrics that match the mapper; the fixture is a recorded response. `/perf-audit` was run end to end on 5 sampled URLs and produced a report in `data/reports/` (CrUX: no data for bulmacalig.com, low traffic).
+Verification notes (2026-11-05): PSI, local Lighthouse, and the PSI-to-local fallback are verified live. CrUX is verified live: the key's API restriction was fixed by the user, and a real high-traffic origin (`https://web.dev`) returned field metrics that match the mapper; the fixture is a recorded response. `/perf-audit` was run end to end on 5 sampled URLs and produced a report in `data/reports/`.
 
 Deliverables:
 - `performance_psi_run`: PageSpeed Insights API, returns lab and field data separately
@@ -99,7 +99,7 @@ Done when:
 
 ## P6: GEO, AIO, AEO ✅ (two deliverable skills deferred)
 
-Verification notes (2026-11-06): `geo-audit` run end to end on the live crawl of `www.bulmacalig.com` (500 of 500 URLs, status completed) with a live `crawl_check_access` result (10 AI user agents, all allowed on the 2-URL sample; llms.txt valid). The report warns that the sitemap equals the URL cap (500). Core tests cover measured derivation, idempotency, robots-unknown handling, access ingest (through `geo-audit --access`), the report sections, and the CLI (`src/cli.test.ts`: migrate, `geo-audit --access`, usage and unseeded-site errors). Known limits, all open: JS-only FAQ schema is not visible to the static crawl; discovery stops at `url_cap`. Deferred: `geo/entity-consistency` and `aeo/faq-quality` skills and their checks (not implemented in this version; the report says so).
+Verification notes (2026-11-06): `geo-audit` run end to end on a live crawl (500 of 500 URLs, status completed) with a live `crawl_check_access` result (10 AI user agents, all allowed on the 2-URL sample; llms.txt valid). The report warns that the sitemap equals the URL cap (500). Core tests cover measured derivation, idempotency, robots-unknown handling, access ingest (through `geo-audit --access`), the report sections, and the CLI (`src/cli.test.ts`: migrate, `geo-audit --access`, usage and unseeded-site errors). Known limits, all open: JS-only FAQ schema is not visible to the static crawl; discovery stops at `url_cap`. Deferred: `geo/entity-consistency` and `aeo/faq-quality` skills and their checks (not implemented in this version; the report says so).
 
 Deliverables:
 - `visibility-analyst` agent
@@ -135,7 +135,7 @@ Done when:
 - Reconciliation works across all three search sources
 - Each source's quota and endpoint version is marked `VERIFY:`
 
-## P9: Merchant Center (read-only part done: verified live on the erolav Merchant account, 2026-11-22)
+## P9: Merchant Center (read-only part done: verified live on a test Merchant account, 2026-11-22)
 
 Deliverables:
 - `google_merchant_list_products`, `google_merchant_list_product_issues`
