@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { normalizeUrl, ObservationSchema, type Site } from "../domain.js";
-import { applyMigrations, insertObservation, openStore, upsertPage, upsertSite, withTransaction, type Store } from "./store.js";
+import { applyMigrations, ensureSite, insertObservation, openStore, upsertPage, upsertSite, withTransaction, type Store } from "./store.js";
 
 const site: Site = {
   id: "site-1",
@@ -45,6 +45,28 @@ describe("migrations", () => {
 
     expect(appliedAgain).toEqual([]);
     expect(versions).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+});
+
+describe("ensureSite", () => {
+  it("creates one site from an origin and keeps the stored row on a second call", () => {
+    const id = ensureSite(store, "https://example.com");
+    const again = ensureSite(store, "https://example.com");
+    const row = store.sqlite.prepare("SELECT id, name, sitemap_url AS sitemapUrl, url_cap AS urlCap FROM sites").get() as {
+      id: string; name: string; sitemapUrl: string; urlCap: number;
+    };
+    expect(again).toBe(id);
+    expect(row).toMatchObject({ id, name: "example.com", sitemapUrl: "https://example.com/sitemap.xml", urlCap: 500 });
+  });
+
+  it("applies explicit options on create and only the given fields later", () => {
+    const id = ensureSite(store, "https://example.com", { name: "Demo", sitemapUrl: "https://example.com/map.xml", urlCap: 50 });
+    const updated = ensureSite(store, "https://example.com", { urlCap: 80 });
+    const row = store.sqlite.prepare("SELECT name, sitemap_url AS sitemapUrl, url_cap AS urlCap FROM sites WHERE id = ?").get(updated) as {
+      name: string; sitemapUrl: string; urlCap: number;
+    };
+    expect(id).toBe(updated);
+    expect(row).toEqual({ name: "Demo", sitemapUrl: "https://example.com/map.xml", urlCap: 80 });
   });
 });
 

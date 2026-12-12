@@ -44,7 +44,7 @@ describe("performanceSection", () => {
   });
 
   it("says it is not included when no file is given", () => {
-    expect(performanceSection([]).missing).toEqual(["Performance: no result file given, so lab and field values are not part of this report."]);
+    expect(performanceSection([]).missing).toEqual(["Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed."]);
   });
 
   it("accepts the content-block form a saved tool result can have", () => {
@@ -104,7 +104,7 @@ describe("merchantSection", () => {
   });
 
   it("says it is not included when no file is given", () => {
-    expect(merchantSection(undefined).missing).toEqual(["Merchant Center: no result file given, so feed issues are not part of this report."]);
+    expect(merchantSection(undefined).missing).toEqual(["Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."]);
   });
 });
 

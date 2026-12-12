@@ -334,6 +334,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "## Counts",
     `- Fetched (no failures): ${fetched.length}, of which HTML pages with status 200: ${ok.length}, of which not HTML: ${fetched.filter(isNotHtml).length}.`,
     `- Robots-blocked (not fetched): ${blocked.length}.`,
+    ...blocked.slice(0, LIST_CAP).map((r) => `- ${r.url} — robots-blocked, not fetched`),
     `- Errors (not fetched): ${errored.length}.${errorCounts.size > 0 ? ` By code: ${[...errorCounts.entries()].map(([c, n]) => `${c} ${n}`).join(", ")}.` : ""}`,
     `- Check: fetched + robots-blocked + errors + not checked = ${fetched.length} + ${blocked.length} + ${errored.length} + ${unchecked.length} = ${rows.length} URLs in the run: ${sumOk ? "matches" : "DOES NOT MATCH"}.`,
     "",
