@@ -9,8 +9,8 @@ import { approveProposal, createProposal } from "./engine.js";
 
 const HOOK = resolve(__dirname, "../../../../hooks/scripts/validate-approval.sh");
 const CLI = `node ${resolve(__dirname, "../../dist/cli.js")}`; // the built CLI, instead of the npm package
-const SITE = "sc-domain:bulmacalig.com";
-const PAYLOAD = { site: SITE, feedpath: "https://www.bulmacalig.com/sitemap.xml" };
+const SITE = "sc-domain:example.com";
+const PAYLOAD = { site: SITE, feedpath: "https://www.example.com/sitemap.xml" };
 const event = (input: Record<string, unknown>) =>
   JSON.stringify({ tool_name: "mcp__plugin_awesome-seo_google__google_gsc_submit_sitemap", tool_input: input });
 
@@ -22,7 +22,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-hook-"));
   dbPath = join(dir, "hook.sqlite");
   store = openStore(dbPath);
-  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.bulmacalig.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
+  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.example.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
 });
 afterEach(() => {
   store.close();
@@ -56,7 +56,7 @@ describe("PreToolUse approval gate", () => {
   it("blocks when the payload changed after approval", () => {
     const { id } = createProposal(store, { siteId: "s1", actionType: "gsc_submit_sitemap", target: SITE, description: "submit", payload: PAYLOAD });
     approveProposal(store, id);
-    expect(runHook(event({ ...PAYLOAD, feedpath: "https://www.bulmacalig.com/other.xml" })).status).toBe(2);
+    expect(runHook(event({ ...PAYLOAD, feedpath: "https://www.example.com/other.xml" })).status).toBe(2);
   });
 
   it("blocks an approved proposal that has expired", () => {

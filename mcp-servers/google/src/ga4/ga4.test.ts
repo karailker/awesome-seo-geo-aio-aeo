@@ -37,9 +37,9 @@ describe("GA4 tools", () => {
   it("lists dimension and metric names", async () => {
     const client = clientWith(() => json({ dimensions: [{ apiName: "pagePath" }], metrics: [{ apiName: "sessions" }] }));
 
-    const result = await ga4Metadata(async () => client, { property_id: "552874034" });
+    const result = await ga4Metadata(async () => client, { property_id: "123456789" });
 
-    expect(result.data).toEqual({ propertyId: "552874034", dimensions: ["pagePath"], metrics: ["sessions"] });
+    expect(result.data).toEqual({ propertyId: "123456789", dimensions: ["pagePath"], metrics: ["sessions"] });
   });
 
   it("writes report rows to JSONL keyed by dimension and metric names", async () => {
@@ -54,13 +54,13 @@ describe("GA4 tools", () => {
     );
 
     const result = await ga4RunReport(async () => client, {
-      property_id: "552874034", start_date: "2026-10-01", end_date: "2026-10-31",
+      property_id: "123456789", start_date: "2026-10-01", end_date: "2026-10-31",
       dimensions: ["pagePath"], metrics: ["sessions"], limit: 100, output_path: "ga4/x.jsonl",
     }, { AWESOME_SEO_DATA_DIR: data });
 
     expect(result.ok).toBe(true);
     const line = JSON.parse(readFileSync(join(data, "ga4", "x.jsonl"), "utf8").trim());
-    expect(line).toMatchObject({ property_id: "552874034", dimensions: { pagePath: "/a" }, metrics: { sessions: 12 } });
+    expect(line).toMatchObject({ property_id: "123456789", dimensions: { pagePath: "/a" }, metrics: { sessions: 12 } });
     rmSync(data, { recursive: true, force: true });
   });
 
@@ -69,7 +69,7 @@ describe("GA4 tools", () => {
     const client = clientWith(() => { called = true; return json({}); });
 
     const result = await ga4RunReport(async () => client, {
-      property_id: "552874034", start_date: "2026-10-01", end_date: "2026-10-31",
+      property_id: "123456789", start_date: "2026-10-01", end_date: "2026-10-31",
       dimensions: ["userId"], metrics: ["sessions"], limit: 10, output_path: "ga4/y.jsonl",
     }, { AWESOME_SEO_DATA_DIR: dir() });
 
@@ -80,7 +80,7 @@ describe("GA4 tools", () => {
   it("maps a 403 from GA4 to PERMISSION_DENIED", async () => {
     const client = clientWith(() => json({ error: { message: "denied" } }, 403));
 
-    const result = await ga4Metadata(async () => client, { property_id: "552874034" });
+    const result = await ga4Metadata(async () => client, { property_id: "123456789" });
 
     expect(result.errors[0]?.code).toBe("PERMISSION_DENIED");
   });

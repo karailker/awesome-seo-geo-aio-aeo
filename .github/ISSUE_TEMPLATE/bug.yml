@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a crash, wrong output, or broken command
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Command run, flags used, and sample output (redact any site URLs or credentials if needed).
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      description: Plugin/core version, Node version, OS (e.g. plugin 0.2.14, Node 22.18, Ubuntu).
+    validations:
+      required: true

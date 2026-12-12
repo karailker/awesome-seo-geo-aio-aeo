@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { addSitemap, hostSummary, indexing, inSearchUrls, listHosts, searchQueries } from "./webmaster-tools.js";
 
 const rec = JSON.parse(readFileSync(new URL("../tests/fixtures/webmaster-live.json", import.meta.url), "utf8"));
-const HOST = "https:www.bulmacalig.com:443";
+const HOST = "https:www.example.com:443";
 const env = { YANDEX_WEBMASTER_TOKEN: "tok-value-for-tests" } as NodeJS.ProcessEnv;
-const HOSTS = { hosts: [{ host_id: HOST, ascii_host_url: "https://www.bulmacalig.com/", verified: false }] };
+const HOSTS = { hosts: [{ host_id: HOST, ascii_host_url: "https://www.example.com/", verified: false }] };
 
 // Routes the recorded responses by path. Anything else is a 404.
 function routed(overrides: Record<string, { status: number; body: unknown }> = {}) {
@@ -38,7 +38,7 @@ describe("Yandex Webmaster tools", () => {
     const r = await listHosts(env, impl);
 
     expect(r.ok).toBe(true);
-    expect(r.data).toEqual([{ hostId: HOST, url: "https://www.bulmacalig.com/", verified: false }]);
+    expect(r.data).toEqual([{ hostId: HOST, url: "https://www.example.com/", verified: false }]);
   });
 
   it("returns the host summary with an unverified-host warning", async () => {
@@ -51,7 +51,7 @@ describe("Yandex Webmaster tools", () => {
   });
 
   it("reports a verified host without the ownership warning", async () => {
-    const hostsVerified = { hosts: [{ host_id: HOST, ascii_host_url: "https://www.bulmacalig.com/", verified: true }] };
+    const hostsVerified = { hosts: [{ host_id: HOST, ascii_host_url: "https://www.example.com/", verified: true }] };
     const { impl } = routed({ [`/user/${rec.user_id}/hosts`]: { status: 200, body: hostsVerified } });
 
     const r = await hostSummary({ host_id: HOST }, env, impl);
@@ -123,7 +123,7 @@ describe("Yandex Webmaster tools", () => {
         const offset = Number(url.searchParams.get("offset"));
         const limit = Number(url.searchParams.get("limit"));
         pages.push(`${offset}/${limit}`);
-        const all = Array.from({ length: 150 }, (_, i) => ({ url: `https://www.bulmacalig.com/p${i}`, last_access: "2026-10-08T00:00:00+03:00" }));
+        const all = Array.from({ length: 150 }, (_, i) => ({ url: `https://www.example.com/p${i}`, last_access: "2026-10-08T00:00:00+03:00" }));
         return new Response(JSON.stringify({ count: 150, samples: all.slice(offset, offset + limit) }), { status: 200 });
       }
       return new Response(JSON.stringify(url.pathname.endsWith("/user/") ? { user_id: rec.user_id } : {}), { status: 200 });
@@ -146,11 +146,11 @@ describe("Yandex Webmaster tools", () => {
       return url.pathname === "/v4/user/" ? new Response(JSON.stringify({ user_id: rec.user_id }), { status: 200 }) : new Response(null, { status: 204 });
     }) as typeof fetch;
 
-    const r = await addSitemap({ host_id: HOST, sitemap_url: "https://www.bulmacalig.com/sitemap.xml" }, env, impl);
+    const r = await addSitemap({ host_id: HOST, sitemap_url: "https://www.example.com/sitemap.xml" }, env, impl);
 
     const post = seen.find((s) => s.method === "POST");
     expect(post?.path).toBe(`/v4/user/${rec.user_id}/hosts/${HOST}/sitemaps`);
-    expect(JSON.parse(post?.body ?? "{}")).toEqual({ url: "https://www.bulmacalig.com/sitemap.xml" });
+    expect(JSON.parse(post?.body ?? "{}")).toEqual({ url: "https://www.example.com/sitemap.xml" });
     expect(r).toMatchObject({ ok: true, data: { submitted: true } });
   });
 });

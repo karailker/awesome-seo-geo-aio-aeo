@@ -25,7 +25,7 @@ const CONFIG: StubServerConfig = {
 };
 
 const asText = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
-const site = z.string().min(1).describe("Site URL as registered in Bing, e.g. https://bulmacalig.com/");
+const site = z.string().min(1).describe("Site URL as registered in Bing, e.g. https://example.com/");
 
 serveMcp(CONFIG.name, CONFIG.version, (server) => {
   server.registerTool(

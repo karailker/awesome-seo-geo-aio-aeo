@@ -7,7 +7,7 @@ import { mapPsi } from "./psi.js";
 import { cruxHistory, cruxQuery, lighthouseLocalRun, psiRun, saveResult } from "./tools.js";
 import { PerfError } from "./errors.js";
 
-const psiRaw = JSON.parse(readFileSync(new URL("../tests/fixtures/psi-mobile-www-bulmacalig.json", import.meta.url), "utf8"));
+const psiRaw = JSON.parse(readFileSync(new URL("../tests/fixtures/psi-mobile-example.json", import.meta.url), "utf8"));
 const cruxRaw = JSON.parse(readFileSync(new URL("../tests/fixtures/crux-origin-phone.json", import.meta.url), "utf8"));
 
 const KEY = "test-key-value-123456";
@@ -72,7 +72,7 @@ describe("psi_run tool", () => {
   it("returns the mapped envelope and never includes the key", async () => {
     const { impl, calls } = fetchReturning(200, psiRaw);
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile" }, env, impl);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile" }, env, impl);
 
     expect(result.ok).toBe(true);
     expect(result.source).toBe("psi");
@@ -84,7 +84,7 @@ describe("psi_run tool", () => {
   it("fails before any request when the key is not set", async () => {
     const { impl, calls } = fetchReturning(200, psiRaw);
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile", fallback_local: false }, {}, impl);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile", fallback_local: false }, {}, impl);
 
     expect(result.errors[0]?.code).toBe("AUTH_MISSING");
     expect(calls).toHaveLength(0);
@@ -93,7 +93,7 @@ describe("psi_run tool", () => {
   it("reports quota exhaustion as QUOTA_EXCEEDED without the upstream body", async () => {
     const { impl } = fetchReturning(429, { error: { message: `quota for key ${KEY}` } });
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile", fallback_local: false }, env, impl);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile", fallback_local: false }, env, impl);
 
     expect(result.errors[0]?.code).toBe("QUOTA_EXCEEDED");
     expect(JSON.stringify(result)).not.toContain(KEY);
@@ -135,7 +135,7 @@ describe("CrUX mapping and tool", () => {
   it("reports a blocked key as PERMISSION_DENIED", async () => {
     const { impl } = fetchReturning(403, { error: { message: "blocked" } });
 
-    const result = await cruxQuery({ origin: "https://www.bulmacalig.com" }, env, impl);
+    const result = await cruxQuery({ origin: "https://www.example.com" }, env, impl);
 
     expect(result.errors[0]?.code).toBe("PERMISSION_DENIED");
   });
@@ -162,9 +162,9 @@ describe("local Lighthouse fallback", () => {
       return localLhr;
     };
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile" }, env, impl, runner);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile" }, env, impl, runner);
 
-    expect(calls).toEqual(["https://www.bulmacalig.com/"]);
+    expect(calls).toEqual(["https://www.example.com/"]);
     expect(result.ok).toBe(true);
     expect(result.source).toBe("lighthouse-local");
     expect(result.warnings[0]).toContain("QUOTA_EXCEEDED");
@@ -176,7 +176,7 @@ describe("local Lighthouse fallback", () => {
     const { impl, calls } = fetchReturning(200, psiRaw);
     const runner = async () => localLhr;
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile" }, {}, impl, runner);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile" }, {}, impl, runner);
 
     expect(calls).toHaveLength(0);
     expect(result.source).toBe("lighthouse-local");
@@ -188,7 +188,7 @@ describe("local Lighthouse fallback", () => {
     let called = false;
 
     const result = await psiRun(
-      { url: "https://www.bulmacalig.com/", strategy: "mobile", fallback_local: false },
+      { url: "https://www.example.com/", strategy: "mobile", fallback_local: false },
       env,
       impl,
       async () => {
@@ -221,14 +221,14 @@ describe("local Lighthouse fallback", () => {
       throw new PerfError("UPSTREAM_ERROR", "Chrome could not be started", false);
     };
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile" }, env, impl, runner);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile" }, env, impl, runner);
 
     expect(result.ok).toBe(false);
     expect(result.errors.map((e) => e.code)).toEqual(["UPSTREAM_ERROR", "QUOTA_EXCEEDED"]);
   });
 
   it("local lab output never contains field values", async () => {
-    const result = await lighthouseLocalRun({ url: "https://www.bulmacalig.com/", strategy: "desktop" }, async () => localLhr);
+    const result = await lighthouseLocalRun({ url: "https://www.example.com/", strategy: "desktop" }, async () => localLhr);
 
     expect(result.source).toBe("lighthouse-local");
     const data = result.data as { lab: Record<string, unknown>; field: unknown };
@@ -242,7 +242,7 @@ describe("fallback on PSI rejecting the key", () => {
     const { impl } = fetchReturning(400, { error: { message: "API key not valid" } });
     const runner = async () => psiRaw.lighthouseResult;
 
-    const result = await psiRun({ url: "https://www.bulmacalig.com/", strategy: "mobile" }, env, impl, runner);
+    const result = await psiRun({ url: "https://www.example.com/", strategy: "mobile" }, env, impl, runner);
 
     expect(result.source).toBe("lighthouse-local");
     expect(result.warnings[0]).toContain("INVALID_INPUT");
@@ -264,7 +264,7 @@ describe("CrUX history", () => {
   it("returns one aligned field series per metric, with null for missing periods and absent metrics left out", async () => {
     const { impl, calls } = fetchReturning(200, history);
 
-    const result = await cruxHistory({ origin: "https://www.bulmacalig.com", periods: 3 }, env, impl);
+    const result = await cruxHistory({ origin: "https://www.example.com", periods: 3 }, env, impl);
 
     const data = result.data as { periods: { start: string; end: string }[]; series: Record<string, (number | null)[]> };
     expect(data.periods).toHaveLength(3);

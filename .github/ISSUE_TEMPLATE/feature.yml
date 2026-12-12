@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a new check, data source, or CLI/plugin improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What SEO/GEO/AIO/AEO gap does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and verification
+      description: What observation proves this finding, and how can it be tested offline?
+    validations:
+      required: true

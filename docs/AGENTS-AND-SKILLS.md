@@ -39,7 +39,7 @@ Claude Code loads skills one folder deep, so every `skills/<domain>/` is listed 
 | `analytics/organic-attribution` | built | GA4 sessions and pages for the period. |
 | `analytics/ai-referral-traffic` | built | AI host list in `knowledge/ai-referrers.md`. |
 | `performance/cwv-diagnosis` | built | Field first, then lab; local fallback is lab only. |
-| `ecommerce/merchant-feed-health` | built | Verified live on the erolav Merchant account. |
+| `ecommerce/merchant-feed-health` | built | Verified live on a test Merchant account. |
 | `intelligence/evidence-validation` | built (in code) | `validateFindings`. |
 | `intelligence/report-generation` | built (in code) | `buildSeoAuditReport` and `buildGeoReport`. |
 

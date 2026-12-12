@@ -1,5 +1,7 @@
 # Awesome SEO / GEO / AIO / AEO
 
+[![CI](https://github.com/karailker/awesome-seo-geo-aio-aeo/actions/workflows/ci.yml/badge.svg)](https://github.com/karailker/awesome-seo-geo-aio-aeo/actions/workflows/ci.yml)
+
 A Claude Code plugin that audits one website across SEO (Search Engine Optimization), GEO (Generative Engine Optimization), AIO (AI Optimization, AI discoverability), and AEO (Answer Engine Optimization). It combines sitemap discovery, a local crawl, Google Search Console, GA4, Bing Webmaster, Yandex Metrica and Webmaster, PageSpeed Insights, and CrUX. Reports are in English, and every finding cites the observations behind it.
 
 Local-first: data stays in a SQLite file in your project folder. Write actions to search engines (sitemap submit, URL submit) need an approved proposal, and a hook blocks them until one exists.
@@ -113,7 +115,7 @@ corepack pnpm -r test         # Vitest
 cd mcp-servers/crawl && uv sync && uv run pytest
 ```
 
-One command checks everything: `corepack pnpm verify` (build, typecheck, all tests including the plugin structure checks, and the crawler tests). `corepack pnpm evaluate` prints precision and recall of the report rules on the golden dataset (`docs/EVALUATION.md`). Before a release run `corepack pnpm release:check`: it checks versions, npm state, packed dependencies, the tag and the git state, and prints the publish commands without an OTP.
+One command checks everything: `pnpm verify` (build, typecheck, all tests including the plugin structure checks, and the crawler tests). `pnpm evaluate` prints precision and recall of the report rules on the golden dataset (`docs/EVALUATION.md`). Before a release run `pnpm release:check`: it checks versions, npm state, packed dependencies, the tag and the git state, and prints the publish commands without an OTP.
 
 Repo scripts: `pnpm db:migrate`, `pnpm db:seed`, `pnpm sitemap:ingest`, `pnpm crawl:ingest`, `pnpm seo:audit`, `pnpm geo:audit`, `pnpm approval` (they run `packages/core/dist/cli.js`).
 
@@ -151,7 +153,11 @@ Plugin updates reach users through the marketplace: `claude plugin marketplace u
 - `docs/DATA-MODEL.md`: SQLite tables
 - `docs/AGENTS-AND-SKILLS.md`: agents, skills, commands, status
 - `docs/SECURITY-AND-APPROVAL.md`: credentials, approval flow, hook, crawler policy
-- `STATUS.md`: current state, live checks, known gaps, open decisions
+- `STATUS.md`: current state, known gaps
+- `CHANGELOG.md`: release history
+- `CONTRIBUTING.md`: setup, verification, adding golden evaluation cases
+- `SECURITY.md`: vulnerability reporting and write-tool policy
+- [Report a bug or false positive](https://github.com/karailker/awesome-seo-geo-aio-aeo/issues/new/choose)
 
 ## License
 

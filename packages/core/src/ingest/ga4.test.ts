@@ -7,7 +7,7 @@ import { ingestGa4Jsonl } from "./ga4.js";
 
 const RUN = readFileSync(new URL("../../tests/fixtures/ga4/pages-2026-10.jsonl", import.meta.url), "utf8");
 const SITE_ID = "site-1";
-const ORIGIN = "https://www.bulmacalig.com";
+const ORIGIN = "https://www.example.com";
 
 let dir: string;
 let store: Store;
@@ -52,7 +52,7 @@ describe("ingestGa4Jsonl", () => {
   });
 
   it("stores rows without a page dimension as site-level observations", () => {
-    const siteRow = JSON.stringify({ run_id: "r1", collected_at: "2026-11-05T00:00:00Z", property_id: "552874034", period_start: "2026-10-01", period_end: "2026-10-31", dimensions: {}, metrics: { sessions: 1000 } });
+    const siteRow = JSON.stringify({ run_id: "r1", collected_at: "2026-11-05T00:00:00Z", property_id: "123456789", period_start: "2026-10-01", period_end: "2026-10-31", dimensions: {}, metrics: { sessions: 1000 } });
 
     ingestGa4Jsonl(store, SITE_ID, ORIGIN, siteRow);
 

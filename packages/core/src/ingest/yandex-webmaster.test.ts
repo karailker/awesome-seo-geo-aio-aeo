@@ -12,7 +12,7 @@ let store: Store;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-yw-"));
   store = openStore(join(dir, "y.sqlite"));
-  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.bulmacalig.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
+  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.example.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
 });
 afterEach(() => {
   store.close();
@@ -28,7 +28,7 @@ describe("ingestYandexWebmasterJsonl", () => {
       .get() as { entity_id: string; value: number; freshness: string };
     expect(row.value).toBe(1);
     expect(row.freshness).toBe("snapshot");
-    expect(row.entity_id).toContain("bulmacalig.com/");
+    expect(row.entity_id).toContain("example.com/");
   });
 
   it("is idempotent for the same snapshot", () => {

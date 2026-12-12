@@ -37,8 +37,8 @@ describe("Bing tools", () => {
       { __type: "x", Date: "/Date(1793491200000)/", Impressions: 7, Clicks: 2 },
     ] });
 
-    const all = await searchStats({ site: "https://bulmacalig.com/" }, env, impl);
-    const one = await searchStats({ site: "https://bulmacalig.com/", start_date: "2026-11-02", end_date: "2026-11-02" }, env, impl);
+    const all = await searchStats({ site: "https://example.com/" }, env, impl);
+    const one = await searchStats({ site: "https://example.com/", start_date: "2026-11-02", end_date: "2026-11-02" }, env, impl);
 
     expect((all.data as { rows: { date: string }[] }).rows.map((x) => x.date)).toEqual(["2026-11-01", "2026-11-02"]);
     expect((one.data as { rows: { date: string }[] }).rows.map((x) => x.date)).toEqual(["2026-11-02"]);
@@ -47,7 +47,7 @@ describe("Bing tools", () => {
   it("sends the key as a query parameter, and never includes it in errors", async () => {
     const { impl, calls } = fake({}, 403);
 
-    const r = await searchStats({ site: "https://bulmacalig.com/" }, env, impl);
+    const r = await searchStats({ site: "https://example.com/" }, env, impl);
 
     expect(calls[0]).toContain(`apikey=${KEY}`);
     expect(r.errors[0]?.code).toBe("PERMISSION_DENIED");
@@ -57,7 +57,7 @@ describe("Bing tools", () => {
   it("reports a missing key without a request", async () => {
     const { impl, calls } = fake({});
 
-    const r = await pageStats({ site: "https://bulmacalig.com/" }, {} as NodeJS.ProcessEnv, impl);
+    const r = await pageStats({ site: "https://example.com/" }, {} as NodeJS.ProcessEnv, impl);
 
     expect(r.errors[0]?.code).toBe("AUTH_MISSING");
     expect(calls).toHaveLength(0);
@@ -66,17 +66,17 @@ describe("Bing tools", () => {
   it("maps recorded page stats with page URLs and the observed period", async () => {
     const { impl } = fake({ GetPageStats: live.page_stats });
 
-    const r = await pageStats({ site: "https://bulmacalig.com/" }, env, impl);
+    const r = await pageStats({ site: "https://example.com/" }, env, impl);
 
     const d = r.data as { rows: { page: string; impressions: number }[]; period: { start: string; end: string } };
-    expect(d.rows[0]?.page).toBe("https://www.bulmacalig.com/");
+    expect(d.rows[0]?.page).toBe("https://www.example.com/");
     expect(d.period.start <= d.period.end).toBe(true);
   });
 
   it("returns URL info with dates converted", async () => {
     const { impl } = fake({ GetUrlInfo: live.url_info });
 
-    const r = await urlInfo({ site: "https://bulmacalig.com/", url: "https://www.bulmacalig.com/" }, env, impl);
+    const r = await urlInfo({ site: "https://example.com/", url: "https://www.example.com/" }, env, impl);
 
     const info = (r.data as { info: Record<string, unknown> }).info;
     expect(info).not.toHaveProperty("__type");
@@ -98,10 +98,10 @@ describe("Bing tools", () => {
     const prev = process.env.AWESOME_SEO_DATA_DIR;
     process.env.AWESOME_SEO_DATA_DIR = data;
     try {
-      const r = await pageStats({ site: "https://bulmacalig.com/", output_path: "bing/pages.jsonl" }, { ...env, AWESOME_SEO_DATA_DIR: data }, impl);
+      const r = await pageStats({ site: "https://example.com/", output_path: "bing/pages.jsonl" }, { ...env, AWESOME_SEO_DATA_DIR: data }, impl);
       expect(r.ok).toBe(true);
       const line = JSON.parse(readFileSync(join(data, "bing", "pages.jsonl"), "utf8").split("\n")[0] as string);
-      expect(line.dimensions.page).toBe("https://www.bulmacalig.com/");
+      expect(line.dimensions.page).toBe("https://www.example.com/");
       expect(line.metrics).toHaveProperty("impressions");
     } finally {
       process.env.AWESOME_SEO_DATA_DIR = prev;
@@ -120,12 +120,12 @@ describe("Bing tools", () => {
       return new Response(JSON.stringify({ d: true }), { status: 200 });
     }) as typeof fetch;
 
-    const r = await submitUrl({ site: "https://bulmacalig.com/", url: "https://www.bulmacalig.com/kare" }, env, impl);
+    const r = await submitUrl({ site: "https://example.com/", url: "https://www.example.com/kare" }, env, impl);
 
     expect(calls[0]).toContain("/SubmitUrl?");
     expect(calls[0]).toContain(`apikey=${KEY}`);
     expect(methods[0]).toBe("POST");
-    expect(JSON.parse(bodies[0] ?? "{}")).toEqual({ siteUrl: "https://bulmacalig.com/", url: "https://www.bulmacalig.com/kare" });
+    expect(JSON.parse(bodies[0] ?? "{}")).toEqual({ siteUrl: "https://example.com/", url: "https://www.example.com/kare" });
     expect(r).toMatchObject({ ok: true, data: { submitted: true } });
   });
 

@@ -6,14 +6,14 @@ import { metricaReport } from "./tools.js";
 const raw = JSON.parse(readFileSync(new URL("../tests/fixtures/metrica-report.json", import.meta.url), "utf8"));
 const TOKEN = "secret-token-value-123";
 const q: MetricaQuery = {
-  counterId: "113337943",
+  counterId: "987654321",
   metrics: ["ym:s:visits", "ym:s:users"],
   dimensions: ["ym:s:trafficSource"],
   date1: "2026-10-01",
   date2: "2026-10-31",
   limit: 100,
 };
-const env = { YANDEX_METRICA_TOKEN: TOKEN, YANDEX_METRICA_COUNTER_ID: "113337943" } as NodeJS.ProcessEnv;
+const env = { YANDEX_METRICA_TOKEN: TOKEN, YANDEX_METRICA_COUNTER_ID: "987654321" } as NodeJS.ProcessEnv;
 
 function fetchReturning(status: number, body: unknown) {
   const calls: { url: string; headers: Record<string, string> }[] = [];
@@ -43,7 +43,7 @@ describe("Metrica request", () => {
 
     await runMetricaQuery(impl, TOKEN, q);
 
-    expect(calls[0]?.url).toContain("ids=113337943");
+    expect(calls[0]?.url).toContain("ids=987654321");
     expect(calls[0]?.url).not.toContain(TOKEN);
     expect(calls[0]?.headers.Authorization).toBe(`OAuth ${TOKEN}`);
   });
@@ -86,7 +86,7 @@ describe("mapping and tool", () => {
   it("reports a missing token as AUTH_MISSING without a request", async () => {
     const { impl, calls } = fetchReturning(200, raw);
 
-    const result = await metricaReport({ date1: "2026-10-01", date2: "2026-10-31", metrics: q.metrics, dimensions: [], limit: 100 }, { YANDEX_METRICA_COUNTER_ID: "113337943" } as NodeJS.ProcessEnv, impl);
+    const result = await metricaReport({ date1: "2026-10-01", date2: "2026-10-31", metrics: q.metrics, dimensions: [], limit: 100 }, { YANDEX_METRICA_COUNTER_ID: "987654321" } as NodeJS.ProcessEnv, impl);
 
     expect(result.errors[0]?.code).toBe("AUTH_MISSING");
     expect(calls).toHaveLength(0);
