@@ -44,7 +44,7 @@ describe("performanceSection", () => {
   });
 
   it("says it is not included when no file is given", () => {
-    expect(performanceSection([]).missing).toEqual(["Performance: no result file given, so lab and field values are not part of this report."]);
+    expect(performanceSection([]).missing).toEqual(["Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report."]);
   });
 
   it("accepts the content-block form a saved tool result can have", () => {

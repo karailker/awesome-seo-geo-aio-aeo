@@ -468,4 +468,20 @@ describe("fixes", () => {
     expect(r.status).not.toBe(0);
     expect(r.stderr).toContain("outside the working directory");
   });
+
+  it("creates the site when audit runs on an empty database", () => {
+    const fresh = join(dir, "empty.sqlite");
+    const r = spawnSync("node", [CLI, "audit", "--origin", ORIGIN, "--mode", "quick"], {
+      env: { ...process.env, AWESOME_SEO_DB: fresh },
+      encoding: "utf8",
+    });
+    expect(r.status, r.stderr).toBe(1);
+    expect(r.stderr).toContain("No crawl run found");
+    const check = openStore(fresh);
+    const versions = check.sqlite.prepare("SELECT version FROM schema_migrations").pluck().all();
+    const row = check.sqlite.prepare("SELECT canonical_origin AS origin FROM sites").get() as { origin: string };
+    check.close();
+    expect(versions).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(row.origin).toBe(ORIGIN);
+  });
 });
