@@ -159,3 +159,49 @@ describe("plugin manifests and hook", () => {
     expect(existsSync(join(ROOT, "hooks/scripts/validate-approval.sh"))).toBe(true);
   });
 });
+
+describe("documentation consistency", () => {
+  const DOCS = ["README.md", "STATUS.md", "docs/ARCHITECTURE.md"];
+  const knownCommands = new Set(COMMANDS.map((f) => f.split("/").pop()!.replace(/\.md$/, "")));
+  const knownAgents = new Set(AGENTS.map((f) => f.split("/").pop()!.replace(/\.md$/, "")));
+  const knownSkills = new Set(SKILLS.map((f) => f.split("/").slice(-3, -1).join("/")));
+  const skillDomains = new Set(["seo", "geo", "aio", "aeo", "analytics", "performance", "ecommerce", "intelligence"]);
+
+  it("does not reference nonexistent commands, agents, or skills in core docs", () => {
+    const bad: string[] = [];
+    for (const file of DOCS) {
+      const text = read(file);
+      for (const m of text.matchAll(/`\/([a-z]+-[a-z-]+)(?:\s[^`]*)?`/g)) {
+        if (!knownCommands.has(m[1]!)) bad.push(`${file}: command /${m[1]}`);
+      }
+      for (const line of text.split("\n")) {
+        if (/not built/i.test(line)) continue;
+        for (const m of line.matchAll(/`([a-z]+-(?:analyst|auditor|orchestrator))`/g)) {
+          if (!knownAgents.has(m[1]!)) bad.push(`${file}: agent ${m[1]}`);
+        }
+        for (const m of line.matchAll(/`([a-z]+\/[a-z-]+)`/g)) {
+          const [domain] = m[1]!.split("/");
+          if (skillDomains.has(domain!) && !knownSkills.has(m[1]!)) bad.push(`${file}: skill ${m[1]}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("uses matching Node engine versions across package.json, README.md, and .nvmrc", () => {
+    const rootEngine = JSON.parse(read("package.json")).engines?.node as string;
+    const coreEngine = JSON.parse(read("packages/core/package.json")).engines?.node as string;
+    const nvmrc = read(".nvmrc").trim();
+    const minVersion = rootEngine.replace(/^>=/, "");
+    expect(rootEngine).toBe(coreEngine);
+    expect(nvmrc).toBe(minVersion);
+    expect(read("README.md")).toContain(`Node.js ${minVersion}`);
+  });
+
+  it("enforces a CHANGELOG.md entry for the current plugin version", () => {
+    const version = JSON.parse(read(".claude-plugin/plugin.json")).version as string;
+    const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## \\[${escaped}\\]`, "m"));
+    expect(read("scripts/release-check.mjs")).toContain("CHANGELOG.md");
+  });
+});
