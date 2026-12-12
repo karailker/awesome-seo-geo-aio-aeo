@@ -2,20 +2,22 @@
 
 Project-defined notes for Phase 1 item 1.4. These are not ranking factors.
 
-## What was measured
+Measured on 2026-12-12 with Node v24.22.0 and uv 0.12.17. No shared cache was deleted.
 
-On 2026-12-12, in this worktree:
+| Command | Cache | Time | Exit |
+|---|---|---|---|
+| `npx --yes --package @karailker/awesome-seo-core@0.2.15 awesome-seo config --init --origin https://example.com` | fresh npm cache | 19.3 s | 0 |
+| same command | same cache again | 0.76 s | 0 |
+| `npx --yes --package @karailker/awesome-seo-mcp-google@0.2.5` until MCP `initialize` | fresh npm cache | 20.2 s | 0 |
+| same Google server | same cache again | 0.75 s | 0 |
+| `npx --yes --package @karailker/awesome-seo-mcp-bing@0.2.5` until MCP `initialize` | fresh npm cache | 20.9 s | 0 |
+| same Bing server | same cache again | 0.77 s | 0 |
+| `uv run --directory mcp-servers/crawl crawl-server --help` | existing project `.venv` | 0.51 s | 0 |
 
-| Command | Result |
-|---|---|
-| `npx --yes --package @karailker/awesome-seo-core@0.2 awesome-seo --help` cold cache | 22.34 s, exit 1 because the CLI has no `--help` command |
-| same command, warm cache | 1.06 s, exit 1 for the same reason |
-| `uv run --directory mcp-servers/crawl crawl-server --help` | 0.87 s, but it reused an existing `.venv`, so it is not a clean-cache number |
-
-The four published MCP packages were not measured. Auto mode blocked running those published packages from a clean npm cache. No shared cache was deleted.
+Yandex, performance, and a fully empty uv cache were not timed. A later `npx` run for those two packages was stopped by the command classifier before it started. The measured cold starts are the npm download. A warm start is under 1 second.
 
 ## node:sqlite
 
-`better-sqlite3` stays. Node 22.18 includes `node:sqlite`, which would remove the native build, but Drizzle in this repo is wired to `better-sqlite3`. Switching engines is a storage change and needs a separate decision. The numbers above do not show that the native module is the cold-start cost; the failed `npx` run spent most of its time downloading the package.
+`better-sqlite3` stays. Node 22.18 includes `node:sqlite`, which would drop the native build, but Drizzle here is wired to `better-sqlite3`. Switching is a storage change and needs a separate decision. A warm core start is 0.76 s, so the native module is not what makes the first run slow.
 
-Do not treat these timings as a CI gate. Network and cache state move them.
+Do not treat these timings as a CI gate.
