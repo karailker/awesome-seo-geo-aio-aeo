@@ -1,0 +1,43 @@
+# Development
+
+Engineering notes moved out of the README. The product page stays short.
+
+## Checkout
+
+```bash
+git clone https://github.com/karailker/awesome-seo-geo-aio-aeo.git && cd awesome-seo-geo-aio-aeo
+corepack pnpm install
+corepack pnpm -r build
+corepack pnpm -r test
+cd mcp-servers/crawl && uv sync && uv run pytest
+```
+
+`pnpm verify` builds, typechecks, and runs the TypeScript and crawler tests. `pnpm evaluate` prints precision and recall on the golden dataset (`docs/EVALUATION.md`). `pnpm examples` regenerates `examples/reports/` from the local demo site. `pnpm release:check` checks versions, npm state, the changelog, and the tag, and prints publish commands without an OTP.
+
+Load a local checkout in Claude Code with `claude --plugin-dir .`.
+
+## CLI
+
+`awesome-seo` lives in `@karailker/awesome-seo-core`. The database defaults to `./data/awesome-seo.sqlite` (`AWESOME_SEO_DB`). Commands that take `--origin` create the site row. `migrate` and `seed` remain for an explicit setup.
+
+| Command | Role |
+|---|---|
+| `migrate`, `seed` | Schema and the one site row |
+| `sitemap-ingest`, `crawl-ingest` | JSONL into SQLite |
+| `audit` | Combined report, `--mode quick` or `deep` |
+| `technical-audit`, `geo-audit`, `seo-audit` | One section |
+| `config` | `awesome-seo.json` |
+| `approval` | Write proposals |
+
+## Layout
+
+- `packages/core`: the only SQLite writer, reports, approval, CLI.
+- `mcp-servers/google`, `yandex`, `bing`, `performance`: TypeScript MCP servers.
+- `mcp-servers/crawl`: Python crawler, started with `uv`.
+- `.claude-plugin/`, `commands/`, `agents/`, `skills/`, `hooks/`: the Claude Code plugin.
+- `examples/demo-site`: fixture with known defects. `examples/reports/`: generated samples.
+- `docs/`: design and method. `docs/showcase/site-check.tape`: the README recording script.
+
+## Publishing
+
+Packages publish under `@karailker`. From a package directory: `corepack pnpm publish --access public --no-git-checks --otp=<code>`. Do not commit an OTP. Plugin updates go through the marketplace, then a reinstall and a Claude Code restart.

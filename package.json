@@ -20,6 +20,7 @@
     "approval": "node packages/core/dist/cli.js approval",
     "verify": "pnpm -r build && pnpm -r typecheck && pnpm -r test && cd mcp-servers/crawl && uv run pytest -q",
     "release:check": "node scripts/release-check.mjs",
-    "evaluate": "pnpm -C packages/core exec vitest run src/evaluation.test.ts"
+    "evaluate": "pnpm -C packages/core exec vitest run src/evaluation.test.ts",
+    "examples": "node scripts/examples.mjs"
   }
 }
