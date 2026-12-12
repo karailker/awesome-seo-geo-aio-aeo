@@ -1,10 +1,10 @@
 {
-  "id": "https://www.bulmacalig.com/",
+  "id": "https://www.example.com/",
   "loadingExperience": {
     "metrics": {}
   },
   "lighthouseResult": {
-    "finalUrl": "https://www.bulmacalig.com/",
+    "finalUrl": "https://www.example.com/",
     "categories": {
       "performance": {
         "score": 0.83

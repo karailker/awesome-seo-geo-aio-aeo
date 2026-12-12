@@ -12,7 +12,7 @@ let store: Store;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-metrica-"));
   store = openStore(join(dir, "m.sqlite"));
-  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.bulmacalig.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
+  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.example.com", sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
 });
 afterEach(() => {
   store.close();
@@ -29,7 +29,7 @@ describe("ingestMetricaJsonl", () => {
     const direct = store.sqlite
       .prepare("SELECT value, entity_type, entity_id FROM observations WHERE source = 'yandex_metrica' AND metric = 'ym:s:visits' AND dimensions_json LIKE '%Direct traffic%'")
       .get();
-    expect(direct).toEqual({ value: 235, entity_type: "site", entity_id: "113337943" });
+    expect(direct).toEqual({ value: 235, entity_type: "site", entity_id: "987654321" });
   });
 
   it("is idempotent for the same period", () => {

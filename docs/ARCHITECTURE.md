@@ -49,8 +49,9 @@ PSI (primary) / local Lighthouse (fallback) ──► performance MCP ─┘
 
 ## Agent model
 
-- `seo-orchestrator` plans, selects the needed domain agents, runs independent work in parallel, and synthesizes.
-- Domain agents do not message each other. Intermediate results are stored via `core` and returned to the orchestrator.
+- Five domain agents are built: `search-analyst`, `traffic-analyst`, `visibility-analyst`, `performance-analyst`, and `evidence-auditor`.
+- Commands (`/seo-audit`, `/site-check`, `/site-audit`, and the domain commands) invoke the needed domain agents directly; a separate `seo-orchestrator` agent is not built.
+- Domain agents do not message each other. Intermediate results are stored via `core` and returned to the calling command.
 - `evidence-auditor` runs last and checks evidence coverage and consistency before the report is written.
 
 ## Language split
@@ -71,22 +72,20 @@ PSI (primary) / local Lighthouse (fallback) ──► performance MCP ─┘
 | D6 | GEO/AIO/AEO from crawl and search/analytics data in v1 | No AI platform prompt-testing API in v1 scope; prompt-based measurement deferred |
 | D7 | English outputs | Project language; user may converse in another language |
 
-## Status (2026-11-05)
+## Status (2026-12-12)
 
-Implemented: all five MCP servers with read tools; core store, ingest, reports, and the approval engine; the PreToolUse gate for three write tools; agents, skills, and commands listed in `docs/AGENTS-AND-SKILLS.md`.
+Implemented: all five MCP servers with read tools (including Merchant Center read tools from P9 and opt-in `render=true` JS rendering in the crawler); core store, ingest, reports, and the approval engine; the PreToolUse gate for write tools; agents, skills, and commands listed in `docs/AGENTS-AND-SKILLS.md`.
 
 Deviations from the original design:
-- The Merchant Center part (P9) is deferred, because the site sells no products.
 - The write gate runs as a PreToolUse hook that reads the same SQLite database as core. It does not call an MCP server.
-- Crawl and reports use local fixtures in tests. Live checks were run read-only, plus three approved writes.
+- Crawl and reports use local fixtures in tests. Live checks were run read-only, plus approved writes.
 - Yandex Webmaster per-URL data is an in-search snapshot, not a dated report.
 
-Distribution (open): the MCP servers need a build step, and the crawler needs `uv sync`. Build outputs are not in git. See `STATUS.md`, open decisions.
+Distribution (open): the MCP servers need a build step, and the crawler needs `uv sync`. Build outputs are not in git. See `STATUS.md`.
 
 ## Deferred (not in v1)
 
 - Prompt-based AI visibility measurement (ChatGPT, Gemini, Perplexity)
-- JavaScript rendering in the crawler (Playwright)
 - Multi-site management
 - Scheduled monitoring and alerts
 - Dashboard app

@@ -6,14 +6,14 @@ import { openStore, upsertSite, type Store } from "../db/store.js";
 import { approveProposal, canonicalJson, createProposal, findExecutable, payloadHash, recordExecution, rejectProposal } from "./engine.js";
 
 const T0 = new Date("2026-11-05T10:00:00Z");
-const payload = { site: "sc-domain:bulmacalig.com", feedpath: "https://www.bulmacalig.com/sitemap.xml" };
+const payload = { site: "sc-domain:example.com", feedpath: "https://www.example.com/sitemap.xml" };
 let dir: string;
 let store: Store;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-approval-"));
   store = openStore(join(dir, "a.sqlite"));
-  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.bulmacalig.com", sitemapUrl: null, urlCap: 500, createdAt: T0.toISOString() });
+  upsertSite(store, { id: "s1", name: "Example", canonicalOrigin: "https://www.example.com", sitemapUrl: null, urlCap: 500, createdAt: T0.toISOString() });
 });
 afterEach(() => {
   store.close();
@@ -54,7 +54,7 @@ describe("approval gate", () => {
     const { id } = propose();
     approveProposal(store, id, T0);
 
-    const changed = { ...payload, feedpath: "https://www.bulmacalig.com/other.xml" };
+    const changed = { ...payload, feedpath: "https://www.example.com/other.xml" };
     expect(findExecutable(store, { actionType: "gsc_submit_sitemap", target: payload.site, payload: changed, now: T0 })).toMatchObject({ ok: false });
   });
 

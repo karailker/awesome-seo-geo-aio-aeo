@@ -24,6 +24,15 @@ const marketplace = json(".claude-plugin/marketplace.json");
 if (marketplace.plugins[0].version !== plugin.version) fail(`plugin.json ${plugin.version} and marketplace.json ${marketplace.plugins[0].version} differ`);
 const tag = `v${plugin.version}`;
 if (!run("git", ["tag", "--list", tag])) notes.push(`tag ${tag} does not exist yet: git tag -a ${tag} -m "awesome-seo plugin ${plugin.version}" && git push origin ${tag}`);
+try {
+  const changelog = readFileSync(join(ROOT, "CHANGELOG.md"), "utf8");
+  const escaped = plugin.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!new RegExp(`^## \\[${escaped}\\]`, "m").test(changelog)) {
+    fail(`CHANGELOG.md has no entry for version ${plugin.version}`);
+  }
+} catch {
+  fail("CHANGELOG.md is missing or unreadable");
+}
 
 // 2. Git state
 if (run("git", ["status", "--porcelain"])) fail("working tree has uncommitted changes");

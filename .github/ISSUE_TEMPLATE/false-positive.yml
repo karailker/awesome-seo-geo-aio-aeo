@@ -1,0 +1,25 @@
+name: False positive
+description: Report a finding flagged on a page where it should not apply
+labels: ["false-positive"]
+body:
+  - type: input
+    id: finding_id
+    attributes:
+      label: Finding ID
+      description: e.g. geo-thin-content, technical-noindex, aeo-missing-recommended
+    validations:
+      required: true
+  - type: textarea
+    id: page_context
+    attributes:
+      label: Page HTML or schema snippet
+      description: Minimal anonymized HTML, JSON-LD, or crawl record that triggered the finding.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Why this is a false positive
+      description: Explain what the rule missed (we turn confirmed false positives into golden evaluation cases).
+    validations:
+      required: true
