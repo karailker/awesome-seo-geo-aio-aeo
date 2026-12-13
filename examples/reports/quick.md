@@ -86,7 +86,7 @@
 
 ## Status problems
 - URLs with an error status: 1.
-- http://demo.local/pages/not-found.html — 404 NOT_FOUND [row d5d87583-9037-41ee-89e4-fa5158522596]
+- http://demo.local/pages/not-found.html — 404 NOT_FOUND [row]
 
 ## Redirects
 - URLs with one or more redirect hops: 0.
@@ -94,14 +94,14 @@
 
 ## Canonical
 - Missing canonical (200 pages): 8.
-- http://demo.local/ — no canonical link [row 6d12f4df-c907-4517-9d9f-713a4cdc44a6]
-- http://demo.local/pages/broken-link.html — no canonical link [row 056b65e1-3aba-436e-8fbc-9c9715df8c5a]
-- http://demo.local/pages/duplicate-title-b.html — no canonical link [row bf95c27b-611e-4b1d-a36b-4f557000455d]
-- http://demo.local/pages/duplicate-title.html — no canonical link [row bdc8b802-b58c-44ba-8816-e7438c247ffc]
-- http://demo.local/pages/invalid-jsonld.html — no canonical link [row a9675198-bf31-4962-9b7a-e8d3a3234b06]
-- http://demo.local/pages/lazy-image.html — no canonical link [row e682366e-8116-4074-ac47-6d2f1a003557]
-- http://demo.local/pages/missing-alt.html — no canonical link [row c4d689f7-66a8-4dc9-a479-bdd7c7c0f5f6]
-- http://demo.local/pages/noindex.html — no canonical link [row 15c73196-2cbf-4aa0-aad8-2dcce81da174]
+- http://demo.local/ — no canonical link [row]
+- http://demo.local/pages/broken-link.html — no canonical link [row]
+- http://demo.local/pages/duplicate-title-b.html — no canonical link [row]
+- http://demo.local/pages/duplicate-title.html — no canonical link [row]
+- http://demo.local/pages/invalid-jsonld.html — no canonical link [row]
+- http://demo.local/pages/lazy-image.html — no canonical link [row]
+- http://demo.local/pages/missing-alt.html — no canonical link [row]
+- http://demo.local/pages/noindex.html — no canonical link [row]
 - Canonical differs from the final URL (200 pages): 0.
 - none
 - Query URLs whose canonical is the same page without the query (expected, not counted above): 0.
@@ -111,8 +111,8 @@
 - Missing title (200 pages): 0.
 - none
 - Titles shared by more than one URL: 1 title(s) on 2 URL(s).
-- http://demo.local/pages/duplicate-title-b.html — shared title "Repeated fixture title" [row bf95c27b-611e-4b1d-a36b-4f557000455d]
-- http://demo.local/pages/duplicate-title.html — shared title "Repeated fixture title" [row bdc8b802-b58c-44ba-8816-e7438c247ffc]
+- http://demo.local/pages/duplicate-title-b.html — shared title "Repeated fixture title" [row]
+- http://demo.local/pages/duplicate-title.html — shared title "Repeated fixture title" [row]
 
 ## Template groups
 - Pages are grouped by path shape: the first path segment (or the first two after a language code). Groups need at least 10 pages to be judged. Thresholds are project-defined, not ranking factors: thin = under 100 main-content words (group flagged at 50% of pages), identical content hash (flagged at 30%), unique title (flagged under 70%).
@@ -136,8 +136,8 @@
 ## Sitemap
 - Sitemap URLs checked in this run: 10.
 - Listed URLs that should not be listed: 2.
-- http://demo.local/pages/noindex.html — noindex [row 15c73196-2cbf-4aa0-aad8-2dcce81da174]
-- http://demo.local/pages/not-found.html — status 404 [row d5d87583-9037-41ee-89e4-fa5158522596]
+- http://demo.local/pages/noindex.html — noindex [row]
+- http://demo.local/pages/not-found.html — status 404 [row]
 - lastmod in the future: 0.
 - none
 
@@ -152,42 +152,42 @@
 
 ## Indexability
 - 200 pages with noindex that the sitemap lists: 1.
-- http://demo.local/pages/noindex.html — meta robots "noindex" [row 15c73196-2cbf-4aa0-aad8-2dcce81da174]
+- http://demo.local/pages/noindex.html — meta robots "noindex" [row]
 - 200 pages with noindex found only through links or Search Console (often intended): 0.
 - none
 
 ## On-page signals
 - Judged on 8 of 8 HTML page(s). Length and URL limits are project-defined.
 - No viewport meta tag: 7.
-- http://demo.local/pages/broken-link.html — no viewport meta tag [row 056b65e1-3aba-436e-8fbc-9c9715df8c5a]
-- http://demo.local/pages/duplicate-title-b.html — no viewport meta tag [row bf95c27b-611e-4b1d-a36b-4f557000455d]
-- http://demo.local/pages/duplicate-title.html — no viewport meta tag [row bdc8b802-b58c-44ba-8816-e7438c247ffc]
-- http://demo.local/pages/invalid-jsonld.html — no viewport meta tag [row a9675198-bf31-4962-9b7a-e8d3a3234b06]
-- http://demo.local/pages/lazy-image.html — no viewport meta tag [row e682366e-8116-4074-ac47-6d2f1a003557]
-- http://demo.local/pages/missing-alt.html — no viewport meta tag [row c4d689f7-66a8-4dc9-a479-bdd7c7c0f5f6]
-- http://demo.local/pages/noindex.html — no viewport meta tag [row 15c73196-2cbf-4aa0-aad8-2dcce81da174]
+- http://demo.local/pages/broken-link.html — no viewport meta tag [row]
+- http://demo.local/pages/duplicate-title-b.html — no viewport meta tag [row]
+- http://demo.local/pages/duplicate-title.html — no viewport meta tag [row]
+- http://demo.local/pages/invalid-jsonld.html — no viewport meta tag [row]
+- http://demo.local/pages/lazy-image.html — no viewport meta tag [row]
+- http://demo.local/pages/missing-alt.html — no viewport meta tag [row]
+- http://demo.local/pages/noindex.html — no viewport meta tag [row]
 - Missing Open Graph tags: 8.
-- http://demo.local/ — missing og:title, og:description, og:image [row 6d12f4df-c907-4517-9d9f-713a4cdc44a6]
-- http://demo.local/pages/broken-link.html — missing og:title, og:description, og:image [row 056b65e1-3aba-436e-8fbc-9c9715df8c5a]
-- http://demo.local/pages/duplicate-title-b.html — missing og:title, og:description, og:image [row bf95c27b-611e-4b1d-a36b-4f557000455d]
-- http://demo.local/pages/duplicate-title.html — missing og:title, og:description, og:image [row bdc8b802-b58c-44ba-8816-e7438c247ffc]
-- http://demo.local/pages/invalid-jsonld.html — missing og:title, og:description, og:image [row a9675198-bf31-4962-9b7a-e8d3a3234b06]
-- http://demo.local/pages/lazy-image.html — missing og:title, og:description, og:image [row e682366e-8116-4074-ac47-6d2f1a003557]
-- http://demo.local/pages/missing-alt.html — missing og:title, og:description, og:image [row c4d689f7-66a8-4dc9-a479-bdd7c7c0f5f6]
-- http://demo.local/pages/noindex.html — missing og:title, og:description, og:image [row 15c73196-2cbf-4aa0-aad8-2dcce81da174]
+- http://demo.local/ — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/broken-link.html — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/duplicate-title-b.html — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/duplicate-title.html — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/invalid-jsonld.html — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/lazy-image.html — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/missing-alt.html — missing og:title, og:description, og:image [row]
+- http://demo.local/pages/noindex.html — missing og:title, og:description, og:image [row]
 - Images without alt: 1.
-- http://demo.local/pages/missing-alt.html — 1 of 1 image(s) have no alt attribute [row c4d689f7-66a8-4dc9-a479-bdd7c7c0f5f6]
+- http://demo.local/pages/missing-alt.html — 1 of 1 image(s) have no alt attribute [row]
 - Images without width or height: 0.
 - none
 - No meta description: 8.
-- http://demo.local/ — no meta description [row 6d12f4df-c907-4517-9d9f-713a4cdc44a6]
-- http://demo.local/pages/broken-link.html — no meta description [row 056b65e1-3aba-436e-8fbc-9c9715df8c5a]
-- http://demo.local/pages/duplicate-title-b.html — no meta description [row bf95c27b-611e-4b1d-a36b-4f557000455d]
-- http://demo.local/pages/duplicate-title.html — no meta description [row bdc8b802-b58c-44ba-8816-e7438c247ffc]
-- http://demo.local/pages/invalid-jsonld.html — no meta description [row a9675198-bf31-4962-9b7a-e8d3a3234b06]
-- http://demo.local/pages/lazy-image.html — no meta description [row e682366e-8116-4074-ac47-6d2f1a003557]
-- http://demo.local/pages/missing-alt.html — no meta description [row c4d689f7-66a8-4dc9-a479-bdd7c7c0f5f6]
-- http://demo.local/pages/noindex.html — no meta description [row 15c73196-2cbf-4aa0-aad8-2dcce81da174]
+- http://demo.local/ — no meta description [row]
+- http://demo.local/pages/broken-link.html — no meta description [row]
+- http://demo.local/pages/duplicate-title-b.html — no meta description [row]
+- http://demo.local/pages/duplicate-title.html — no meta description [row]
+- http://demo.local/pages/invalid-jsonld.html — no meta description [row]
+- http://demo.local/pages/lazy-image.html — no meta description [row]
+- http://demo.local/pages/missing-alt.html — no meta description [row]
+- http://demo.local/pages/noindex.html — no meta description [row]
 - Meta description over 160 characters: 0.
 - none
 - Title over 60 characters: 0.
@@ -195,14 +195,14 @@
 - URL hygiene: 0.
 - none
 - First image in the main content is lazy-loaded: 1.
-- http://demo.local/pages/lazy-image.html — the first image in the main content has loading=lazy [row e682366e-8116-4074-ac47-6d2f1a003557]
+- http://demo.local/pages/lazy-image.html — the first image in the main content has loading=lazy [row]
 - Links without text: 0.
 - none
 
 ## Internal links
 - Links read from 8 page(s).
 - Linked URLs that return an error: 1.
-- http://demo.local/pages/not-found.html — 404, linked from http://demo.local/pages/broken-link.html [row d5d87583-9037-41ee-89e4-fa5158522596]
+- http://demo.local/pages/not-found.html — 404, linked from http://demo.local/pages/broken-link.html [row]
 - Orphan pages: 0.
 - none
 - Pages more than 3 clicks from the home page (project-defined): 0.
@@ -244,27 +244,27 @@
 ### 8 page(s) under 300 words
 - Severity: low. Confidence: low. Basis: inferred. Affected: 8.
 - Word count is a proxy for citable content depth. Project threshold; the count itself is measured.
-- Evidence: 8 observation(s), first: 3e70add9ad8557d9eb23e9ef63a19ec2af42dd4fea7529bd22a4e3c683d77527, 1dcfc5da0e3ccacdf7616319e897ff86cad13d201aee93de288d0f7d190dc4d0, 2dad22463a64ec77d109bf9029d99825218dcd78966ab6ff69c361fc59038ce0.
+- Evidence: 8 observation(s), first: evidence-1, evidence-2, evidence-3.
 
 ### AI crawler GPTBot is blocked on 1 of 1 sampled URLs
 - Severity: medium. Confidence: high. Basis: measured. Affected: 1.
 - robots.txt disallows this user agent for the sampled URLs. Measured from the access check.
-- Evidence: 1 observation(s), first: 62fec6a96d6466ff280784a6c927ff51d7da9181b26701a14dad8a3a13b257b5.
+- Evidence: 1 observation(s), first: evidence-4.
 
 ### llms.txt missing or not valid
 - Severity: low. Confidence: high. Basis: measured. Affected: 1.
 - The file is absent or its first non-empty line is not an H1 title. Measured.
-- Evidence: 1 observation(s), first: 5ad65f17db32c16d4e42081d4c9bda822beecae45b82c1f724905ca75d1ed41d.
+- Evidence: 1 observation(s), first: evidence-5.
 
 ### 1 page(s) with invalid JSON-LD
 - Severity: medium. Confidence: high. Basis: measured. Affected: 1.
 - A JSON-LD block is not valid JSON. This is a syntax error, separate from missing recommended properties. Measured.
-- Evidence: 1 observation(s), first: c139df86a8602bf068b87f38f678d6e0a62c32c7e4e622bf25ee08dad86b1b03.
+- Evidence: 1 observation(s), first: evidence-6.
 
 ### 1 page(s) missing recommended schema properties
 - Severity: low. Confidence: high. Basis: measured. Affected: 1.
 - Recommended properties for the detected types are absent (list in RECOMMENDED). Missing properties, not errors. Measured.
-- Evidence: 1 observation(s), first: 63c56e091a215de19f699ebd40070218f68b8f284cd856e4684b4ccb9b2a05f0.
+- Evidence: 1 observation(s), first: evidence-7.
 
 ## Structured data validation
 Syntax errors (JSON-LD does not parse):
