@@ -21,6 +21,7 @@
     "verify": "pnpm -r build && pnpm -r typecheck && pnpm -r test && cd mcp-servers/crawl && uv run pytest -q",
     "release:check": "node scripts/release-check.mjs",
     "evaluate": "pnpm -C packages/core exec vitest run src/evaluation.test.ts",
-    "examples": "node scripts/examples.mjs"
+    "examples": "node scripts/examples.mjs",
+    "benchmark": "node scripts/benchmark/score.mjs --demo"
   }
 }
