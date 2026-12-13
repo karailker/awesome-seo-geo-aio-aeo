@@ -56,7 +56,39 @@ function demo() {
   if (!refused) throw new Error("public URL was accepted");
 }
 
-if (process.argv.includes("--self")) {
+
+function demoBenchmark() {
+  const root = new URL("../../", import.meta.url);
+  const expected = JSON.parse(readFileSync(new URL("examples/demo-site/expected.json", root), "utf8"));
+  const audit = JSON.parse(readFileSync(new URL("examples/reports/audit-data.json", root), "utf8"));
+  const report = readFileSync(new URL("examples/reports/quick.md", root), "utf8");
+  const origin = "http://demo.local";
+  const positives = [
+    ...expected.expectedFacts.map((row) => ({ id: row.id, url: origin + row.urlIncludes })),
+    ...expected.expectedFindings.map((row) => ({ id: row.id, url: "SITE" })),
+  ];
+  const facts = new Set((audit.technical?.facts ?? []).filter((fact) => fact.count > 0).map((fact) => fact.id));
+  const findingIds = new Set((audit.findings ?? []).map((finding) => finding.id));
+  const findings = [];
+  for (const row of expected.expectedFacts) {
+    if (facts.has(row.id) && report.includes(row.urlIncludes)) findings.push({ id: row.id, url: origin + row.urlIncludes });
+  }
+  for (const row of expected.expectedFindings) {
+    if (findingIds.has(row.id)) findings.push({ id: row.id, url: "SITE" });
+  }
+  const categories = scoreLabels({ positives, negatives: [] }, findings);
+  const bad = categories.filter((row) => row.precision !== 1 || row.recall !== 1);
+  if (bad.length || categories.length !== positives.length) {
+    throw new Error(`demo benchmark missed a label: ${JSON.stringify(categories)}`);
+  }
+  for (const row of categories) {
+    console.log(`${row.id}  tp ${row.tp}  fp ${row.fp}  fn ${row.fn}  precision ${row.precision.toFixed(2)}  recall ${row.recall.toFixed(2)}`);
+  }
+}
+
+if (process.argv.includes("--demo")) {
+  demoBenchmark();
+} else if (process.argv.includes("--self")) {
   demo();
   console.log("score self-check ok");
 } else if (process.argv.length >= 4) {
@@ -69,6 +101,7 @@ if (process.argv.includes("--self")) {
   console.log(JSON.stringify(scoreLabels(labels, findings), null, 2));
 } else {
   console.error("Usage: node scripts/benchmark/score.mjs --self");
+  console.error("       node scripts/benchmark/score.mjs --demo");
   console.error("       node scripts/benchmark/score.mjs labels.json audit-data.json");
   process.exit(1);
 }

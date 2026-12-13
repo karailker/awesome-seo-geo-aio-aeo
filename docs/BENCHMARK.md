@@ -1,6 +1,6 @@
 # Precision benchmark method
 
-This is the labelling method for Phase 2 item 2.4. It is not a result. No public site has been crawled for it.
+This is the labelling method for Phase 2 item 2.4. `pnpm benchmark` scores the local demo labels in `examples/demo-site/expected.json` against `examples/reports/`. No public site has been crawled for it.
 
 ## What is labelled
 

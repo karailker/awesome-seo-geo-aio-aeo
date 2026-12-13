@@ -2,6 +2,8 @@
 
 Engineering notes moved out of the README. The product page stays short.
 
+Node.js 22.18 or newer, pnpm 12.16.1, and uv.
+
 ## Checkout
 
 ```bash
