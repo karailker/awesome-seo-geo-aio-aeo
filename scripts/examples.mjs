@@ -57,11 +57,15 @@ function run(command, args, env) {
 }
 
 function stabilize(text) {
+  const evidence = new Map();
   return text
     .replaceAll(/http:\/\/127\.0\.0\.1:\d+/g, "http://demo.local")
     .replaceAll(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\+\d{2}:\d{2})/g, "2026-12-12T00:00:00.000Z")
     .replaceAll(/\d{4}-\d{2}-\d{2}T\d{6}Z-[0-9a-f]{4}/g, "run-demo")
-    .replaceAll(/\[[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\]/g, "[row]");
+    .replaceAll(/\[row [0-9a-f-]{36}\]/g, "[row]").replaceAll(/\b[0-9a-f]{64}\b/g, (hash) => {
+      if (!evidence.has(hash)) evidence.set(hash, "evidence-" + (evidence.size + 1));
+      return evidence.get(hash);
+    });
 }
 
 const DRIVER = `
