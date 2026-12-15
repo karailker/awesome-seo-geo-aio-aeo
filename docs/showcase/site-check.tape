@@ -1,28 +1,31 @@
-# Record the README GIF yourself. Do not commit a stand-in.
+# Re-record after the first take. Do not commit site-check.gif from that take.
 # From the repo root: vhs docs/showcase/site-check.tape
-# The hidden setup serves the demo fixture on 127.0.0.1:4179, with the sitemap host filled in.
+# Hide still runs in the same terminal. Clear before Show, or the setup line stays on screen.
 # asciinema alternative: asciinema rec docs/showcase/site-check.cast
-# then run the same visible commands.
 
-Output site-check.gif
+Output docs/showcase/site-check.gif
+
 Set Shell bash
-Set FontSize 18
-Set Width 1100
-Set Height 640
-Set Padding 16
+Set FontSize 22
+Set Width 1200
+Set Height 720
+Set Padding 20
+Set Framerate 12
 Set Theme "Catppuccin Mocha"
 
 Hide
 Type "node scripts/examples.mjs --serve > /tmp/demo-site.log 2>&1 &"
 Enter
 Sleep 1s
+Type "clear"
+Enter
 Show
 
-Type "claude --plugin-dir ."
+Type "claude --permission-mode bypassPermissions --plugin-dir ."
 Sleep 400ms
 Enter
-Sleep 3s
+Sleep 4s
 Type "/site-check http://127.0.0.1:4179"
 Sleep 300ms
 Enter
-Sleep 50s
+Sleep 90s
