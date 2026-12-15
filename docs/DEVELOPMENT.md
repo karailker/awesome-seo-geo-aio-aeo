@@ -38,7 +38,7 @@ Load a local checkout in Claude Code with `claude --plugin-dir .`.
 - `mcp-servers/crawl`: Python crawler, started with `uv`.
 - `.claude-plugin/`, `commands/`, `agents/`, `skills/`, `hooks/`: the Claude Code plugin.
 - `examples/demo-site`: fixture with known defects. `examples/reports/`: generated samples.
-- `docs/`: design and method. `docs/showcase/site-check.tape`: the README recording script.
+- `docs/`: design and method.
 
 ## Publishing
 

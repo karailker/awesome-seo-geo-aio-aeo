@@ -12,7 +12,7 @@ An evidence-backed audit of one site. Every finding cites a crawl row or a saved
 
 Needs Claude Code, Node.js 22.18 or newer, and uv. No settings file and no API keys are required for the crawl, the technical score, and the Missing data list. Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant Center turn on later from `docs/CREDENTIALS.md`.
 
-The 30-second recording is not in the repo yet. Record `docs/showcase/site-check.tape` with [vhs](https://github.com/charmbracelet/vhs) and commit the GIF here. A sample report from the local demo site: [`examples/reports/quick.md`](examples/reports/quick.md).
+A sample report from the local demo site: [`examples/reports/quick.md`](examples/reports/quick.md).
 
 ## Why evidence-first
 
