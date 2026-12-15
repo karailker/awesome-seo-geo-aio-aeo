@@ -1,14 +1,82 @@
 {
   "expectedFacts": [
-    { "id": "technical-noindex", "urlIncludes": "/pages/noindex.html" },
-    { "id": "technical-titles-shared", "urlIncludes": "/pages/duplicate-title.html" },
-    { "id": "technical-img-alt-missing", "urlIncludes": "/pages/missing-alt.html" },
-    { "id": "technical-links-broken", "urlIncludes": "/pages/not-found.html" },
-    { "id": "technical-first-image-lazy", "urlIncludes": "/pages/lazy-image.html" }
+    {
+      "id": "technical-noindex",
+      "urlIncludes": "/pages/noindex.html",
+      "count": 1
+    },
+    {
+      "id": "technical-viewport-missing",
+      "urlIncludes": "/pages/broken-link.html",
+      "count": 7
+    },
+    {
+      "id": "technical-img-alt-missing",
+      "urlIncludes": "/pages/missing-alt.html",
+      "count": 1
+    },
+    {
+      "id": "technical-og-missing",
+      "urlIncludes": "/pages/noindex.html",
+      "count": 8
+    },
+    {
+      "id": "technical-description-missing",
+      "urlIncludes": "/pages/noindex.html",
+      "count": 8
+    },
+    {
+      "id": "technical-first-image-lazy",
+      "urlIncludes": "/pages/lazy-image.html",
+      "count": 1
+    },
+    {
+      "id": "technical-links-broken",
+      "urlIncludes": "/pages/not-found.html",
+      "count": 1
+    },
+    {
+      "id": "technical-sitemap-not-indexable",
+      "urlIncludes": "/pages/noindex.html",
+      "count": 2
+    },
+    {
+      "id": "technical-status-problems",
+      "urlIncludes": "/pages/not-found.html",
+      "count": 1
+    },
+    {
+      "id": "technical-canonical-missing",
+      "urlIncludes": "/pages/noindex.html",
+      "count": 8
+    },
+    {
+      "id": "technical-titles-shared",
+      "urlIncludes": "/pages/duplicate-title.html",
+      "count": 1
+    }
   ],
   "expectedFindings": [
-    { "id": "aeo-jsonld-syntax" },
-    { "id": "aio-ai-blocked-GPTBot" }
+    {
+      "id": "geo-thin-content",
+      "affectedCount": 8
+    },
+    {
+      "id": "aio-ai-blocked-GPTBot",
+      "affectedCount": 1
+    },
+    {
+      "id": "aio-llms-txt",
+      "affectedCount": 1
+    },
+    {
+      "id": "aeo-jsonld-syntax",
+      "affectedCount": 1
+    },
+    {
+      "id": "aeo-missing-recommended",
+      "affectedCount": 1
+    }
   ],
   "requiredMissing": [
     "Search Console",
