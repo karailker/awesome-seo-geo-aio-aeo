@@ -15,7 +15,7 @@ const CLI = join(ROOT, "packages/core/dist/cli.js");
 function pythonBin() {
   const candidates = [
     join(ROOT, "mcp-servers/crawl/.venv/bin/python"),
-    "/mnt/d/Repos/awesome-seo-geo-aio-aeo/mcp-servers/crawl/.venv/bin/python",
+    join(ROOT, "mcp-servers/crawl/.venv/Scripts/python.exe"),
   ];
   const found = candidates.find((p) => existsSync(p));
   if (!found) throw new Error("crawl virtualenv missing; run uv sync in mcp-servers/crawl");
@@ -105,7 +105,6 @@ if (process.argv.includes("--serve")) {
     if (crawled.status !== 0 || !crawled.stdout.includes("\"urls\": 10")) throw new Error(crawled.stdout + "\n" + crawled.stderr);
     const cli = (args) => run("node", [CLI, ...args], env);
     for (const args of [
-      ["seed", "--origin", origin],
       ["sitemap-ingest", "--origin", origin, join(data, "sitemap.jsonl")],
       ["crawl-ingest", "--origin", origin, join(data, "crawl.jsonl")],
     ]) {
