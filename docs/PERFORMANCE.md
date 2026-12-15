@@ -27,6 +27,8 @@ A fully empty uv cache was not timed. The cold starts are the npm download. A wa
 
 ## node:sqlite
 
+Decided 2026-12-16 by the owner: `better-sqlite3` stays; `node:sqlite` is deferred to Phase 4 at the earliest. The cold start is dominated by the npm download, not SQLite.
+
 `better-sqlite3` stays. Node 22.18 includes `node:sqlite`, which would drop the native build, but Drizzle here is wired to `better-sqlite3`. Switching is a storage change and needs a separate decision. A warm core start is 0.76 s, so the native module is not what makes the first run slow.
 
 Do not treat these timings as a CI gate.
