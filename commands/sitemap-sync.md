@@ -3,10 +3,10 @@ description: Discover the site's sitemap URLs with the crawl MCP and ingest them
 argument-hint: "[sitemap-url]"
 ---
 
-Sync sitemap URLs for the seeded site. Read-only: no approval needed.
+Sync sitemap URLs for the site. Read-only: no approval needed.
 
-1. Make sure the database is current: `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate`.
-2. Find the site. Use the origin and sitemap URL printed by `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed`. If the site is not seeded, stop and tell the user to run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>` first.
+1. Use the origin the user gave, or the one in `awesome-seo.json`. The first `awesome-seo` command that takes `--origin` creates the database and the site row, so no migrate or seed step is needed. If no origin is known, stop and ask for it.
+2. Find the sitemap with `mcp__plugin_awesome-seo_crawl__crawl_discover_sitemap` called with the origin. The server reads the robots.txt `Sitemap:` lines first, then `/sitemap.xml`, and lists the candidates it tried.
 3. If `$ARGUMENTS` gives a sitemap URL, use it. Otherwise use the site's sitemap URL from step 2.
 4. Call the MCP tool `mcp__plugin_awesome-seo_crawl__crawl_discover_sitemap` with:
    - `sitemap_url`: the sitemap URL

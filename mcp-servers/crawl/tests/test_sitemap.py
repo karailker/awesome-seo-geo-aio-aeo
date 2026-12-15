@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from crawl_server import __version__, sitemap
-from crawl_server.sitemap import discover_sitemap, resolve_output_path
+from crawl_server.sitemap import discover_origin, discover_sitemap, resolve_output_path
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sitemaps"
 BASE = "https://example.com"
@@ -169,3 +169,58 @@ def test_output_path_must_stay_inside_data_dir_and_end_with_jsonl(tmp_path, monk
         resolve_output_path("/etc/passwd.jsonl")
     with pytest.raises(ValueError):
         resolve_output_path("snapshots/run.json")
+
+
+ROOT_URL = f"{BASE}/"
+
+
+def test_origin_takes_the_robots_sitemap_line_and_skips_the_default_path(tmp_path):
+    seen: list[httpx.Request] = []
+    client = serve(
+        {
+            f"{BASE}/robots.txt": (200, b"User-agent: *\nDisallow:\nSitemap: /custom-map.xml\n"),
+            f"{BASE}/custom-map.xml": (200, fixture_bytes("plain.xml")),
+        },
+        seen,
+    )
+
+    result = discover_origin(ROOT_URL, tmp_path / "found.jsonl", client=client)
+
+    assert result["ok"] is True
+    assert result["data"]["urlCount"] == 2
+    assert f"{BASE}/sitemap.xml" not in [str(r.url) for r in seen]
+
+
+def test_origin_falls_back_to_sitemap_xml_when_robots_lists_none(tmp_path):
+    client = serve(
+        {
+            f"{BASE}/robots.txt": (200, b"User-agent: *\nDisallow: /private/\n"),
+            f"{BASE}/sitemap.xml": (200, fixture_bytes("plain.xml")),
+        }
+    )
+
+    result = discover_origin(ROOT_URL, tmp_path / "found.jsonl", client=client)
+
+    assert result["ok"] is True
+    assert result["data"]["urlCount"] == 2
+
+
+def test_origin_falls_back_to_sitemap_xml_when_robots_is_missing(tmp_path):
+    client = serve({f"{BASE}/sitemap.xml": (200, fixture_bytes("plain.xml"))})
+
+    result = discover_origin(ROOT_URL, tmp_path / "found.jsonl", client=client)
+
+    assert result["ok"] is True
+
+
+def test_origin_reports_every_candidate_it_tried_when_none_resolves(tmp_path):
+    out = tmp_path / "missing.jsonl"
+    client = serve({f"{BASE}/robots.txt": (200, b"Sitemap: /map-a.xml\n")})
+
+    result = discover_origin(ROOT_URL, out, client=client)
+
+    assert result["ok"] is False
+    assert not out.exists()
+    tried = " ".join(result["warnings"])
+    assert f"{BASE}/map-a.xml" in tried
+    assert f"{BASE}/sitemap.xml" in tried
