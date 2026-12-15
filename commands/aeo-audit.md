@@ -1,6 +1,6 @@
 ---
 description: AEO audit (Answer Engine Optimization: answer readiness): structured data validation (syntax errors separate from missing recommended properties), FAQ markup, answer coverage. Read-only.
-argument-hint: "[origin] (default: the seeded site)"
+argument-hint: "[origin] (default: the origin in awesome-seo.json)"
 ---
 
 Run the AEO audit for `$ARGUMENTS`. Read-only.
