@@ -97,7 +97,7 @@ def crawl_discover_sitemap(
 ) -> dict[str, Any]:
     """Resolve a sitemap or sitemap index (gzip ok). Writes one JSONL line per URL to output_path,
     a path relative to the data directory (AWESOME_SEO_DATA_DIR, default ./data). Max 500 URLs by default.
-    Pass the site root (https://host/) to read robots.txt Sitemap lines first, then /sitemap.xml.
+    Pass the site root (https://host/) to read robots.txt Sitemap lines first, then /sitemap.xml, then same-origin home page links.
     """
     if urlsplit(sitemap_url).scheme not in ("http", "https"):
         return _invalid("sitemap_url must be an http(s) URL")
