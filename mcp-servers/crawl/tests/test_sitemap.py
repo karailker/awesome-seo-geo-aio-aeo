@@ -224,3 +224,40 @@ def test_origin_reports_every_candidate_it_tried_when_none_resolves(tmp_path):
     tried = " ".join(result["warnings"])
     assert f"{BASE}/map-a.xml" in tried
     assert f"{BASE}/sitemap.xml" in tried
+
+
+HOME_HTML = b"""<html><body>
+<a href="/about">About</a>
+<a href="https://example.com/about#team">About again</a>
+<a href="/#top">Top</a>
+<a href="https://other.example/x">Elsewhere</a>
+<a href="mailto:hi@example.com">Mail</a>
+<a href="/private/page">Private</a>
+</body></html>"""
+
+
+def test_home_page_links_are_the_last_resort_when_no_sitemap_resolves(tmp_path):
+    out = tmp_path / "links.jsonl"
+    client = serve(
+        {
+            f"{BASE}/robots.txt": (200, b"User-agent: *\nDisallow: /private/\n"),
+            f"{BASE}/": (200, HOME_HTML),
+        }
+    )
+
+    result = discover_origin(ROOT_URL, out, client=client)
+
+    assert result["ok"] is True
+    assert any("home page" in w for w in result["warnings"])
+    urls = {row["url"] for row in read_jsonl(out)}
+    assert urls == {f"{BASE}/", f"{BASE}/about"}
+
+
+def test_home_page_links_stop_at_the_url_cap(tmp_path):
+    out = tmp_path / "capped.jsonl"
+    client = serve({f"{BASE}/": (200, HOME_HTML)})
+
+    result = discover_origin(ROOT_URL, out, url_cap=1, client=client)
+
+    assert result["data"]["urlCount"] == 1
+    assert len(read_jsonl(out)) == 1

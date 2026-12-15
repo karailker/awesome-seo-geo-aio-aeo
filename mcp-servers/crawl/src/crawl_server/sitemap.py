@@ -18,10 +18,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urldefrag, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
+from selectolax.lexbor import LexborHTMLParser
 
 from crawl_server import __version__
 from crawl_server import signature
@@ -311,13 +312,80 @@ def sitemap_candidates(origin: str, fetcher: Fetcher) -> list[str]:
     return list(dict.fromkeys(candidates))
 
 
+def discover_home_links(
+    origin: str,
+    output_path: Path,
+    url_cap: int,
+    fetcher: Fetcher,
+) -> dict[str, Any]:
+    """Last resort when no sitemap resolves: same-origin links from the home page, capped and robots-checked."""
+    started = datetime.now(timezone.utc)
+    collected_at = started.isoformat()
+    run_id = f"{started.strftime('%Y-%m-%dT%H%M%SZ')}-{uuid.uuid4().hex[:4]}"
+    home = f"{origin}/"
+    errors: list[dict[str, Any]] = []
+    found: list[str] = []
+    try:
+        blocked = fetcher.allowed(home)
+        if blocked is not None:
+            raise blocked
+        resp = fetcher.get(home)
+    except SitemapError as exc:
+        errors.append(_err(exc.code, home, str(exc), exc.retryable))
+    except httpx.HTTPError as exc:
+        errors.append(_err("UPSTREAM_ERROR", home, str(exc), True))
+    else:
+        if resp.status_code >= 400:
+            errors.append(_err("HTTP_ERROR", home, f"HTTP {resp.status_code}", resp.status_code >= 500))
+        else:
+            root_host = urlsplit(origin).netloc
+            seen: set[str] = set()
+            for node in LexborHTMLParser(resp.text).css("a[href]"):
+                href = (node.attributes.get("href") or "").strip()
+                if not href:
+                    continue
+                absolute, _fragment = urldefrag(urljoin(str(resp.url), href))
+                parts = urlsplit(absolute)
+                if parts.scheme not in ("http", "https") or parts.netloc != root_host or absolute in seen:
+                    continue
+                seen.add(absolute)
+                if fetcher.allowed(absolute) is not None:
+                    continue
+                found.append(absolute)
+                if len(found) >= url_cap:
+                    break
+
+    ok = bool(found)
+    if ok:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_path.open("w", encoding="utf-8") as handle:
+            for url in found:
+                line = {"run_id": run_id, "collected_at": collected_at, "url": url, "lastmod": None, "sitemap_url": home}
+                handle.write(json.dumps(line, ensure_ascii=False) + "\n")
+    return {
+        "ok": ok,
+        "source": "crawl",
+        "collectedAt": collected_at,
+        "data": {
+            "runId": run_id,
+            "outputPath": str(output_path) if ok else None,
+            "urlCount": len(found),
+            "sitemapCount": 0,
+        },
+        "warnings": ["No sitemap resolved. URLs are same-origin links from the home page."] if ok else [],
+        "errors": errors,
+    }
+
+
 def discover_origin(
     origin_url: str,
     output_path: Path,
     url_cap: int = DEFAULT_URL_CAP,
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    """Find the sitemap from a site root, trying each candidate until one resolves. One fetcher keeps the per-host interval."""
+    """Find URLs from a site root: each sitemap candidate until one lists URLs, then the home page links.
+    One fetcher keeps the per-host interval across all of these requests.
+    """
     parts = urlsplit(origin_url)
     origin = f"{parts.scheme}://{parts.netloc}"
     owns_client = client is None
@@ -325,14 +393,13 @@ def discover_origin(
     try:
         fetcher = Fetcher(http)
         tried: list[str] = []
-        result: dict[str, Any] = {}
         for candidate in sitemap_candidates(origin, fetcher):
             tried.append(candidate)
             result = discover_sitemap(candidate, output_path, url_cap, client=http, shared=fetcher)
-            if result["ok"]:
-                break
-        if len(tried) > 1:
-            result["warnings"].append("Sitemaps tried in order: " + ", ".join(tried))
+            if result["ok"] and result["data"]["urlCount"] > 0:
+                return result
+        result = discover_home_links(origin, output_path, url_cap, fetcher)
+        result["warnings"].append("Sitemaps tried in order: " + ", ".join(tried))
         return result
     finally:
         if owns_client:
