@@ -1,6 +1,6 @@
 // Runs the built CLI (dist/cli.js) against a temp database, the same way the plugin's commands invoke it. Requires a built core.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -483,5 +483,17 @@ describe("fixes", () => {
     check.close();
     expect(versions).toEqual([0, 1, 2, 3, 4, 5]);
     expect(row.origin).toBe(ORIGIN);
+  });
+});
+
+describe("awesome-seo doctor", () => {
+  it("reports Node and the data folder, and creates no folder while checking", () => {
+    const folder = join(dir, "not-created-yet");
+    const result = spawnSync("node", [CLI, "doctor"], { env: { ...process.env, AWESOME_SEO_DB: join(folder, "x.sqlite") }, encoding: "utf8" });
+    expect(result.status).toBe(0);
+    const report = JSON.parse(result.stdout) as { node: string; dataDir: string; installGuidance: string[] };
+    expect(report.node).toBe("ok");
+    expect(report.dataDir).toBe("ok");
+    expect(existsSync(folder)).toBe(false);
   });
 });
