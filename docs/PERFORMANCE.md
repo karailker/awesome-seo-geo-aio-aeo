@@ -14,9 +14,20 @@ Measured on 2026-12-12 with Node v24.22.0 and uv 0.12.17. No shared cache was de
 | same Bing server | same cache again | 0.77 s | 0 |
 | `uv run --directory mcp-servers/crawl crawl-server --help` | existing project `.venv` | 0.51 s | 0 |
 
-Yandex, performance, and a fully empty uv cache were not timed. A later `npx` run for those two packages was stopped by the command classifier before it started. The measured cold starts are the npm download. A warm start is under 1 second.
+Measured on 2026-12-16 with a new empty npm cache directory (the existing cache was not deleted). Each time is from spawn to the MCP `initialize` answer:
+
+| Command | Cache | Time |
+|---|---|---|
+| `npx --package @karailker/awesome-seo-mcp-yandex@0.2.4` | new empty cache | 19.7 s |
+| same command | same cache again | 0.7 s |
+| `npx --package @karailker/awesome-seo-mcp-performance@0.2.4` | new empty cache | 23.8 s |
+| same command | same cache again | 0.9 s |
+
+A fully empty uv cache was not timed. The cold starts are the npm download. A warm start is under 1 second.
 
 ## node:sqlite
+
+Decided 2026-12-16 by the owner: `better-sqlite3` stays; `node:sqlite` is deferred to Phase 4 at the earliest. The cold start is dominated by the npm download, not SQLite.
 
 `better-sqlite3` stays. Node 22.18 includes `node:sqlite`, which would drop the native build, but Drizzle here is wired to `better-sqlite3`. Switching is a storage change and needs a separate decision. A warm core start is 0.76 s, so the native module is not what makes the first run slow.
 

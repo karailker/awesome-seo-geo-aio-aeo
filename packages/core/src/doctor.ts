@@ -25,7 +25,7 @@ function nodeOk(version: string | null): boolean {
   return parts[0] === NODE_MIN[0] && parts[1]! >= NODE_MIN[1];
 }
 
-// VERIFY: package names and install commands (brew formula and cask, winget ids, pipx) are written from memory.
+// VERIFY: winget OpenJS.NodeJS.LTS and Google.Chrome checked 2026-12-16 against winget.run. brew node@22 (keg-only, needs brew link), brew uv, brew cask google-chrome and pipx uv are not checked yet. No winget id for uv: the guide points to the official docs instead.
 // Check each one on a clean machine before a release.
 const GUIDES: Record<string, Record<"node" | "uv" | "chrome", string>> = {
   linux: {
@@ -34,13 +34,13 @@ const GUIDES: Record<string, Record<"node" | "uv" | "chrome", string>> = {
     chrome: "Install Google Chrome from https://www.google.com/chrome/, or Chromium from your package manager (for example `sudo apt install chromium`).",
   },
   darwin: {
-    node: "Install Node.js 22.18 or newer with `brew install node@22`, or from https://nodejs.org/.",
+    node: "Install Node.js 22.18 or newer with `brew install node@22` and `brew link --force node@22` (keg-only, so it is not on PATH by default), or from https://nodejs.org/.",
     uv: "Install uv with `brew install uv`, or see https://docs.astral.sh/uv/getting-started/installation/.",
     chrome: "Install Google Chrome with `brew install --cask google-chrome`, or from https://www.google.com/chrome/.",
   },
   win32: {
     node: "Install Node.js 22.18 or newer with `winget install OpenJS.NodeJS.LTS`, or from https://nodejs.org/.",
-    uv: "Install uv with `winget install astral-sh.uv`, or see https://docs.astral.sh/uv/getting-started/installation/.",
+    uv: "Install uv from https://docs.astral.sh/uv/getting-started/installation/.",
     chrome: "Install Google Chrome with `winget install Google.Chrome`, or from https://www.google.com/chrome/.",
   },
 };

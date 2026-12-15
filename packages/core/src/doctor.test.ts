@@ -23,7 +23,8 @@ describe("doctorReport", () => {
   it("gives the Windows commands for each missing tool", () => {
     const report = doctorReport({ ...base, uvVersion: null, chromePath: null, platform: "win32" });
     const text = report.installGuidance.join("\n");
-    expect(text).toContain("winget install astral-sh.uv");
+    expect(text).toContain("docs.astral.sh/uv");
+    expect(text).not.toContain("astral-sh.uv");
     expect(text).toContain("winget install Google.Chrome");
     expect(report.installGuidance).toHaveLength(2);
   });
