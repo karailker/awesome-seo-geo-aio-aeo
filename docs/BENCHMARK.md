@@ -23,6 +23,10 @@ A category with no positives and no negatives is omitted, not scored as 1.00.
 
 ## Demo site
 
+The demo label file has positive labels only. Every demo label is therefore a true positive, and the demo precision of 1.00 says nothing about false positives. Recall is checked only for the labels that exist.
+
+`scripts/benchmark/score.mjs` matches on the exact (finding id, URL) pair. A finding on one page never counts for a label on another. File mode (`labels.json audit-data.json`) refuses per-URL labels: `audit-data.json` has no per-URL findings yet, so such labels would score wrongly. Label site-level findings there, or add a per-URL export first.
+
 `examples/demo-site/expected.json` is the label file for the fixture. The harness may score that fixture on `127.0.0.1` only.
 
 ## Public sites, later
