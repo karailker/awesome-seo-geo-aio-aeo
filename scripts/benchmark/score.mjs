@@ -23,12 +23,13 @@ export function scoreLabels(labels, findings) {
   const got = new Set(findings.map((f) => `${f.id}\t${f.url ?? "SITE"}`));
   const byId = new Map();
   const bucket = (id) => byId.get(id) ?? byId.set(id, { tp: 0, fp: 0, fn: 0 }).get(id);
+  // Exact (id, url) match only. A finding on one page must not count for a label on another.
   for (const row of labels.positives) {
-    const hit = got.has(`${row.id}\t${row.url}`) || got.has(`${row.id}\tSITE`);
+    const hit = got.has(`${row.id}\t${row.url}`);
     bucket(row.id)[hit ? "tp" : "fn"] += 1;
   }
   for (const row of labels.negatives) {
-    if (got.has(`${row.id}\t${row.url}`) || got.has(`${row.id}\tSITE`)) bucket(row.id).fp += 1;
+    if (got.has(`${row.id}\t${row.url}`)) bucket(row.id).fp += 1;
   }
   const categories = [];
   for (const [id, n] of byId) {
@@ -46,6 +47,13 @@ function demo() {
   );
   if (categories[0]?.tp !== 1 || categories[0]?.fp !== 1 || categories[0]?.precision !== 0.5) {
     throw new Error(`score self-check failed: ${JSON.stringify(categories)}`);
+  }
+  const crossPage = scoreLabels(
+    { positives: [{ id: "technical-noindex", url: "http://demo.local/a" }], negatives: [] },
+    [{ id: "technical-noindex", url: "http://demo.local/b" }],
+  );
+  if (crossPage[0]?.tp !== 0 || crossPage[0]?.fn !== 1) {
+    throw new Error(`score cross-page self-check failed: ${JSON.stringify(crossPage)}`);
   }
   let refused = false;
   try {
@@ -94,6 +102,10 @@ if (process.argv.includes("--demo")) {
 } else if (process.argv.length >= 4) {
   const labels = JSON.parse(readFileSync(process.argv[2], "utf8"));
   const audit = JSON.parse(readFileSync(process.argv[3], "utf8"));
+  const perUrl = [...labels.positives, ...labels.negatives].filter((row) => row.url !== "SITE");
+  if (perUrl.length) {
+    throw new Error(`${perUrl.length} per-URL label(s) need per-URL findings, and audit-data.json has none yet. Label site-level findings only, or add a per-URL export first.`);
+  }
   const findings = [
     ...(audit.findings ?? []).map((f) => ({ id: f.id, url: "SITE" })),
     ...(audit.technical?.facts ?? []).filter((f) => f.count > 0).map((f) => ({ id: f.id, url: "SITE" })),
