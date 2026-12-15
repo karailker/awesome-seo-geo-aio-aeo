@@ -63,6 +63,9 @@ jobs:
           CRUX_API_KEY: ""
         run: pnpm -C packages/core exec vitest run src/demo-site-smoke.test.ts
 
+      - name: Example reports
+        run: pnpm examples && git diff --exit-code -- examples/reports && test -z "$(git ls-files --others --exclude-standard -- examples/reports)"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
