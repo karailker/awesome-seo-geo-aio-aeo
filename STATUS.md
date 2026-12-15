@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-12-12. Phase: P12 and competitive plan Phase 1 (local smoke plus a keyless 50-URL sample on two owner sites). Plugin 0.2.14 and core 0.2.15 are published; see `CHANGELOG.md` for release history.
+Date: 2026-12-16. Phase: P12 and competitive plan Phase 1 done (zero-config first run merged in PR #2; review fixes in PR #4: doctor per OS, origin sitemap discovery, zero-config commands, stricter smoke test). Plugin 0.2.14 and core 0.2.15 are published; see `CHANGELOG.md` for release history.
 
 ## Phases
 

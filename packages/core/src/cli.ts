@@ -2,9 +2,11 @@
 // `awesome-seo` CLI: database, ingest, reports, and the approval gate. Used by the plugin's commands and hook
 // (via npx) and by the repo's pnpm scripts. The database path defaults to ./data/awesome-seo.sqlite
 // (override with AWESOME_SEO_DB), so run it from the project directory.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
+import { doctorReport } from "./doctor.js";
 import {
   ACTION_TYPES,
   buildCrawlDiff,
@@ -589,11 +591,53 @@ function cmdApproval(args: string[]): void {
   }
 }
 
+// Reads a tool's first line of output, or null when the tool is missing. Nothing is installed.
+function probe(command: string, args: string[]): string | null {
+  const result = spawnSync(command, args, { encoding: "utf8" });
+  return result.status === 0 && result.stdout.trim() ? result.stdout.trim().split(/\r?\n/)[0]! : null;
+}
+
+function findChrome(): string | null {
+  if (process.env.CHROME_PATH) return existsSync(process.env.CHROME_PATH) ? process.env.CHROME_PATH : null;
+  const finder = process.platform === "win32" ? "where" : "which";
+  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"]) {
+    const found = probe(finder, [name]);
+    if (found) return found;
+  }
+  return null;
+}
+
+// Writable means the data folder exists and is writable, or does not exist yet and its parent is writable.
+// The check creates nothing.
+function dataDirWritable(): boolean {
+  const dir = dirname(dbPath());
+  const target = existsSync(dir) ? dir : dirname(dir);
+  try {
+    accessSync(target, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function cmdDoctor(): void {
+  out(
+    doctorReport({
+      nodeVersion: process.version,
+      uvVersion: probe("uv", ["--version"]),
+      chromePath: findChrome(),
+      dataDirWritable: dataDirWritable(),
+      platform: process.platform,
+    }),
+  );
+}
+
 // ---- dispatch
 const [command = "", ...rest] = process.argv.slice(2);
 try {
   switch (command) {
     case "migrate": cmdMigrate(); break;
+    case "doctor": cmdDoctor(); break;
     case "seed": cmdSeed(rest); break;
     case "sitemap-ingest": cmdIngest("sitemap", rest); break;
     case "crawl-ingest": cmdIngest("crawl", rest); break;

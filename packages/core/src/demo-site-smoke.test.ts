@@ -1,5 +1,6 @@
-// End-to-end keyless check of examples/demo-site. Serves the fixture on localhost, runs the real crawler,
-// ingests with the real CLI, and checks the audit against examples/demo-site/expected.json.
+// End-to-end keyless check of examples/demo-site, the zero-config path: no seed, no migrate, no keys.
+// Serves the fixture on localhost, finds the sitemap from the site root, crawls, ingests with the real CLI,
+// and checks the audit against examples/demo-site/expected.json. The finding and fact sets must match exactly.
 import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -11,8 +12,8 @@ const ROOT = resolve(__dirname, "../../..");
 const SITE = join(ROOT, "examples/demo-site");
 const CLI = join(ROOT, "packages/core/dist/cli.js");
 const EXPECTED = JSON.parse(readFileSync(join(SITE, "expected.json"), "utf8")) as {
-  expectedFacts: { id: string; urlIncludes: string }[];
-  expectedFindings: { id: string }[];
+  expectedFacts: { id: string; urlIncludes: string; count: number }[];
+  expectedFindings: { id: string; affectedCount: number }[];
   requiredMissing: string[];
   robotsBlockedUrlIncludes: string;
 };
@@ -31,7 +32,7 @@ const CLEARED = [
 function pythonBin(): string {
   const candidates = [
     join(ROOT, "mcp-servers/crawl/.venv/bin/python"),
-    "/mnt/d/Repos/awesome-seo-geo-aio-aeo/mcp-servers/crawl/.venv/bin/python",
+    join(ROOT, "mcp-servers/crawl/.venv/Scripts/python.exe"),
   ];
   const found = candidates.find((p) => existsSync(p));
   if (!found) throw new Error("crawl virtualenv python not found; run uv sync in mcp-servers/crawl");
@@ -83,7 +84,7 @@ const CRAWL_DRIVER = `
 import json, os, sys
 from pathlib import Path
 import httpx
-from crawl_server.sitemap import discover_sitemap
+from crawl_server.sitemap import discover_origin
 from crawl_server.fetch import crawl_pages
 from crawl_server.access import check_access
 base, data = sys.argv[1:]
@@ -91,7 +92,7 @@ os.environ["AWESOME_SEO_DATA_DIR"] = data
 folder = Path(data)
 folder.mkdir(parents=True, exist_ok=True)
 with httpx.Client() as client:
-    discovered = discover_sitemap(base + "/sitemap.xml", folder / "sitemap.jsonl", 50, client)
+    discovered = discover_origin(base + "/", folder / "sitemap.jsonl", 50, client)
     sys.stderr.write(json.dumps(discovered)[:4000] + chr(10))
     text = (folder / "sitemap.jsonl").read_text() if (folder / "sitemap.jsonl").exists() else ""
     urls = [json.loads(line)["url"] for line in text.splitlines() if line.strip()]
@@ -114,7 +115,6 @@ describe("demo site smoke", () => {
       expect(crawled.status, `${crawled.stderr}\n${crawled.stdout}`).toBe(0);
       expect(crawled.stdout, crawled.stderr).toContain('"urls": 10');
       const cli = (args: string[]): SpawnSyncReturns<string> => spawnSync("node", [CLI, ...args], { env, encoding: "utf8", cwd: dir });
-      expect(cli(["seed", "--origin", site.base]).status).toBe(0);
       const sm = cli(["sitemap-ingest", "--origin", site.base, join(data, "sitemap.jsonl")]);
       expect(sm.status, sm.stderr + sm.stdout).toBe(0);
       const crawledIn = cli(["crawl-ingest", "--origin", site.base, join(data, "crawl.jsonl")]);
@@ -124,20 +124,24 @@ describe("demo site smoke", () => {
       expect(audit.status, audit.stderr).toBe(0);
       const report = audit.stdout;
       const dataJson = JSON.parse(readFileSync(jsonPath, "utf8")) as {
-        technical: { score: number | null; facts: { id: string }[] };
-        findings: { id: string }[];
+        technical: { score: number | null; facts: { id: string; count: number }[] };
+        findings: { id: string; affectedCount: number }[];
         missing: { text: string }[];
       };
       expect(typeof dataJson.technical.score).toBe("number");
       expect(report).toContain("Project-defined");
       expect(report).toContain(EXPECTED.robotsBlockedUrlIncludes);
       expect(report.toLowerCase()).toContain("robots-blocked");
+      const factCounts = new Map(dataJson.technical.facts.filter((f) => f.count > 0).map((f) => [f.id, f.count]));
+      expect([...factCounts.keys()].sort(), "facts").toEqual(EXPECTED.expectedFacts.map((f) => f.id).sort());
       for (const fact of EXPECTED.expectedFacts) {
-        expect(dataJson.technical.facts.some((f) => f.id === fact.id), fact.id).toBe(true);
+        expect(factCounts.get(fact.id), fact.id).toBe(fact.count);
         expect(report, fact.id).toContain(fact.urlIncludes);
       }
+      const findingCounts = new Map(dataJson.findings.map((f) => [f.id, f.affectedCount]));
+      expect([...findingCounts.keys()].sort(), "findings").toEqual(EXPECTED.expectedFindings.map((f) => f.id).sort());
       for (const finding of EXPECTED.expectedFindings) {
-        expect(dataJson.findings.some((f) => f.id === finding.id), finding.id).toBe(true);
+        expect(findingCounts.get(finding.id), finding.id).toBe(finding.affectedCount);
       }
       const missing = dataJson.missing.map((m) => m.text).join("\n");
       for (const source of EXPECTED.requiredMissing) expect(missing, source).toContain(source);

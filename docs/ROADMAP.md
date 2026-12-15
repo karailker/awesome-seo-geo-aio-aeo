@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **Current phase: P12 (in progress); Competitive plan Phase 0 done and Phase 1 local smoke and live sample done (2026-12-12)**. Done: P0–P11 (P9 read-only part done and verified on a test Merchant account; P10 live-tested, with a Yandex write blocked by a provider outage). Added in P12 so far: `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit`, `/site-check` and `/site-audit`. Parity with claude-seo (`docs/research/2026-12-05-claude-seo-parity-plan.md`, approved 2026-12-05): phases A (page signals), B (internal link graph) C (transport, raw versus rendered) D (hreflang, sitemap, schema) and E (drift, CrUX history) done; F (score and action plan, `docs/SCORING.md`; single page, setup, doctor) done. (CrUX History confirmed live). Competitive plan (`docs/plans/2026-12-11-competitive-plan.md`): Phase 0 (CI, gitleaks, operational data scrub, doc drift, project files, release-check changelog) done. Last change: 2026-12-12. Details per phase below; the current repo state is in `STATUS.md`.
+Status: **Current phase: P12 (in progress); Competitive plan Phase 0 done; Phase 1 done (PR #2 merged 2026-12-12, review fixes in PR #4 on 2026-12-16; item 1.4 `node:sqlite` decision still open)**. Done: P0–P11 (P9 read-only part done and verified on a test Merchant account; P10 live-tested, with a Yandex write blocked by a provider outage). Added in P12 so far: `/connections-check`, `awesome-seo.json` project settings, `awesome-seo audit`, `/site-check` and `/site-audit`. Parity with claude-seo (`docs/research/2026-12-05-claude-seo-parity-plan.md`, approved 2026-12-05): phases A (page signals), B (internal link graph) C (transport, raw versus rendered) D (hreflang, sitemap, schema) and E (drift, CrUX history) done; F (score and action plan, `docs/SCORING.md`; single page, setup, doctor) done. (CrUX History confirmed live). Competitive plan (`docs/plans/2026-12-11-competitive-plan.md`): Phase 0 (CI, gitleaks, operational data scrub, doc drift, project files, release-check changelog) done. Last change: 2026-12-12. Details per phase below; the current repo state is in `STATUS.md`.
 
 Update the status line when a phase is complete. Phases are sequential unless noted.
 
@@ -184,3 +184,9 @@ Deliverables:
 Done when:
 - A full run (`/seo-audit`, `/geo-audit`, `/aio-audit`, `/aeo-audit`, `/perf-audit`) on the test site produces reports without manual fixes
 - README setup can be followed by a new user without help
+
+## Competitive plan: VERIFY list
+
+- Decision (2026-12-16, owner): keep `better-sqlite3`. Revisit `node:sqlite` at Phase 4 at the earliest, as its own change with a storage migration plan.
+- `VERIFY:` `awesome-seo doctor` install commands (`packages/core/src/doctor.ts`). Checked 2026-12-16: winget `OpenJS.NodeJS.LTS` and `Google.Chrome`. Not checked: brew `node@22` (keg-only, `brew link --force` added), brew `uv`, brew cask `google-chrome`, pipx `uv`. No winget id for uv; the guide points to the official docs.
+- `VERIFY:` PageSpeed Insights without an API key. Google's get-started page says a key is recommended for frequent queries and gives no keyless number. The ~400 requests/day figure comes from a third-party vendor and is not confirmed. Endpoint version in `mcp-servers/performance/src/psi.ts` is also unchecked. Phase 1 item 1.3.

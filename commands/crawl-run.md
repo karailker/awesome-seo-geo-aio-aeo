@@ -1,12 +1,12 @@
 ---
-description: Fetch the seeded site's discovered URLs with the crawl MCP (robots.txt, redirects, extraction) and ingest the run into crawl_runs and crawl_results. Read-only on the site.
+description: Fetch the site's discovered URLs with the crawl MCP (robots.txt, redirects, extraction) and ingest the run into crawl_runs and crawl_results. Read-only on the site.
 argument-hint: "[url-cap, default 500]"
 ---
 
-Crawl the seeded site's URLs. Read-only. The site gets one request per second per host, identifiable User-Agent, and robots.txt is checked at every redirect hop. A 500-URL run takes about 10 minutes, so say so before starting.
+Crawl the site's URLs. Read-only. The site gets one request per second per host, identifiable User-Agent, and robots.txt is checked at every redirect hop. A 500-URL run takes about 10 minutes, so say so before starting.
 
-1. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate` so the crawl tables exist.
-2. Find the site: the origin printed by `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed`. If it is not seeded, stop and tell the user to run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>` first.
+1. No migrate step: the first `awesome-seo` command that opens the database creates the crawl tables.
+2. Find the site: the origin the user gave, or the one in `awesome-seo.json`. If none is known, stop and ask for it.
 3. Input: the latest discovery file from `/sitemap-sync` under `data/snapshots/` (for example `snapshots/sitemap-<timestamp>.jsonl`). If none exists, stop and tell the user to run `/sitemap-sync` first.
 4. URL cap: `$ARGUMENTS` if it is a number, otherwise the site's `url_cap` (default 500).
 5. Call `mcp__plugin_awesome-seo_crawl__crawl_fetch_pages` with:

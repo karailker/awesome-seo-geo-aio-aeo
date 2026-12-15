@@ -11,13 +11,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `/seo-doctor` readiness helper (`doctorReport`) for Node >= 22.18, uv, Chrome, and a writable data directory.
 - Missing-data lines name docs/CREDENTIALS.md for Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant.
 - README is a short product page. Sample reports regenerate with `pnpm examples`. Benchmark labelling is documented and not run on public sites.
-
-### Added
+- `awesome-seo doctor` runs the `/seo-doctor` checks and prints an install command per missing tool for Linux, macOS, or Windows.
+- `crawl_discover_sitemap` given a site root reads robots.txt `Sitemap:` lines, then `/sitemap.xml`, then same-origin home page links, and says which source it used.
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`), `.nvmrc`, and `gitleaks` secret scanning.
 - `CONTRIBUTING.md`, `SECURITY.md`, and GitHub issue templates (`bug`, `false-positive`, `feature`).
 - Documentation consistency and Node engine checks in `plugin-structure.test.ts`.
 
 ### Changed
+- `/seo-audit`, `/technical-audit`, `/geo-audit`, `/sitemap-sync` and `/crawl-run` no longer run `migrate` or `seed`. The first command that takes `--origin` creates the site.
+- The demo smoke test runs the zero-config path and fails when a finding or fact is missing or unexpected. `examples/demo-site/expected.json` lists them with counts.
 - Scrubbed operational property IDs, proposal IDs, and local paths from public docs and test fixtures into gitignored `STATUS.local.md`.
 - Aligned `docs/ARCHITECTURE.md` and root `package.json` (`engines.node >=22.18`) with the implemented codebase.
 
