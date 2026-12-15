@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -200,6 +200,7 @@ def discover_sitemap(
     output_path: Path,
     url_cap: int = DEFAULT_URL_CAP,
     client: httpx.Client | None = None,
+    shared: Fetcher | None = None,
 ) -> dict[str, Any]:
     """Walk a sitemap (index or urlset), write one JSONL line per URL, return the envelope."""
     started = datetime.now(timezone.utc)
@@ -217,7 +218,7 @@ def discover_sitemap(
     counters = {"sitemaps": 0, "off_host": 0, "capped": 0}
     root_ok = False
 
-    fetcher = Fetcher(http)
+    fetcher = shared if shared is not None else Fetcher(http)
 
     def walk(url: str, depth: int, is_root: bool) -> None:
         nonlocal root_ok
@@ -300,3 +301,39 @@ def discover_sitemap(
         "warnings": [*warnings, *([note] if (note := signature.problem()) else [])],
         "errors": errors,
     }
+
+
+def sitemap_candidates(origin: str, fetcher: Fetcher) -> list[str]:
+    """Sitemap URLs to try for an origin: robots.txt Sitemap lines first, then /sitemap.xml."""
+    parser = fetcher.robots(origin)
+    listed = (parser.site_maps() or []) if parser is not None else []
+    candidates = [urljoin(origin + "/", entry) for entry in listed] + [f"{origin}/sitemap.xml"]
+    return list(dict.fromkeys(candidates))
+
+
+def discover_origin(
+    origin_url: str,
+    output_path: Path,
+    url_cap: int = DEFAULT_URL_CAP,
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    """Find the sitemap from a site root, trying each candidate until one resolves. One fetcher keeps the per-host interval."""
+    parts = urlsplit(origin_url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    owns_client = client is None
+    http = client if client is not None else httpx.Client()
+    try:
+        fetcher = Fetcher(http)
+        tried: list[str] = []
+        result: dict[str, Any] = {}
+        for candidate in sitemap_candidates(origin, fetcher):
+            tried.append(candidate)
+            result = discover_sitemap(candidate, output_path, url_cap, client=http, shared=fetcher)
+            if result["ok"]:
+                break
+        if len(tried) > 1:
+            result["warnings"].append("Sitemaps tried in order: " + ", ".join(tried))
+        return result
+    finally:
+        if owns_client:
+            http.close()

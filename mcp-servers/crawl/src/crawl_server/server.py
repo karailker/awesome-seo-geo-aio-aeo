@@ -20,7 +20,14 @@ from crawl_server.access import check_access
 from crawl_server.env import load_project_env
 from crawl_server.fetch import crawl_pages, fetch_single
 from crawl_server.render import RENDER_WARNING
-from crawl_server.sitemap import DATA_DIR_ENV, DEFAULT_URL_CAP, MAX_URL_CAP, discover_sitemap, resolve_output_path
+from crawl_server.sitemap import (
+    DATA_DIR_ENV,
+    DEFAULT_URL_CAP,
+    MAX_URL_CAP,
+    discover_origin,
+    discover_sitemap,
+    resolve_output_path,
+)
 from crawl_server.transport import check_transport
 
 SERVER_NAME = "crawl"
@@ -90,6 +97,7 @@ def crawl_discover_sitemap(
 ) -> dict[str, Any]:
     """Resolve a sitemap or sitemap index (gzip ok). Writes one JSONL line per URL to output_path,
     a path relative to the data directory (AWESOME_SEO_DATA_DIR, default ./data). Max 500 URLs by default.
+    Pass the site root (https://host/) to read robots.txt Sitemap lines first, then /sitemap.xml.
     """
     if urlsplit(sitemap_url).scheme not in ("http", "https"):
         return _invalid("sitemap_url must be an http(s) URL")
@@ -99,6 +107,9 @@ def crawl_discover_sitemap(
         target = resolve_output_path(output_path)
     except ValueError as exc:
         return _invalid(str(exc))
+    parts = urlsplit(sitemap_url)
+    if parts.path in ("", "/") and not parts.query:
+        return discover_origin(sitemap_url, target, url_cap)
     return discover_sitemap(sitemap_url, target, url_cap)
 
 
