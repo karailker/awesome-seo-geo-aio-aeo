@@ -6,7 +6,7 @@ argument-hint: "<origin> <start YYYY-MM-DD> <end YYYY-MM-DD>"
 Run the search-only SEO audit for `$ARGUMENTS`. Read-only: no approval needed. Source of truth for the rules: `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md` and `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`.
 
 1. Parse `origin`, `start`, `end`. Stop if any is missing or a date is not `YYYY-MM-DD`.
-2. Make sure the database is current (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate`) and the site is seeded (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo seed --origin <origin>`). If not, stop and say so.
+2. Use the origin the user gave, or the one in `awesome-seo.json`. The first `awesome-seo` command that takes `--origin` creates the database and the site row, so no migrate or seed step is needed. If no origin is known, stop and ask for it.
 3. Pull Search Console data for the period. Use the domain property `sc-domain:<host>` unless the user names another property. Make two calls to `mcp__plugin_awesome-seo_google__google_gsc_search_analytics`:
    - `dimensions: ["page"]`, `output_path: "gsc/<host>-pages-<start>-<end>.jsonl"`
    - `dimensions: ["query"]`, `output_path: "gsc/<host>-queries-<start>-<end>.jsonl"`

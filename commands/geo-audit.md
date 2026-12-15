@@ -1,11 +1,11 @@
 ---
 description: GEO, AIO, and AEO audit of the latest crawl run. Measured facts and inferred findings are labeled; every finding cites observations. Read-only.
-argument-hint: "[origin] (default: the seeded site)"
+argument-hint: "[origin] (default: the origin in awesome-seo.json)"
 ---
 
 Run the GEO/AIO/AEO audit for `$ARGUMENTS`. Read-only. Rules: `${CLAUDE_PLUGIN_ROOT}/docs/ROADMAP.md` P6, `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`.
 
-1. Make sure the database is current (`npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo migrate`) and the site is seeded. If not, stop and say so.
+1. Use the origin the user gave, or the one in `awesome-seo.json`. The first `awesome-seo` command that takes `--origin` creates the database and the site row, so no migrate or seed step is needed. If no origin is known, stop and ask for it.
 2. The crawl run must exist: if `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo geo-audit` reports no crawl run, tell the user to run `/crawl-run` first. Do not crawl here.
 3. Check AI crawler access on the same sample as the run. Take up to 50 URLs from the latest crawl output under `data/crawl/`. Call `mcp__plugin_awesome-seo_crawl__crawl_check_access` with `site_root` set to the origin and `sample_urls` set to those URLs. Give the call `output_path` `access/<host>-<UTC timestamp>.json` (take it from `date -u +%Y%m%dT%H%M%SZ`; never write one from memory); the file is written under `data/`, so never retype the result. If the call fails, record it as missing data and continue without `--access`.
 4. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo geo-audit --origin <origin> --access data/access/<file>.json > data/reports/geo-audit-<host>-<date>.md` (drop `--access` if step 3 failed). Then show the user the report path and the summary.
