@@ -86,6 +86,11 @@ jobs:
       - name: Publish packages
         run: |
           for tarball in release-out/*.tgz; do
+            name=$(tar -xzOf "$tarball" package/package.json | node -p 'const p=JSON.parse(require("fs").readFileSync(0,"utf8"));p.name+"@"+p.version')
+            if npm view "$name" version >/dev/null 2>&1; then
+              echo "skip $name: already on npm"
+              continue
+            fi
             npm publish "$tarball" --access public
           done
 
