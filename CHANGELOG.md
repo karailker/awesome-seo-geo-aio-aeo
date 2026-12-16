@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-16
+
 ### Added
 - Local demo site and a keyless smoke test (`examples/demo-site`, `src/demo-site-smoke.test.ts`).
 - `ensureSite`: origin commands create the one site row, so a first audit does not need `migrate` then `seed`.
