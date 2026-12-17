@@ -72,6 +72,23 @@ Same labels, same URLs (trailing slash removed on both sides):
 
 The three thin misses are `domains`, `time-zones` and `numbers/registries`. Their main-content counts are 218, 256 and 257. claude-seo flags thin content under 200 words of visible body text (`THIN_CONTENT_MIN_WORDS = 200`). Our label uses 300. This is a threshold difference, not a missed page.
 
+### Full claude-seo audit (hybrid, LLM-judged)
+
+`/seo audit https://www.iana.org` was run through the installed claude-seo plugin, with at most 50 pages, free sources only, and WebSearch denied. This run is not a pure claude-seo result:
+
+- claude-seo's own `crawl_site.py` runtime was not set up, so the crawl used the awesome-seo crawler. Some pages were picked by hand. The counts describe this sample only.
+- The category findings are the plugin's LLM judgment, not deterministic checks.
+
+On the three ids, against the same labels:
+
+| id | claude-seo report | Labels | Result on the named URLs |
+|---|---|---|---|
+| aio-h1-count | `/numbers/allocations/` has two H1s | 1 positive, that URL | TP 1 |
+| aio-heading-skip | `/news` goes from H1 to H3 | 1 positive, `/news` | TP 1 |
+| geo-thin-content | no page flagged; `/contact` (129 words) and `/about/organization` (216) called "not flagged as thin" | 10 positives | TP 0 of 10 that the report addresses. Its own judgment is that short hub pages suit their purpose. |
+
+The thin result is a product judgment, not a crash: claude-seo reads short navigation pages as fine. Our rule treats main-content under 300 words as thin. Both views are recorded; neither is scored as a bug.
+
 Compared with our tool on the same labels: the same three ids, with 10 of 10 thin pages found by ours and 7 of 10 by claude-seo.
 
 Limits: 19 pages, three ids. These numbers say the tool matches the rules in `docs/SCORING.md` on this sample. They do not show what the tool misses on other issues, and they do not compare with another tool.
