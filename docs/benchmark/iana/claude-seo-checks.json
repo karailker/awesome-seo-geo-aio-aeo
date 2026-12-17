@@ -1,0 +1,174 @@
+{
+ "https://www.iana.org/about": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/about/organization": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "thin-content",
+  "title-too-short"
+ ],
+ "https://www.iana.org/archive": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "thin-content",
+  "title-too-short"
+ ],
+ "https://www.iana.org/contact": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "thin-content",
+  "title-too-short"
+ ],
+ "https://www.iana.org/domains": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/domains/arpa": [
+  "images-missing-dimensions",
+  "links-to-http",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/domains/idn-tables": [
+  "html-over-2mb",
+  "images-missing-dimensions",
+  "links-without-text",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short",
+  "wide-dom-node"
+ ],
+ "https://www.iana.org/domains/int": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "thin-content"
+ ],
+ "https://www.iana.org/domains/root": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "thin-content",
+  "title-too-short"
+ ],
+ "https://www.iana.org/domains/root/db": [
+  "generic-anchor-text",
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short",
+  "wide-dom-node"
+ ],
+ "https://www.iana.org/help/abuse": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/news": [
+  "heading-level-skip",
+  "images-missing-dimensions",
+  "links-to-http",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short",
+  "wide-dom-node"
+ ],
+ "https://www.iana.org/numbers": [
+  "images-missing-dimensions",
+  "links-to-http",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/numbers/allocations": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "multiple-h1",
+  "thin-content",
+  "title-too-short"
+ ],
+ "https://www.iana.org/numbers/registries": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/performance": [
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ],
+ "https://www.iana.org/protocols": [
+  "images-missing-dimensions",
+  "links-to-http",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short",
+  "wide-dom-node"
+ ],
+ "https://www.iana.org/protocols/apply": [
+  "generic-anchor-text",
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "thin-content"
+ ],
+ "https://www.iana.org/time-zones": [
+  "deprecated-html-tags",
+  "images-missing-dimensions",
+  "missing-canonical",
+  "missing-lang",
+  "missing-meta-description",
+  "missing-open-graph",
+  "title-too-short"
+ ]
+}

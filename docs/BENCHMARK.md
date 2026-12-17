@@ -58,6 +58,22 @@ How the labels were checked:
 - A reader pass (markdown view, no raw HTML) gave word estimates that differ from the measured counts for two pages: `domains/arpa` (est. ~270, measured 334) and `performance` (est. ~230, measured 308). The measured counts are above 300, so both are labelled negative. The estimate is rough and was not used for labels.
 - Pages with no static text were not labelled. None were thin or had a heading error.
 
+### claude-seo on the same 19 pages
+
+Tool: [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo), commit `f599db7`, MIT. Only its deterministic checks were run, `scripts/page_checks.py` (`run_checks`) on the same saved HTML, with the pins from its `requirements.txt` for the imports used (beautifulsoup4, requests, lxml, lxml_html_clean, idna, urllib3) in a scratch venv outside this repo. Its full `/seo audit` is an LLM-driven plugin workflow with subagents and is not run here. Its raw output is in `docs/benchmark/iana/claude-seo-checks.json`.
+
+Same labels, same URLs (trailing slash removed on both sides):
+
+| id | claude-seo check | TP | FP | FN | precision | recall |
+|---|---|---|---|---|---|---|
+| geo-thin-content | `thin-content` | 7 | 0 | 3 | 1.00 | 0.70 |
+| aio-h1-count | `multiple-h1` | 1 | 0 | 0 | 1.00 | 1.00 |
+| aio-heading-skip | `heading-level-skip` | 1 | 0 | 0 | 1.00 | 1.00 |
+
+The three thin misses are `domains`, `time-zones` and `numbers/registries`. Their main-content counts are 218, 256 and 257. claude-seo flags thin content under 200 words of visible body text (`THIN_CONTENT_MIN_WORDS = 200`). Our label uses 300. This is a threshold difference, not a missed page.
+
+Compared with our tool on the same labels: the same three ids, with 10 of 10 thin pages found by ours and 7 of 10 by claude-seo.
+
 Limits: 19 pages, three ids. These numbers say the tool matches the rules in `docs/SCORING.md` on this sample. They do not show what the tool misses on other issues, and they do not compare with another tool.
 
 ## Public sites, later
