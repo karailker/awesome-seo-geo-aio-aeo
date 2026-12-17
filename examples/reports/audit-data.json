@@ -100,6 +100,16 @@
         "evidence-6",
         "evidence-7",
         "evidence-8"
+      ],
+      "urls": [
+        "http://demo.local/",
+        "http://demo.local/pages/broken-link.html",
+        "http://demo.local/pages/duplicate-title-b.html",
+        "http://demo.local/pages/duplicate-title.html",
+        "http://demo.local/pages/invalid-jsonld.html",
+        "http://demo.local/pages/lazy-image.html",
+        "http://demo.local/pages/missing-alt.html",
+        "http://demo.local/pages/noindex.html"
       ]
     },
     {
@@ -112,6 +122,9 @@
       "affectedCount": 1,
       "evidenceIds": [
         "evidence-9"
+      ],
+      "urls": [
+        "http://demo.local"
       ]
     },
     {
@@ -124,6 +137,9 @@
       "affectedCount": 1,
       "evidenceIds": [
         "evidence-10"
+      ],
+      "urls": [
+        "http://demo.local"
       ]
     },
     {
@@ -136,6 +152,9 @@
       "affectedCount": 1,
       "evidenceIds": [
         "evidence-11"
+      ],
+      "urls": [
+        "http://demo.local/pages/invalid-jsonld.html"
       ]
     },
     {
@@ -148,6 +167,9 @@
       "affectedCount": 1,
       "evidenceIds": [
         "evidence-12"
+      ],
+      "urls": [
+        "http://demo.local/pages/invalid-jsonld.html"
       ]
     }
   ],

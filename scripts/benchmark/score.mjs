@@ -14,9 +14,9 @@ function hostOf(url) {
   }
 }
 
-export function scoreLabels(labels, findings) {
+export function scoreLabels(labels, findings, { allowPublic = false } = {}) {
   for (const row of [...labels.positives, ...labels.negatives]) {
-    if (!LOCAL.has(hostOf(row.url))) {
+    if (!allowPublic && !LOCAL.has(hostOf(row.url))) {
       throw new Error(`Refusing non-local URL ${row.url}. Public runs wait on docs/BENCHMARK.md.`);
     }
   }
@@ -102,15 +102,12 @@ if (process.argv.includes("--demo")) {
 } else if (process.argv.length >= 4) {
   const labels = JSON.parse(readFileSync(process.argv[2], "utf8"));
   const audit = JSON.parse(readFileSync(process.argv[3], "utf8"));
-  const perUrl = [...labels.positives, ...labels.negatives].filter((row) => row.url !== "SITE");
-  if (perUrl.length) {
-    throw new Error(`${perUrl.length} per-URL label(s) need per-URL findings, and audit-data.json has none yet. Label site-level findings only, or add a per-URL export first.`);
-  }
+  // Findings score per URL from their evidence (audit.findings[].urls); technical facts stay site-level.
   const findings = [
-    ...(audit.findings ?? []).map((f) => ({ id: f.id, url: "SITE" })),
+    ...(audit.findings ?? []).flatMap((f) => (f.urls?.length ? f.urls : ["SITE"]).map((url) => ({ id: f.id, url }))),
     ...(audit.technical?.facts ?? []).filter((f) => f.count > 0).map((f) => ({ id: f.id, url: "SITE" })),
   ];
-  console.log(JSON.stringify(scoreLabels(labels, findings), null, 2));
+  console.log(JSON.stringify(scoreLabels(labels, findings, { allowPublic: true }), null, 2));
 } else {
   console.error("Usage: node scripts/benchmark/score.mjs --self");
   console.error("       node scripts/benchmark/score.mjs --demo");

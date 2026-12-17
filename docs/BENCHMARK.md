@@ -25,9 +25,19 @@ A category with no positives and no negatives is omitted, not scored as 1.00.
 
 The demo label file has positive labels only. Every demo label is therefore a true positive, and the demo precision of 1.00 says nothing about false positives. Recall is checked only for the labels that exist.
 
-`scripts/benchmark/score.mjs` matches on the exact (finding id, URL) pair. A finding on one page never counts for a label on another. File mode (`labels.json audit-data.json`) refuses per-URL labels: `audit-data.json` has no per-URL findings yet, so such labels would score wrongly. Label site-level findings there, or add a per-URL export first.
+`scripts/benchmark/score.mjs` matches on the exact (finding id, URL) pair. A finding on one page never counts for a label on another. File mode (`labels.json audit-data.json`) scores per URL. `audit-data.json` lists each finding's `urls`, taken from its evidence observations (page URLs, or the origin for site-level evidence). Technical facts stay site-level (`SITE`).
 
 `examples/demo-site/expected.json` is the label file for the fixture. The harness may score that fixture on `127.0.0.1` only.
+
+## Rule-based labels from crawl rows
+
+`scripts/benchmark/label-rows.mjs <pages.jsonl>` writes positive and negative labels for three ids from the stored crawl rows: `geo-thin-content` (main-content words under 300), `aio-h1-count` (not exactly one H1) and `aio-heading-skip`. Pages with no static text and no rendering get no label (docs/SCORING.md: unknown, not thin).
+
+These labels apply the same definitions the audit uses. They check that the pipeline and the audit agree. They are not a precision measurement against page truth. A precision claim needs the hand review above.
+
+## Status (Phase 2 item 2.4)
+
+Open. Done: per-URL export, per-URL scoring, rule-based labels. Not done: hand review of any public page, the competitor run, and the published precision table.
 
 ## Public sites, later
 

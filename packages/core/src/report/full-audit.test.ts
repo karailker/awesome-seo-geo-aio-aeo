@@ -83,6 +83,14 @@ describe("buildFullAudit", () => {
     expect(report).toContain("## Action plan (technical)");
   });
 
+  it("lists the page URLs each finding's evidence points at, so labels can be scored per URL", () => {
+    const { data } = buildFullAudit(store, base);
+    const thin = data.findings.find((f) => f.id === "geo-thin-content");
+    expect(thin?.urls?.length).toBeGreaterThan(0);
+    expect(thin?.urls?.every((u) => u.startsWith(ORIGIN))).toBe(true);
+    expect([...(thin?.urls ?? [])]).toEqual([...(thin?.urls ?? [])].sort());
+  });
+
   it("includes the full reports after the summary", () => {
     const { report } = buildFullAudit(store, base);
 

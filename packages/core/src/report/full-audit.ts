@@ -60,8 +60,20 @@ const fromFinding = (source: "geo" | "seo", f: Finding): AttentionItem => ({
   text: `${f.title} (${source}; confidence ${f.confidence}${f.basis ? `, ${f.basis}` : ""}; ${f.evidenceIds.length} observation(s) as evidence)`,
 });
 
-const findingData = (f: Finding) => ({
+// Page URLs (entity_type page) and the origin (entity_type site) behind a finding's evidence, sorted for stable output.
+function urlsFor(store: Store, siteId: string, origin: string, evidenceIds: string[]): string[] {
+  if (evidenceIds.length === 0) return [];
+  const marks = evidenceIds.map(() => "?").join(",");
+  const rows = store.sqlite
+    .prepare(`SELECT DISTINCT entity_type AS type, entity_id AS id FROM observations WHERE site_id = ? AND id IN (${marks})`)
+    .all(siteId, ...evidenceIds) as { type: string; id: string }[];
+  const urls = rows.map((r) => (r.type === "page" ? r.id : origin));
+  return [...new Set(urls)].sort();
+}
+
+const findingData = (store: Store, input: FullAuditInput, f: Finding) => ({
   id: f.id, title: f.title, severity: f.severity, confidence: f.confidence, basis: f.basis ?? null, affectedCount: f.affectedCount, evidenceIds: f.evidenceIds,
+  urls: urlsFor(store, input.siteId, input.origin, f.evidenceIds),
 });
 
 export function buildFullAudit(store: Store, input: FullAuditInput): { report: string; attention: AttentionItem[]; data: AuditData } {
@@ -141,8 +153,8 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
     },
     technical: { score, withheld, partialScope, facts: technical.facts },
     findings: [
-      ...geo.findings.map((f) => ({ source: "geo" as const, ...findingData(f) })),
-      ...(seo ? seo.findings.map((f) => ({ source: "seo" as const, ...findingData(f) })) : []),
+      ...geo.findings.map((f) => ({ source: "geo" as const, ...findingData(store, input, f) })),
+      ...(seo ? seo.findings.map((f) => ({ source: "seo" as const, ...findingData(store, input, f) })) : []),
     ],
     attention: attention.map((a) => ({ severity: a.severity, source: a.source, text: a.text, affected: a.affected })),
     actionPlan: actionItems(technical.facts, technical.basis.pages).map(({ title: _title, ...item }) => item),
