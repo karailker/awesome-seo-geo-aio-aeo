@@ -94,7 +94,7 @@ jobs:
               echo "skip $name: already on npm"
               continue
             fi
-            npm publish "$tarball" --access public
+            npm publish "./$tarball" --access public
           done
 
       - name: Create GitHub release
