@@ -70,6 +70,9 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@11.5.1
+
       - name: Check npm supports trusted publishing
         run: |
           required=11.5.1
