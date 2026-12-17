@@ -1,0 +1,234 @@
+{
+  "positives": [
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/domains"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/domains/root"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/domains/int"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/protocols/apply"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/time-zones"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/numbers/registries"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/numbers/allocations/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/numbers/allocations/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/news"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/about/organization"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/archive"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/contact"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/about"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/about"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/about"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/domains"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/domains"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/domains/root"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/domains/root"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/domains/root/db"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/domains/root/db"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/domains/root/db"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/domains/int"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/domains/int"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/domains/arpa"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/domains/arpa"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/domains/arpa"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/domains/idn-tables"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/domains/idn-tables"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/domains/idn-tables"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/numbers"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/numbers"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/numbers"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/help/abuse"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/help/abuse"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/help/abuse"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/protocols"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/protocols"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/protocols"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/protocols/apply"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/protocols/apply"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/time-zones"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/time-zones"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/numbers/registries"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/numbers/registries"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/numbers/allocations/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/news"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/news"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.iana.org/performance"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/performance"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/performance"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/about/organization"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/about/organization"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/archive"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/archive"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.iana.org/contact"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.iana.org/contact"
+    }
+  ]
+}

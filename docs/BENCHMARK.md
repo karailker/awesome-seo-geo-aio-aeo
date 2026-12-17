@@ -37,7 +37,28 @@ These labels apply the same definitions the audit uses. They check that the pipe
 
 ## Status (Phase 2 item 2.4)
 
-Open. Done: per-URL export, per-URL scoring, rule-based labels. Not done: hand review of any public page, the competitor run, and the published precision table.
+Open. Done: per-URL export and scoring; the IANA run below. Not done: the competitor run (claude-seo on the same pages), the demo site run for that tool, and a precision table for the other categories.
+
+## IANA run (public, 19 pages, quick mode)
+
+Files: `docs/benchmark/iana/audit.json` (audit data, with per-URL findings), `docs/benchmark/iana/labels.json` (labels). Score with `node scripts/benchmark/score.mjs docs/benchmark/iana/labels.json docs/benchmark/iana/audit.json`.
+
+| id | true pos | false pos | false neg | precision | recall |
+|---|---|---|---|---|---|
+| geo-thin-content | 10 | 0 | 0 | 1.00 | 1.00 |
+| aio-h1-count | 1 | 0 | 0 | 1.00 | 1.00 |
+| aio-heading-skip | 1 | 0 | 0 | 1.00 | 1.00 |
+
+How the labels were checked:
+
+- Each of the 19 pages was downloaded as raw HTML. The crawler's extractor (`extract_page`) was run on those files and gave the same `main_word_count`, `word_count` and heading list as the stored crawl rows.
+- `aio-h1-count`: `numbers/allocations` has two `h1` elements in the raw HTML. True positive.
+- `aio-heading-skip`: `news` goes from `h1` to `h3`. True positive.
+- `geo-thin-content`: a page is thin when its `<main>` text is under 300 words (`main_word_count`). Ten pages are below 300. They are the same ten the tool lists.
+- A reader pass (markdown view, no raw HTML) gave word estimates that differ from the measured counts for two pages: `domains/arpa` (est. ~270, measured 334) and `performance` (est. ~230, measured 308). The measured counts are above 300, so both are labelled negative. The estimate is rough and was not used for labels.
+- Pages with no static text were not labelled. None were thin or had a heading error.
+
+Limits: 19 pages, three ids. These numbers say the tool matches the rules in `docs/SCORING.md` on this sample. They do not show what the tool misses on other issues, and they do not compare with another tool.
 
 ## Public sites, later
 

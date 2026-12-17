@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "origin": "https://www.iana.org",
+    "runIds": [
+      "2026-12-15T214144Z-46d4"
+    ],
+    "period": null,
+    "mode": "quick",
+    "generatedAt": "2026-12-17T07:50:21.473Z"
+  },
+  "technical": {
+    "score": 92,
+    "withheld": null,
+    "partialScope": null,
+    "facts": [
+      {
+        "id": "technical-img-dimensions-missing",
+        "title": "page(s) have images without width or height",
+        "count": 19,
+        "severity": "info"
+      },
+      {
+        "id": "technical-og-missing",
+        "title": "page(s) lack Open Graph tags",
+        "count": 19,
+        "severity": "info"
+      },
+      {
+        "id": "technical-description-missing",
+        "title": "page(s) have no meta description",
+        "count": 19,
+        "severity": "low"
+      },
+      {
+        "id": "technical-links-no-text",
+        "title": "page(s) have links without text",
+        "count": 1,
+        "severity": "info"
+      },
+      {
+        "id": "technical-canonical-missing",
+        "title": "page(s) have no canonical",
+        "count": 19,
+        "severity": "low"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "source": "geo",
+      "id": "geo-thin-content",
+      "title": "10 page(s) under 300 words",
+      "severity": "low",
+      "confidence": "low",
+      "basis": "inferred",
+      "affectedCount": 10,
+      "evidenceIds": [
+        "9d5a254c4456cc6bf97747d92ffa792189bb4ffc128c79e92e9046379eaa7d4a",
+        "3edb92102c39b4f086d2d62b74d281ddd94fcc98f277c2a5e150e27c91a9e551",
+        "7315dfe80ac30427e6dd87001fa61852598a55e44df3b3568e986fd5f3b7722e",
+        "6f061f9a91d28ecd3edb6d199966cb9cba729572b1362f06c2b366e74c130426",
+        "9cf47a3b673542d11cb74bc124c7eba49f62c52cfd15d2af8035838bd81f5f9f",
+        "a4d7b81a43cb3ff55585c6b93187bbfb34957ef1c9b0c52a73bb47bf5f1e8558",
+        "f6f24ff962ea4ceb81d0caf56d70545f5d654b52e039458675a4c9e434adfea9",
+        "5730bb8f04c6a75c4e5e421620cc8ab5f48faa5e09765a21279008fad55faacd",
+        "596c7513ba23b58ab98b0ff3ad381974d8e25b14aafff5579de7520a3ef9a1e5",
+        "1bb1b5ec308c7852b0578daeeb7fea2fec5b91b0060908e5b81dc0845e53c9d4"
+      ],
+      "urls": [
+        "https://www.iana.org/about/organization",
+        "https://www.iana.org/archive",
+        "https://www.iana.org/contact",
+        "https://www.iana.org/domains",
+        "https://www.iana.org/domains/int",
+        "https://www.iana.org/domains/root",
+        "https://www.iana.org/numbers/allocations/",
+        "https://www.iana.org/numbers/registries",
+        "https://www.iana.org/protocols/apply",
+        "https://www.iana.org/time-zones"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aio-h1-count",
+      "title": "1 page(s) without exactly one H1",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "c04d03d0bc1c70bfe51f171ff2d30b083744e84b15c9099edcb018a172f4b54a"
+      ],
+      "urls": [
+        "https://www.iana.org/numbers/allocations/"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aio-heading-skip",
+      "title": "1 page(s) skip heading levels",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "d6953feeb952b6f480540e14a759880f159179be095489b4c7a8ec20159ed8cc"
+      ],
+      "urls": [
+        "https://www.iana.org/news"
+      ]
+    }
+  ],
+  "attention": [
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "19 page(s) have no canonical (technical; counted from crawl rows)",
+      "affected": 19
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "19 page(s) have no meta description (technical; counted from crawl rows)",
+      "affected": 19
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "10 page(s) under 300 words (geo; confidence low, inferred; 10 observation(s) as evidence)",
+      "affected": 10
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "1 page(s) skip heading levels (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "1 page(s) without exactly one H1 (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "19 page(s) have images without width or height (technical; counted from crawl rows)",
+      "affected": 19
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "19 page(s) lack Open Graph tags (technical; counted from crawl rows)",
+      "affected": 19
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "1 page(s) have links without text (technical; counted from crawl rows)",
+      "affected": 1
+    }
+  ],
+  "actionPlan": [
+    {
+      "id": "technical-description-missing",
+      "severity": "low",
+      "count": 19,
+      "fix": "add a meta description",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-canonical-missing",
+      "severity": "low",
+      "count": 19,
+      "fix": "add a self-referencing canonical link",
+      "verify": "crawl again and check that the count in this section falls"
+    }
+  ],
+  "missing": [
+    {
+      "source": "technical",
+      "text": "No page was rendered in a browser, so content added only by scripts is not checked."
+    },
+    {
+      "source": "technical",
+      "text": "3109 internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them."
+    },
+    {
+      "source": "geo",
+      "text": "AI crawler access and llms.txt: not checked."
+    },
+    {
+      "source": "seo",
+      "text": "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date."
+    },
+    {
+      "source": "performance",
+      "text": "Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed."
+    },
+    {
+      "source": "merchant",
+      "text": "Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."
+    },
+    {
+      "source": "changes",
+      "text": "Changes: no earlier run given (--diff-from), so nothing is compared."
+    }
+  ]
+}
