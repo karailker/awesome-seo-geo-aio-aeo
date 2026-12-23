@@ -37,7 +37,7 @@ These labels apply the same definitions the audit uses. They check that the pipe
 
 ## Status (Phase 2 item 2.4)
 
-Open. Done: per-URL export and scoring; the IANA run below; claude-seo deterministic checks on the IANA sample and on the demo site. Not done: a live-server run of the demo site (status and link checks), and hand labels for the categories beyond the three ids on the IANA sample, so there is no precision table for them.
+Done on 2026-12-24 for the demo site and the IANA sample. The five technical ids on the IANA sample were labelled by a second parser, not read by hand. claude-seo checks outside the ids below are not labelled.
 
 ## IANA run (public, 19 pages, quick mode)
 
@@ -93,6 +93,26 @@ Compared with our tool on the same labels: the same three ids, with 10 of 10 thi
 
 Limits: 19 pages, three ids. These numbers say the tool matches the rules in `docs/SCORING.md` on this sample. They do not show what the tool misses on other issues, and they do not compare with another tool.
 
+## IANA sample: technical facts per page
+
+Fetched again on 2026-12-24 with our crawler (robots.txt, 1 request per second, 19 pages, all 200). `scripts/benchmark/check-rows.py` labels each page with a second HTML parser that follows the same written rules as our crawler and shares no code with it, then records what each tool reported. One page head and the links without text were also read by eye. The rows are in `docs/benchmark/iana/technical-checks.json`.
+
+```bash
+node scripts/benchmark/score.mjs --rows docs/benchmark/iana/technical-checks.json
+```
+
+| id | positive pages | ours precision / recall | claude-seo precision / recall |
+|---|---|---|---|
+| technical-canonical-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-description-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-og-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-img-dimensions-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-links-no-text | 1 | 1.00 / 1.00 | 1.00 / 1.00 |
+| html-lang-missing | 19 | none / 0.00 (no check) | 1.00 / 1.00 |
+| links-to-http | 4 | none / 0.00 (no check) | 1.00 / 1.00 |
+
+Most ids are positive on every page, so this sample says little about false positives for them.
+
 ## Demo site: claude-seo deterministic checks
 
 Same script (`page_checks.py --file`, no network) on the eight pages in `examples/demo-site/pages/`. The demo labels are positive only, so this run scores recall and lists extra findings. It cannot give precision.
@@ -138,3 +158,10 @@ The method is accepted. Every public run follows these rules:
 ## Where the other tool wins
 
 A row in that column is a false negative for this project only after the same hand check. A title that looks bad is not enough.
+
+Found so far, both on the IANA sample:
+
+- **Missing `lang` on `<html>`** (19 of 19 pages). We record `lang` but report nothing when it is absent.
+- **Links to `http://` URLs** (4 pages). We have no check.
+
+claude-seo also reported `title-too-short`, `html-over-2mb`, `wide-dom-node`, `generic-anchor-text` and `deprecated-html-tags` on this sample. These were not labelled, so they count for neither side.

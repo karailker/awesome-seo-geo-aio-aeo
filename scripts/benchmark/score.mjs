@@ -99,6 +99,17 @@ if (process.argv.includes("--demo")) {
 } else if (process.argv.includes("--self")) {
   demo();
   console.log("score self-check ok");
+} else if (process.argv[2] === "--rows") {
+  // Rows from check-rows.py: per URL, what a second parser saw and what each tool reported.
+  const rows = JSON.parse(readFileSync(process.argv[3], "utf8"));
+  const pairs = (keep) => rows.flatMap((r) => Object.keys(r.truth).filter((id) => keep(r, id)).map((id) => ({ id, url: r.url })));
+  for (const tool of ["ours", "claude_seo"]) {
+    const labels = { positives: pairs((r, id) => r.truth[id]), negatives: pairs((r, id) => !r.truth[id]) };
+    console.log(tool);
+    for (const c of scoreLabels(labels, pairs((r, id) => r[tool][id]), { allowPublic: true })) {
+      console.log(`  ${c.id.padEnd(34)} tp ${c.tp}  fp ${c.fp}  fn ${c.fn}  precision ${c.precision?.toFixed(2) ?? "-"}  recall ${c.recall?.toFixed(2) ?? "-"}`);
+    }
+  }
 } else if (process.argv.length >= 4) {
   const labels = JSON.parse(readFileSync(process.argv[2], "utf8"));
   const audit = JSON.parse(readFileSync(process.argv[3], "utf8"));
@@ -112,5 +123,6 @@ if (process.argv.includes("--demo")) {
   console.error("Usage: node scripts/benchmark/score.mjs --self");
   console.error("       node scripts/benchmark/score.mjs --demo");
   console.error("       node scripts/benchmark/score.mjs labels.json audit-data.json");
+  console.error("       node scripts/benchmark/score.mjs --rows rows.json");
   process.exit(1);
 }

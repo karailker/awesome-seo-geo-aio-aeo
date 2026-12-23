@@ -1,0 +1,572 @@
+[
+ {
+  "url": "https://www.iana.org/about",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/about/organization",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/archive",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/contact",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/domains",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/domains/arpa",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  }
+ },
+ {
+  "url": "https://www.iana.org/domains/idn-tables",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": true,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": true,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": true,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/domains/int",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/domains/root",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/domains/root/db",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/help/abuse",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/news",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  }
+ },
+ {
+  "url": "https://www.iana.org/numbers",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  }
+ },
+ {
+  "url": "https://www.iana.org/numbers/allocations/",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/numbers/registries",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/performance",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/protocols",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": true
+  }
+ },
+ {
+  "url": "https://www.iana.org/protocols/apply",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ },
+ {
+  "url": "https://www.iana.org/time-zones",
+  "truth": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  },
+  "ours": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": false,
+   "links-to-http": false
+  },
+  "claude_seo": {
+   "technical-canonical-missing": true,
+   "technical-description-missing": true,
+   "technical-og-missing": true,
+   "technical-img-dimensions-missing": true,
+   "technical-links-no-text": false,
+   "html-lang-missing": true,
+   "links-to-http": false
+  }
+ }
+]
