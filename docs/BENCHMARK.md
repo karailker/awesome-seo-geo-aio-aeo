@@ -1,6 +1,6 @@
 # Precision benchmark method
 
-This is the labelling method for Phase 2 item 2.4. `pnpm benchmark` scores the local demo labels in `examples/demo-site/expected.json` against `examples/reports/`. No public site has been crawled for it.
+This is the labelling method for Phase 2 item 2.4. `pnpm benchmark` scores the local demo labels in `examples/demo-site/expected.json` against `examples/reports/`. The one public run so far is the IANA sample below.
 
 ## What is labelled
 
@@ -37,7 +37,7 @@ These labels apply the same definitions the audit uses. They check that the pipe
 
 ## Status (Phase 2 item 2.4)
 
-Open. Done: per-URL export and scoring; the IANA run below. Not done: the competitor run (claude-seo on the same pages), the demo site run for that tool, and a precision table for the other categories.
+Open. Done: per-URL export and scoring; the IANA run below; claude-seo deterministic checks on the IANA sample and on the demo site. Not done: a live-server run of the demo site (status and link checks), and hand labels for the categories beyond the three ids on the IANA sample, so there is no precision table for them.
 
 ## IANA run (public, 19 pages, quick mode)
 
@@ -93,11 +93,42 @@ Compared with our tool on the same labels: the same three ids, with 10 of 10 thi
 
 Limits: 19 pages, three ids. These numbers say the tool matches the rules in `docs/SCORING.md` on this sample. They do not show what the tool misses on other issues, and they do not compare with another tool.
 
-## Public sites, later
+## Demo site: claude-seo deterministic checks
 
-Do not run this on a public site until this method is accepted.
+Same script (`page_checks.py --file`, no network) on the eight pages in `examples/demo-site/pages/`. The demo labels are positive only, so this run scores recall and lists extra findings. It cannot give precision.
 
-When it is accepted:
+| Demo label | Page | claude-seo result |
+|---|---|---|
+| technical-noindex | noindex.html | hit (`noindex`) |
+| technical-viewport-missing | broken-link.html | hit (`missing-viewport`) |
+| technical-img-alt-missing | missing-alt.html | hit (`images-missing-alt`) |
+| technical-og-missing | noindex.html | hit (`missing-open-graph`) |
+| technical-description-missing | noindex.html | hit (`missing-meta-description`) |
+| technical-first-image-lazy | lazy-image.html | hit (`first-image-lazy-loaded`) |
+| technical-canonical-missing | noindex.html | hit (`missing-canonical`) |
+| aeo-jsonld-syntax | invalid-jsonld.html | hit (`invalid-jsonld`) |
+| geo-thin-content (8 pages) | all eight pages | hit (`thin-content` on all eight) |
+| technical-titles-shared | duplicate-title.html | miss: duplicate titles need a cross-page check, which `page_checks` does not do |
+| technical-links-broken, technical-status-problems | not-found.html | not run: the file is not in `pages/`, and `--file` mode cannot fetch it |
+| technical-sitemap-not-indexable | noindex.html | not run: a sitemap-level check |
+| aio-ai-blocked-GPTBot, aio-llms-txt | site | not run: robots and `llms.txt` checks are outside `page_checks` |
+| aeo-missing-recommended | not given per URL | not scored |
+
+Reproduce with one command, after checking out claude-seo at `f599db7` and installing its `requirements.txt`:
+
+```bash
+node scripts/benchmark/claude-seo.mjs <claude-seo checkout> <python>
+```
+
+Result on the testable page labels: 9 of 10 found (the miss is the cross-page check). Extra findings that are not labelled: `title-too-short` and `missing-viewport` on every page, `missing-open-graph` and `missing-canonical` on most. These match the HTML.
+
+**Fixture defect, found by this run and fixed.** `examples/demo-site/pages/lazy-image.html` started with the two bytes `1` and a tab, before `<!doctype html>` (since `e7cee71`). claude-seo reported `missing-doctype` and `missing-lang` on that page, correctly for those bytes. After the prefix was removed, neither is reported. Our checks had not noticed it, and the sample reports did not change.
+
+Limits: eight pages, file mode only. A live-server run would also test the status and link checks.
+
+## Rules for a public site
+
+The method is accepted. Every public run follows these rules:
 
 1. Read `robots.txt` with the crawler's own User-Agent. If the fetch fails or the agent is disallowed, skip the site. Do not retry a 429.
 2. Keep the existing cap and the 1 request/second/host limit.

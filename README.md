@@ -6,7 +6,7 @@ An evidence-backed audit of one site. Every finding cites a crawl row or a saved
 
 ```bash
 /plugin marketplace add karailker/awesome-seo-geo-aio-aeo
-/plugin install awesome-seo --marketplace karailker/awesome-seo-geo-aio-aeo
+/plugin install awesome-seo@awesome-seo-marketplace
 /site-check https://example.com
 ```
 
@@ -34,4 +34,4 @@ Writes to search engines need an approved proposal. The hook fails closed. Analy
 
 ## More
 
-Setup, the CLI, and the repo layout: `docs/DEVELOPMENT.md`. Local precision and recall: `pnpm benchmark`. Method, still not run on a public site: `docs/BENCHMARK.md`.
+Setup, the CLI, and the repo layout: `docs/DEVELOPMENT.md`. Local precision and recall: `pnpm benchmark`. Method and results so far, on the demo site and 19 public pages, next to claude-seo: [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
