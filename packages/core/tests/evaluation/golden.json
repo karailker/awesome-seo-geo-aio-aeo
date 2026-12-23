@@ -49,6 +49,28 @@
       { "key": "q six", "note": "position 20.1", "clicks": 1, "impressions": 500, "ctr": 0.002, "position": 20.1 }
     ]
   },
+  "technical": {
+    "pages": [
+      { "path": "/ileti%C5%9Fim", "note": "true negative: canonical differs only in percent-escape case; uppercase hex in an escape is not uppercase in the path", "canonical": "/ileti%c5%9fim" },
+      { "path": "/p", "note": "the page its variants point to", "title": "Product" },
+      { "path": "/p?variant=1", "note": "true negative: query variant whose canonical is the page without the query", "canonical": "/p", "title": "Product" },
+      { "path": "/old", "note": "true negative for shared titles: it redirects to /p", "finalPath": "/p", "canonical": "/p", "title": "Product" },
+      { "path": "/q?variant=2", "note": "query URL whose canonical is a different page", "canonical": "/other" },
+      { "path": "/list?page=2", "note": "pagination pointing at page 1 is not a variant", "canonical": "/list" },
+      { "path": "/a", "note": "shares a title with /b", "title": "Same title" },
+      { "path": "/b", "note": "shares a title with /a", "title": "Same title" },
+      { "path": "/turkce-60", "note": "true negative: a 60-character Turkish title is on the limit", "title": "İstanbul'da şık çiçekçi: uygun fiyatlı gül buketi ve ücretsi" },
+      { "path": "/turkce-61", "note": "a 61-character Turkish title is over the limit", "title": "İstanbul'da şık çiçekçi: uygun fiyatlı gül buketi ve ücretsiz" },
+      { "path": "/Upper", "note": "uppercase letters in the path" }
+    ],
+    "expected": {
+      "technical-canonical-differs": 2,
+      "technical-redirects": 1,
+      "technical-title-long": 1,
+      "technical-titles-shared": 1,
+      "technical-url-hygiene": 1
+    }
+  },
   "expected": {
     "geo": {
       "geo-thin-content": ["/thin-a", "/thin-b", "/app-rendered-empty"],

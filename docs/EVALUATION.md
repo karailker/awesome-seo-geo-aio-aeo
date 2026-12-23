@@ -12,7 +12,7 @@ It prints precision and recall for every finding category and fails when any cat
 
 - **Dataset:** `packages/core/tests/evaluation/golden.json`. A made-up site with 20 crawled pages, an AI crawler access result, 5 Search Console pages and 6 queries. Every page is either one a rule must flag or a true negative a rule must leave alone (an article with its author inside `@graph`, a product page without a byline, a JavaScript shell with no static text, a text file, a 404, a robots-blocked URL, values exactly on a threshold).
 - **Expected findings:** written by hand in the same file, from the rules in this repository's documentation, not produced by the code under test. Each finding id lists the pages (or queries, or `SITE`) it must cover.
-- **Runner:** `packages/core/src/evaluation.test.ts`. It ingests the dataset into a temporary database, runs the real GEO and SEO report builders, turns each finding's evidence ids back into the pages or queries they cite, and compares the sets.
+- **Runner:** `packages/core/src/evaluation.test.ts`. It ingests the dataset into a temporary database, runs the real GEO and SEO report builders, turns each finding's evidence ids back into the pages or queries they cite, and compares the sets. The `technical` pages go into a second database and the technical audit's fact counts are compared with the expected counts.
 
 ## Metrics
 
@@ -37,4 +37,5 @@ Also checked:
 
 - The rules are checked on a made-up site. It says nothing about how often a rule is right on real sites; spot-check live reports (for example against the raw crawl file) after rule changes.
 - Findings that need live APIs (Merchant issues, PageSpeed, CrUX, Bing and Yandex data) are covered by their server tests and live checks, not by this dataset.
-- The technical audit lists facts and has no findings, so it has no precision or recall. It is covered by fixture tests.
+- The technical audit lists counted facts, not findings, so its golden cases (the `technical` block) are compared by count, not by URL. Two pages that swap would go unnoticed. Most technical checks are covered only by fixture tests.
+- Crawler-side cases (tracking pixels inside `<noscript>`, prerender scripts, Turkish word counts) are HTML tests in `mcp-servers/crawl/tests/`.

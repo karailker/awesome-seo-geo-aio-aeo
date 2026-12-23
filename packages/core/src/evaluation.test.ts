@@ -11,6 +11,7 @@ import { deriveCrawlObservations, ingestAccessReport } from "./ingest/geo.js";
 import { ingestGscJsonl } from "./ingest/gsc.js";
 import { buildGeoAudit } from "./report/geo-audit.js";
 import { buildSeoAudit } from "./report/seo-audit.js";
+import { buildTechnicalAudit } from "./report/technical-audit.js";
 import type { Finding } from "./analysis/evidence.js";
 
 type GoldenPage = {
@@ -26,11 +27,13 @@ type GoldenPage = {
   errors?: { code: string; message: string; retryable: boolean }[];
 };
 type GscRow = { key: string; clicks: number; impressions: number; ctr: number; position: number };
+type TechnicalPage = { path: string; title?: string; canonical?: string; finalPath?: string };
 type Golden = {
   origin: string;
   pages: GoldenPage[];
   access: { agents: unknown[]; sampleSize: number; llmsTxt: { present: boolean; valid: boolean } };
   gsc: { period: [string, string]; pages: GscRow[]; queries: GscRow[] };
+  technical: { pages: TechnicalPage[]; expected: Record<string, number> };
   expected: { geo: Record<string, string[]>; seo: Record<string, string[]> };
 };
 
@@ -94,6 +97,34 @@ function runOnce(): Result {
   }
 }
 
+// The technical audit lists counted facts, not findings with evidence, so these cases are compared by count.
+// ponytail: a swapped pair of pages would keep the count; score per URL when facts carry their URLs.
+const technicalRecord = (p: TechnicalPage): string =>
+  JSON.stringify({
+    ...(JSON.parse(crawlRecord({ path: p.path, words: 500, headings: [1] })) as Record<string, unknown>),
+    title: p.title ?? p.path,
+    meta_description: "d",
+    // Title and description length are judged only on pages with recorded signals, as every real crawl has.
+    signals: { meta_robots: null, x_robots_tag: null, viewport: true, og: { title: true, description: true, image: true }, images: { total: 0, missing_alt: 0, missing_dimensions: 0, lazy: 0 }, links_without_text: 0 },
+    canonical: GOLDEN.origin + (p.canonical ?? p.path),
+    final_url: GOLDEN.origin + (p.finalPath ?? p.path),
+    redirect_chain: p.finalPath ? [{ from: GOLDEN.origin + p.path, status: 301, to: GOLDEN.origin + p.finalPath }] : [],
+  });
+
+function technicalFacts(): Record<string, number> {
+  const dir = mkdtempSync(join(tmpdir(), "core-eval-technical-"));
+  const store: Store = openStore(join(dir, "eval.sqlite"));
+  try {
+    upsertSite(store, { id: SITE_ID, name: "Golden", canonicalOrigin: GOLDEN.origin, sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
+    ingestCrawlJsonl(store, SITE_ID, GOLDEN.technical.pages.map(technicalRecord).join("\n"), null);
+    const { facts } = buildTechnicalAudit(store, { siteId: SITE_ID, origin: GOLDEN.origin, runId: RUN });
+    return Object.fromEntries(facts.map((f) => [f.id, f.count]));
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 type Score = { category: string; tp: number; fp: number; fn: number; precision: number; recall: number };
 
 function score(expected: Record<string, string[]>, actual: Record<string, string[]>): Score[] {
@@ -107,13 +138,22 @@ function score(expected: Record<string, string[]>, actual: Record<string, string
   });
 }
 
+function scoreCounts(expected: Record<string, number>, actual: Record<string, number>): Score[] {
+  return [...new Set([...Object.keys(expected), ...Object.keys(actual)])].sort().map((category) => {
+    const want = expected[category] ?? 0;
+    const got = actual[category] ?? 0;
+    const tp = Math.min(want, got);
+    return { category, tp, fp: got - tp, fn: want - tp, precision: got === 0 ? (want === 0 ? 1 : 0) : tp / got, recall: want === 0 ? 1 : tp / want };
+  });
+}
+
 const first = runOnce();
-const scores = [...score(GOLDEN.expected.geo, first.geo), ...score(GOLDEN.expected.seo, first.seo)];
+const scores = [...score(GOLDEN.expected.geo, first.geo), ...score(GOLDEN.expected.seo, first.seo), ...scoreCounts(GOLDEN.technical.expected, technicalFacts())];
 
 describe("evaluation on the golden dataset", () => {
   it("prints precision and recall per finding category", () => {
     const rows = scores.map((s) => `${s.category.padEnd(32)} tp ${s.tp}  fp ${s.fp}  fn ${s.fn}  precision ${s.precision.toFixed(2)}  recall ${s.recall.toFixed(2)}`);
-    console.log(`\nEvaluation: ${scores.length} finding categories, ${GOLDEN.pages.length} pages, ${GOLDEN.gsc.pages.length} Search Console pages, ${GOLDEN.gsc.queries.length} queries\n${rows.join("\n")}\n`);
+    console.log(`\nEvaluation: ${scores.length} finding categories, ${GOLDEN.pages.length} pages, ${GOLDEN.technical.pages.length} technical pages, ${GOLDEN.gsc.pages.length} Search Console pages, ${GOLDEN.gsc.queries.length} queries\n${rows.join("\n")}\n`);
     expect(scores.length).toBeGreaterThan(0);
   });
 

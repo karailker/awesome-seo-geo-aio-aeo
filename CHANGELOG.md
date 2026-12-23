@@ -23,6 +23,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Scrubbed operational property IDs, proposal IDs, and local paths from public docs and test fixtures into gitignored `STATUS.local.md`.
 - Aligned `docs/ARCHITECTURE.md` and root `package.json` (`engines.node >=22.18`) with the implemented codebase.
 
+### Fixed
+- The URL check no longer reports percent-escapes as uppercase letters. Before, every URL with a Turkish or other non-ASCII slug was listed as "uppercase in path".
+- A stray line-number prefix at the start of one demo page.
+
 ## [0.2.14] - 2026-12-10
 
 ### Added

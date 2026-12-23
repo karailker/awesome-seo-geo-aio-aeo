@@ -42,7 +42,8 @@ const parseSignals = (raw: string | null): Signals | null => (raw ? (JSON.parse(
 
 const urlIssues = (url: string): string[] => {
   const path = new URL(url).pathname;
-  return [url.length > URL_MAX ? `longer than ${URL_MAX} characters` : "", /[A-Z]/.test(path) ? "uppercase in path" : "", path.includes("_") ? "underscore in path" : ""].filter(Boolean);
+  // Percent-escapes are hex, usually uppercase ("ş" is %C5%9F); they are not uppercase letters in the path.
+  return [url.length > URL_MAX ? `longer than ${URL_MAX} characters` : "", /[A-Z]/.test(path.replace(/%[0-9a-f]{2}/gi, "")) ? "uppercase in path" : "", path.includes("_") ? "underscore in path" : ""].filter(Boolean);
 };
 
 export type Row = {
