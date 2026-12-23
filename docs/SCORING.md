@@ -22,7 +22,15 @@ What counts as a problem (since core 0.2.11):
 - Canonical and final URL are compared ignoring the case of percent-escapes.
 - A query URL such as `?variant=` whose canonical is the same page without the query is expected and not counted. Pagination (`?page=`) is still counted.
 - Titles and descriptions (shared, long, missing description) are judged once per page: redirected URLs and URLs whose canonical points elsewhere are left out.
-- `technical-first-image-lazy` (low): the first image inside `<main>` has `loading=lazy`. `technical-links-no-text` (information): links with no text, ARIA label, title or image alt.
+- `technical-first-image-lazy` (low): the first image inside `<main>` (without a `<main>`, the first one outside header, navigation, footer and aside) has `loading=lazy`. `technical-links-no-text` (information): links with no text, ARIA label, title or image alt.
+
+Page checks (`report/page-checks.ts`), one fact each, counted in pages. All thresholds are project-defined. Pages from an older crawler are not judged, and the report says so.
+
+- Medium: `technical-frames`; `technical-placeholder-text` (lorem ipsum); `technical-mixed-content` (images, scripts, frames, media or stylesheets over http on an https page).
+- Low: `technical-duplicate-tags` (title, meta description or canonical more than once); `technical-meta-refresh` (with a URL); `technical-doctype-missing`; `technical-charset-missing` (neither a meta charset nor one in Content-Type); `technical-charset-mismatch`; `technical-lang-missing`; `technical-ai-directive` (text such as "ignore previous instructions"); `technical-links-http`; `technical-html-large` (over 2,000,000 bytes).
+- Information, not scored: `technical-title-short` (under 30 characters; not for Chinese, Japanese or Thai); `technical-title-not-reflected` (under 30% of the title's words in the text) and `technical-description-not-reflected` (under 20%), both only with 50 words or more, matching word stems so Turkish suffixes count; `technical-og-url-differs`; `technical-nofollow`; `technical-deprecated-tags`; `technical-anchor-generic` (outside header, navigation, footer and aside; English and Turkish phrases); `technical-url-params` (tracking parameters and expected query variants left out); `technical-url-double-slash`; `technical-dom-deep` (over 32 levels); `technical-dom-wide` (over 60 children).
+
+A URL with non-ASCII letters is not reported: a Turkish slug is valid.
 
 Template groups (since G1, `report/template-groups.ts`): 200 HTML pages that are not redirected and whose canonical does not point elsewhere are grouped by path shape (first path segment, or the first two after a language code; pages with fewer than two segments are not grouped). Groups under 10 pages are listed, not judged. All numbers are project-defined, not ranking factors. A group is flagged when:
 

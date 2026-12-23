@@ -8,6 +8,7 @@ import { isNoindex, isNoindexRow } from "../indexability.js";
 import { linkGraph } from "../links.js";
 import type { ScoreBasis } from "../scoring.js";
 import { transportSummary } from "../transport.js";
+import { PAGE_CHECKS, type PageSignals } from "./page-checks.js";
 import { templateSection } from "./template-groups.js";
 
 export const LIST_CAP = 20;
@@ -248,6 +249,11 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const firstImageLazy = where(({ s }) => s.first_image_lazy === true && "the first image in the main content has loading=lazy");
   const linksNoText = where(({ s }) => !!s.links_without_text && `${s.links_without_text} link(s) have no text, label or image alt`);
   const olderSignals = signalled.filter((x) => x.s.links_without_text === undefined).length;
+  const olderDocuments = signalled.filter((x) => !(x.s as PageSignals).doc).length;
+  const pageChecks = PAGE_CHECKS.map((check) => ({
+    check,
+    found: where(({ r, s }) => check.find({ row: r, signals: s as PageSignals, own: ownIds.has(r.id), queryVariant: isQueryVariant(r) })),
+  }));
   const urlProblems = ok.flatMap((r) => {
     const issues = urlIssues(r.url);
     return issues.length > 0 ? [{ url: r.url, rowId: r.id, detail: issues.join(", ") }] : [];
@@ -395,6 +401,10 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "- Types Google no longer shows as a rich result. The markup is valid and may serve other consumers.",
     ...block("Pages with such a type", retired),
     "",
+    "## Page checks",
+    `- ${PAGE_CHECKS.length} document, link and address checks ran (docs/SCORING.md). Only those with a result are listed.`,
+    ...pageChecks.filter((x) => x.found.length > 0).flatMap((x) => block(x.check.label, x.found)),
+    "",
     "## Headings",
     `- 200 pages with no h1: ${noH1.length}.`,
     ...listLines(noH1.map((r) => ({ url: r.url, rowId: r.id, detail: "no h1" }))),
@@ -453,6 +463,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
       : []),
     ...templates.missing.map((m) => `- ${m}`),
     ...(olderSignals > 0 ? [`- ${olderSignals} page(s) were crawled by an older crawler: lazy first images and links without text are unknown for them.`] : []),
+    ...(olderDocuments > 0 ? [`- ${olderDocuments} page(s) were crawled by an older crawler: the document and link checks under "Page checks" did not run on them.`] : []),
     ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
     ...(graph.uncrawled.length > 0
       ? [`- ${graph.uncrawled.length} internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them.`]
@@ -475,6 +486,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "",
   ];
   const facts: TechnicalFact[] = [
+    ...pageChecks.map(({ check, found }) => ({ id: check.id, title: check.title, count: found.length, severity: check.severity })),
     { id: "technical-noindex", title: "page(s) are set to noindex and listed in the sitemap", count: noindex.length, severity: "high" as const },
     { id: "technical-noindex-other", title: "page(s) are set to noindex and not in the sitemap", count: noindexElsewhere.length, severity: "info" as const },
     { id: "technical-viewport-missing", title: "page(s) have no viewport meta tag", count: viewportMissing.length, severity: "medium" as const },

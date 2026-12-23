@@ -57,6 +57,7 @@
 - [low] 1 page(s) missing recommended schema properties (geo; confidence high, measured; 1 observation(s) as evidence)
 - [low] 1 title(s) are shared by more than one URL (technical; counted from crawl rows)
 - [low] llms.txt missing or not valid (geo; confidence high, measured; 1 observation(s) as evidence)
+- [info] 8 page(s) have a short title (technical; counted from crawl rows)
 - [info] 8 page(s) lack Open Graph tags (technical; counted from crawl rows)
 
 ## Missing data
@@ -145,6 +146,18 @@
 - Types Google no longer shows as a rich result. The markup is valid and may serve other consumers.
 - Pages with such a type: 0.
 - none
+
+## Page checks
+- 23 document, link and address checks ran (docs/SCORING.md). Only those with a result are listed.
+- Titles under 30 characters: 8.
+- http://demo.local/ — 14 characters: "Demo site home" [row]
+- http://demo.local/pages/broken-link.html — 20 characters: "Broken internal link" [row]
+- http://demo.local/pages/duplicate-title-b.html — 22 characters: "Repeated fixture title" [row]
+- http://demo.local/pages/duplicate-title.html — 22 characters: "Repeated fixture title" [row]
+- http://demo.local/pages/invalid-jsonld.html — 15 characters: "Invalid JSON-LD" [row]
+- http://demo.local/pages/lazy-image.html — 16 characters: "Lazy first image" [row]
+- http://demo.local/pages/missing-alt.html — 17 characters: "Missing image alt" [row]
+- http://demo.local/pages/noindex.html — 12 characters: "Noindex page" [row]
 
 ## Headings
 - 200 pages with no h1: 0.

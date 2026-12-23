@@ -37,5 +37,5 @@ Also checked:
 
 - The rules are checked on a made-up site. It says nothing about how often a rule is right on real sites; spot-check live reports (for example against the raw crawl file) after rule changes.
 - Findings that need live APIs (Merchant issues, PageSpeed, CrUX, Bing and Yandex data) are covered by their server tests and live checks, not by this dataset.
-- The technical audit lists counted facts, not findings, so its golden cases (the `technical` block) are compared by count, not by URL. Two pages that swap would go unnoticed. Most technical checks are covered only by fixture tests.
+- The technical audit lists counted facts, not findings, so its golden cases (the `technical` block) are compared by count, not by URL. Two pages that swap would go unnoticed. The page checks have a positive case each there, and a true negative where they have a threshold.
 - Crawler-side cases (tracking pixels inside `<noscript>`, prerender scripts, Turkish word counts) are HTML tests in `mcp-servers/crawl/tests/`.

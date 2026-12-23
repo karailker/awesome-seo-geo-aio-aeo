@@ -51,6 +51,11 @@
       "count": 8
     },
     {
+      "id": "technical-title-short",
+      "urlIncludes": "/pages/noindex.html",
+      "count": 8
+    },
+    {
       "id": "technical-titles-shared",
       "urlIncludes": "/pages/duplicate-title.html",
       "count": 1

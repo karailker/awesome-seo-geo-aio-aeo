@@ -15,6 +15,12 @@
     "partialScope": null,
     "facts": [
       {
+        "id": "technical-title-short",
+        "title": "page(s) have a short title",
+        "count": 8,
+        "severity": "info"
+      },
+      {
         "id": "technical-noindex",
         "title": "page(s) are set to noindex and listed in the sitemap",
         "count": 1,
@@ -263,6 +269,12 @@
       "source": "geo",
       "text": "llms.txt missing or not valid (geo; confidence high, measured; 1 observation(s) as evidence)",
       "affected": 1
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "8 page(s) have a short title (technical; counted from crawl rows)",
+      "affected": 8
     },
     {
       "severity": "info",
