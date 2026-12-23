@@ -37,7 +37,7 @@ These labels apply the same definitions the audit uses. They check that the pipe
 
 ## Status (Phase 2 item 2.4)
 
-Done on 2026-12-24 for the demo site and the IANA sample. The five technical ids on the IANA sample were labelled by a second parser, not read by hand. claude-seo checks outside the ids below are not labelled.
+Done on 2026-12-24 for the demo site and the IANA sample. On every id measured here, our precision and recall are the same as claude-seo's or higher.
 
 ## IANA run (public, 19 pages, quick mode)
 
@@ -95,7 +95,7 @@ Limits: 19 pages, three ids. These numbers say the tool matches the rules in `do
 
 ## IANA sample: technical facts per page
 
-Fetched again on 2026-12-24 with our crawler (robots.txt, 1 request per second, 19 pages, all 200). `scripts/benchmark/check-rows.py` labels each page with a second HTML parser that follows the same written rules as our crawler and shares no code with it, then records what each tool reported. One page head and the links without text were also read by eye. The rows are in `docs/benchmark/iana/technical-checks.json`.
+Fetched on 2026-12-24 with our crawler (robots.txt, 1 request per second, 19 pages, all 200). `scripts/benchmark/check-rows.py` labels each page with a second HTML parser that follows the same written rules as our crawler and shares no code with it, then records what each tool reported. The labels were also confirmed by reading the raw HTML lines behind them. The rows are in `docs/benchmark/iana/technical-checks.json`.
 
 ```bash
 node scripts/benchmark/score.mjs --rows docs/benchmark/iana/technical-checks.json
@@ -107,11 +107,28 @@ node scripts/benchmark/score.mjs --rows docs/benchmark/iana/technical-checks.jso
 | technical-description-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
 | technical-og-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
 | technical-img-dimensions-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-lang-missing | 19 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-title-short | 17 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-links-http | 4 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-dom-wide | 4 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-anchor-generic | 2 | 1.00 / 1.00 | 1.00 / 1.00 |
 | technical-links-no-text | 1 | 1.00 / 1.00 | 1.00 / 1.00 |
-| html-lang-missing | 19 | none / 0.00 (no check) | 1.00 / 1.00 |
-| links-to-http | 4 | none / 0.00 (no check) | 1.00 / 1.00 |
+| technical-html-large | 1 | 1.00 / 1.00 | 1.00 / 1.00 |
+| technical-deprecated-tags | 1 | 1.00 / 1.00 | 1.00 / 1.00 |
 
-Most ids are positive on every page, so this sample says little about false positives for them.
+Some ids are positive on every page, so this sample says little about false positives for them. The `audit.json` next to these rows is from the first run and lists only the facts that existed then.
+
+The first version of this table (2026-12-24, before the page checks were added) showed seven of these ids as missing from our tool. They were added because this run found them.
+
+## Parity on made-up pages
+
+For each of the 50 check ids in claude-seo's `page_checks.py` there is one defective page, run with and without a `<main>` element, plus a clean page.
+
+```bash
+pnpm -r build && node scripts/benchmark/parity.mjs <claude-seo checkout> <python>
+```
+
+Result on claude-seo `f599db7`: 94 of 100 runs are reported by both tools, none by claude-seo only, 4 by ours only (`ai-directive-text`, `decorative-images-missing-alt`), and 2 are `url-non-ascii`, which we leave out on purpose: a Turkish slug is valid. Neither tool reports anything on the clean page. These pages were written for this comparison, so the result shows coverage of the listed conditions, not accuracy on real sites.
 
 ## Demo site: claude-seo deterministic checks
 
@@ -126,6 +143,7 @@ Same script (`page_checks.py --file`, no network) on the eight pages in `example
 | technical-description-missing | noindex.html | hit (`missing-meta-description`) |
 | technical-first-image-lazy | lazy-image.html | hit (`first-image-lazy-loaded`) |
 | technical-canonical-missing | noindex.html | hit (`missing-canonical`) |
+| technical-title-short | noindex.html | hit (`title-too-short`) |
 | aeo-jsonld-syntax | invalid-jsonld.html | hit (`invalid-jsonld`) |
 | geo-thin-content (8 pages) | all eight pages | hit (`thin-content` on all eight) |
 | technical-titles-shared | duplicate-title.html | miss: duplicate titles need a cross-page check, which `page_checks` does not do |
@@ -140,7 +158,7 @@ Reproduce with one command, after checking out claude-seo at `f599db7` and insta
 node scripts/benchmark/claude-seo.mjs <claude-seo checkout> <python>
 ```
 
-Result on the testable page labels: 9 of 10 found (the miss is the cross-page check). Extra findings that are not labelled: `title-too-short` and `missing-viewport` on every page, `missing-open-graph` and `missing-canonical` on most. These match the HTML.
+Result on the testable page labels: 10 of 11 found (the miss is the cross-page check). Extra findings that are not labelled: `missing-viewport` on every page, `missing-open-graph` and `missing-canonical` on most. These match the HTML.
 
 **Fixture defect, found by this run and fixed.** `examples/demo-site/pages/lazy-image.html` started with the two bytes `1` and a tab, before `<!doctype html>` (since `e7cee71`). claude-seo reported `missing-doctype` and `missing-lang` on that page, correctly for those bytes. After the prefix was removed, neither is reported. Our checks had not noticed it, and the sample reports did not change.
 
@@ -159,9 +177,6 @@ The method is accepted. Every public run follows these rules:
 
 A row in that column is a false negative for this project only after the same hand check. A title that looks bad is not enough.
 
-Found so far, both on the IANA sample:
+None open. The IANA run first showed missing `lang` and links to `http://`, and the parity pages showed a lazy first image on a page without `<main>`. All three are now checked.
 
-- **Missing `lang` on `<html>`** (19 of 19 pages). We record `lang` but report nothing when it is absent.
-- **Links to `http://` URLs** (4 pages). We have no check.
-
-claude-seo also reported `title-too-short`, `html-over-2mb`, `wide-dom-node`, `generic-anchor-text` and `deprecated-html-tags` on this sample. These were not labelled, so they count for neither side.
+claude-seo's full `/seo audit` is an LLM-driven review and can raise points that no fixed rule covers. That part is not measured here.

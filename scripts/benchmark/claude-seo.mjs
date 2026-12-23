@@ -28,6 +28,7 @@ const SAME = {
   "technical-description-missing": "missing-meta-description",
   "technical-first-image-lazy": "first-image-lazy-loaded",
   "technical-canonical-missing": "missing-canonical",
+  "technical-title-short": "title-too-short",
   "geo-thin-content": "thin-content",
   "aeo-jsonld-syntax": "invalid-jsonld",
 };
