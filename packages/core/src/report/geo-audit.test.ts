@@ -179,7 +179,7 @@ describe("buildGeoReport", () => {
   });
 
   it("reads author, date and FAQPage signals from nodes inside a JSON-LD @graph", () => {
-    // Given: one page whose author, date and FAQPage are nested in "@graph" (the layout BulmacaLig uses)
+    // Given: one page whose author, date and FAQPage are nested in "@graph" (the layout site-b uses)
     const graphRun = JSON.stringify({
       run_id: "graph-run", fetched_at: "2026-11-05T10:00:00.000Z", url: "https://example.com/faq", status: 200,
       final_url: "https://example.com/faq", redirect_chain: [], content_type: "text/html", title: "FAQ",

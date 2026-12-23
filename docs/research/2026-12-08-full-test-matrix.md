@@ -32,12 +32,12 @@ Verdicts: `pass`, `fail`, `ran` (completed live; its output was not fully verifi
 | google | `google_merchant_list_product_issues` | pass | pass |
 | yandex | `yandex_health` | pass | pass |
 | yandex | `yandex_capabilities` | pass | pass |
-| yandex | `yandex_metrica_report` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
-| yandex | `yandex_webmaster_hosts` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
-| yandex | `yandex_webmaster_host_summary` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
-| yandex | `yandex_webmaster_search_queries` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
-| yandex | `yandex_webmaster_indexing` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
-| yandex | `yandex_webmaster_in_search_urls` | pass | pass (bulmacalig.com, 0.2.4 build called directly) |
+| yandex | `yandex_metrica_report` | pass | pass (site-b.example, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_hosts` | pass | pass (site-b.example, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_host_summary` | pass | pass (site-b.example, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_search_queries` | pass | pass (site-b.example, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_indexing` | pass | pass (site-b.example, 0.2.4 build called directly) |
+| yandex | `yandex_webmaster_in_search_urls` | pass | pass (site-b.example, 0.2.4 build called directly) |
 | yandex | `yandex_webmaster_add_sitemap` | pass | pass: blocked without a proposal; never sent |
 | bing | `bing_health` | pass | pass |
 | bing | `bing_capabilities` | pass | pass |
@@ -232,8 +232,8 @@ Verdicts: `pass`, `fail`, `ran` (completed live; its output was not fully verifi
 
 ## Live run, 2026-12-08
 
-All 18 commands ran headless on erolav.com and exited 0. Exit 0 does not mean the output is correct.
-The sessions could read the erolav project memory, which holds notes from earlier runs.
+All 18 commands ran headless on site-a.example and exited 0. Exit 0 does not mean the output is correct.
+The sessions could read the site-a project memory, which holds notes from earlier runs.
 
 Confirmed from data or code, none fixed:
 
@@ -273,7 +273,7 @@ has 25 weekly periods, of which 7 carry LCP values and 4 INP values.
 
 ## Live check of plugin 0.2.10, core 0.2.12, MCP packages 0.2.3 (2026-12-08, auto memory off)
 
-Confirmed on erolav.com: server versions; both CrUX tools; the hook gate (3 of 3 blocked) and the published Bing
+Confirmed on site-a.example: server versions; both CrUX tools; the hook gate (3 of 3 blocked) and the published Bing
 package refusing on its own without plugin or hook; `urlCap` applied (571 of 571 URLs); `/sitemap-sync` without an
 error; `/ecommerce-audit` loading its skill; Bing site total 91; the audit with performance, Merchant (134 disapproved)
 and change sections; one lazy first image left (a real one, in the middle of a blog article).
@@ -293,7 +293,7 @@ Plugin 0.2.11 was checked live with `/site-check`: the model used `output_path` 
 pages, the new missing-data lines. Plugin 0.2.12 and core 0.2.14 add: one approval per write, and `output_path` on
 `crawl_check_access` and `crawl_check_transport`.
 
-Yandex with tokens (2026-12-08, bulmacalig.com): the six read tools returned data (3 hosts, 37 searchable pages,
+Yandex with tokens (2026-12-08, site-b.example): the six read tools returned data (3 hosts, 37 searchable pages,
 0 search queries, 270 Metrica visits), and Metrica and the in-search list appeared correctly in an SEO report built on
 a copy of the database. The write tool was not run.
 

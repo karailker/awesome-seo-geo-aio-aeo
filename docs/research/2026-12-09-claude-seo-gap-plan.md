@@ -1,6 +1,6 @@
 # Plan: bring awesome-seo to claude-seo's level (2026-12-09)
 
-Evidence: the full test of both plugins (`2026-12-08-full-test-matrix.md`), claude-seo run on a real site (bulmacalig.com, sandboxed, no credentials; BulmacaLig `docs/claude-seo-denetimi-2026-12-09.md`), and the erolav.com work.
+Evidence: the full test of both plugins (`2026-12-08-full-test-matrix.md`), claude-seo run on a real site (site-b.example, sandboxed, no credentials; site-b `docs/claude-seo-denetimi-2026-12-09.md`), and the site-a.example work.
 
 ## What the claude-seo run showed
 
@@ -39,8 +39,8 @@ Out of scope unless asked: paid services (DataForSEO, Ahrefs, SE Ranking, Profou
 
 ## Next step
 
-G1, G9 (already half done), G3 and G4 first: they are measurable with what we collect and close the most visible gap. Each phase ends with tests, a live check on erolav.com and bulmacalig.com, and the status line in `docs/ROADMAP.md`.
+G1, G9 (already half done), G3 and G4 first: they are measurable with what we collect and close the most visible gap. Each phase ends with tests, a live check on site-a.example and site-b.example, and the status line in `docs/ROADMAP.md`.
 
 ## Status
 
-- G1: implemented as the "Template groups" section of the technical audit (`packages/core/src/report/template-groups.ts`, thresholds in `docs/SCORING.md`); live checks on erolav.com and bulmacalig.com copies pending review.
+- G1: implemented as the "Template groups" section of the technical audit (`packages/core/src/report/template-groups.ts`, thresholds in `docs/SCORING.md`); live checks on site-a.example and site-b.example copies pending review.
