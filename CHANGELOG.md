@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- README is a short product page. Sample reports regenerate with `pnpm examples`.
+- Precision benchmark with results on the demo site and a public sample, next to claude-seo (`docs/BENCHMARK.md`).
+- Golden cases for technical checks (canonical, redirects, titles, URLs).
+
+### Fixed
+- The URL check no longer reports percent-escapes as uppercase letters. Before, every URL with a Turkish or other non-ASCII slug was listed as "uppercase in path".
+- A stray line-number prefix at the start of one demo page.
+
 ## [0.2.15] - 2026-12-16
 
 ### Added
@@ -12,7 +21,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ensureSite`: origin commands create the one site row, so a first audit does not need `migrate` then `seed`.
 - `/seo-doctor` readiness helper (`doctorReport`) for Node >= 22.18, uv, Chrome, and a writable data directory.
 - Missing-data lines name docs/CREDENTIALS.md for Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant.
-- README is a short product page. Sample reports regenerate with `pnpm examples`. Benchmark labelling is documented and not run on public sites.
 - `awesome-seo doctor` runs the `/seo-doctor` checks and prints an install command per missing tool for Linux, macOS, or Windows.
 - `crawl_discover_sitemap` given a site root reads robots.txt `Sitemap:` lines, then `/sitemap.xml`, then same-origin home page links, and says which source it used.
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`), `.nvmrc`, and `gitleaks` secret scanning.
@@ -24,10 +32,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The demo smoke test runs the zero-config path and fails when a finding or fact is missing or unexpected. `examples/demo-site/expected.json` lists them with counts.
 - Scrubbed operational property IDs, proposal IDs, and local paths from public docs and test fixtures into gitignored `STATUS.local.md`.
 - Aligned `docs/ARCHITECTURE.md` and root `package.json` (`engines.node >=22.18`) with the implemented codebase.
-
-### Fixed
-- The URL check no longer reports percent-escapes as uppercase letters. Before, every URL with a Turkish or other non-ASCII slug was listed as "uppercase in path".
-- A stray line-number prefix at the start of one demo page.
 
 ## [0.2.14] - 2026-12-10
 
