@@ -2,7 +2,7 @@
 // VERIFY: endpoints, row limit (25000 per request), and inspection quotas (2000 per property per day,
 // 600 per minute) are taken from the public Search Console API documentation. Re-check before relying on them.
 import { GscError, fromHttpStatus } from "./errors.js";
-import type { TokenProvider } from "./auth.js";
+import type { AccessTokens } from "./auth.js";
 
 const SITES_URL = "https://www.googleapis.com/webmasters/v3/sites";
 const INSPECT_URL = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
@@ -29,7 +29,7 @@ export type SearchAnalyticsQuery = {
 
 export class GscClient {
   constructor(
-    private readonly tokens: TokenProvider,
+    private readonly tokens: AccessTokens,
     private readonly fetchImpl: typeof fetch,
   ) {}
 

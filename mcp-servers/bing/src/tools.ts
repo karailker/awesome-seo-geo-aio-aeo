@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { resolveDataOutput, type ToolResult } from "@karailker/awesome-seo-core";
+import { authHint, resolveDataOutput, type ToolResult } from "@karailker/awesome-seo-core";
 import { bingCall, bingDate, BingError } from "./bing.js";
 
 export const BING_KEY_VAR = "BING_WEBMASTER_API_KEY";
@@ -18,7 +18,7 @@ function fail(err: unknown): ToolResult<never> {
 }
 function key(env: Env): string {
   const k = env[BING_KEY_VAR];
-  if (!k) throw new BingError("AUTH_MISSING", `${BING_KEY_VAR} is not set`, false);
+  if (!k) throw new BingError("AUTH_MISSING", `${BING_KEY_VAR} is not set. ${authHint("bing")}`, false);
   return k;
 }
 function siteUrl(site: string): string {

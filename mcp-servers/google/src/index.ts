@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // google MCP server: Search Console (P3) and GA4 Data API (P7). Merchant Center comes later.
 import { createRequire } from "node:module";
-import { capabilitiesPayload, gatedWrite, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
-import { loadServiceAccount, SEARCH_CONSOLE_READONLY_SCOPE, TokenProvider, type ServiceAccount } from "./gsc/auth.js";
+import { capabilitiesPayload, gatedWrite, googleTokens, healthPayload, loadProjectEnv, SEARCH_CONSOLE_WRITE_SCOPE, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
+import { SEARCH_CONSOLE_READONLY_SCOPE } from "./gsc/auth.js";
 import { GscClient } from "./gsc/client.js";
-import { GscError } from "./gsc/errors.js";
 import { inspectUrl, listProperties, listSitemaps, searchAnalytics, submitSitemap, type ClientProvider } from "./gsc/tools.js";
 import { GA4_SCOPE, Ga4Client } from "./ga4/api.js";
 import { ga4Metadata, ga4RunReport, type Ga4ClientProvider } from "./ga4/tools.js";
 import { MERCHANT_SCOPE, MerchantClient } from "./merchant/api.js";
 import { listProductIssues, listProducts, type MerchantClientProvider } from "./merchant/tools.js";
 
-const KEY_VAR = "GOOGLE_SERVICE_ACCOUNT_KEY_FILE";
+// Either one of these connects Google.
+const CREDENTIAL_VARS = ["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "GOOGLE_OAUTH_TOKEN_FILE"];
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
@@ -22,62 +22,38 @@ const CONFIG: StubServerConfig = {
   prefix: "google",
   name: "google",
   version,
-  credentialVars: [KEY_VAR],
+  credentialVars: CREDENTIAL_VARS,
   tools: [
     { name: "google_health", access: "read", credentials: [] },
     { name: "google_capabilities", access: "read", credentials: [] },
-    { name: "google_gsc_list_properties", access: "read", credentials: [KEY_VAR] },
-    { name: "google_gsc_search_analytics", access: "read", credentials: [KEY_VAR] },
-    { name: "google_gsc_inspect_url", access: "read", credentials: [KEY_VAR] },
-    { name: "google_gsc_list_sitemaps", access: "read", credentials: [KEY_VAR] },
-    { name: "google_ga4_get_metadata", access: "read", credentials: [KEY_VAR] },
-    { name: "google_ga4_run_report", access: "read", credentials: [KEY_VAR] },
-    { name: "google_gsc_submit_sitemap", access: "write", credentials: [KEY_VAR] },
-    { name: "google_merchant_list_products", access: "read", credentials: [KEY_VAR] },
-    { name: "google_merchant_list_product_issues", access: "read", credentials: [KEY_VAR] },
+    { name: "google_gsc_list_properties", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_gsc_search_analytics", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_gsc_inspect_url", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_gsc_list_sitemaps", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_ga4_get_metadata", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_ga4_run_report", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_gsc_submit_sitemap", access: "write", credentials: CREDENTIAL_VARS },
+    { name: "google_merchant_list_products", access: "read", credentials: CREDENTIAL_VARS },
+    { name: "google_merchant_list_product_issues", access: "read", credentials: CREDENTIAL_VARS },
   ],
 };
 
-// Built on first use, so health and capabilities work without a key file.
-let serviceAccount: ServiceAccount | null = null;
-function account(): ServiceAccount {
-  if (serviceAccount) return serviceAccount;
-  const keyFile = process.env[KEY_VAR];
-  if (!keyFile) throw new GscError("AUTH_MISSING", `${KEY_VAR} is not set`, false);
-  serviceAccount = loadServiceAccount(keyFile);
-  return serviceAccount;
-}
+// Each source uses its own scope and token. Built on first use, so health and capabilities work without credentials.
+// The sign-in or key is chosen by core: GOOGLE_OAUTH_TOKEN_FILE or GOOGLE_SERVICE_ACCOUNT_KEY_FILE.
+const tokens = (scope: string) => googleTokens(process.env, scope);
 
-// Each source uses its own read-only scope and token.
 let client: GscClient | null = null;
-const getClient: ClientProvider = async () => {
-  if (client) return client;
-  // Read-only scope: P3 needs no write access. Sitemap submit (P10) will need its own scope.
-  client = new GscClient(new TokenProvider(account(), SEARCH_CONSOLE_READONLY_SCOPE, fetch), fetch);
-  return client;
-};
+const getClient: ClientProvider = async () => (client ??= new GscClient(tokens(SEARCH_CONSOLE_READONLY_SCOPE), fetch));
 
-// Write client (P10): webmasters scope, used only by google_gsc_submit_sitemap after the approval gate.
+// Write client (P10): used only by google_gsc_submit_sitemap after the approval gate.
 let writeClient: GscClient | null = null;
-const getWriteClient: ClientProvider = async () => {
-  if (writeClient) return writeClient;
-  writeClient = new GscClient(new TokenProvider(account(), "https://www.googleapis.com/auth/webmasters", fetch), fetch);
-  return writeClient;
-};
+const getWriteClient: ClientProvider = async () => (writeClient ??= new GscClient(tokens(SEARCH_CONSOLE_WRITE_SCOPE), fetch));
 
 let ga4: Ga4Client | null = null;
-const getGa4Client: Ga4ClientProvider = async () => {
-  if (ga4) return ga4;
-  ga4 = new Ga4Client(new TokenProvider(account(), GA4_SCOPE, fetch), fetch);
-  return ga4;
-};
+const getGa4Client: Ga4ClientProvider = async () => (ga4 ??= new Ga4Client(tokens(GA4_SCOPE), fetch));
 
 let merchant: MerchantClient | null = null;
-const getMerchantClient: MerchantClientProvider = async () => {
-  if (merchant) return merchant;
-  merchant = new MerchantClient(new TokenProvider(account(), MERCHANT_SCOPE, fetch), fetch);
-  return merchant;
-};
+const getMerchantClient: MerchantClientProvider = async () => (merchant ??= new MerchantClient(tokens(MERCHANT_SCOPE), fetch));
 
 const asText = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
 const siteSchema = z.string().min(1).describe("Property identifier, e.g. sc-domain:example.com or https://example.com/");
@@ -95,7 +71,7 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
   );
   server.registerTool(
     "google_gsc_list_properties",
-    { description: "Search Console properties the service account can access, with permission level.", inputSchema: {} },
+    { description: "Search Console properties the connected account can access, with permission level.", inputSchema: {} },
     async () => asText(await listProperties(getClient)),
   );
   server.registerTool(

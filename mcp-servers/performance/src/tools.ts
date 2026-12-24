@@ -2,7 +2,7 @@
 // Keys come from the environment only. They are never returned, logged, or written.
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { resolveDataOutput, type ToolResult } from "@karailker/awesome-seo-core";
+import { authHint, resolveDataOutput, type ToolResult } from "@karailker/awesome-seo-core";
 import { mapCrux, mapCruxHistory, queryCrux, type FormFactor } from "./crux.js";
 import { PerfError } from "./errors.js";
 import { runLighthouseLocal } from "./lighthouse.js";
@@ -53,7 +53,7 @@ function fail(source: string, err: unknown): ToolResult<never> {
 
 function requireKey(env: Env, name: string): string {
   const value = env[name];
-  if (!value) throw new PerfError("AUTH_MISSING", `${name} is not set`, false);
+  if (!value) throw new PerfError("AUTH_MISSING", `${name} is not set. ${authHint(name === "CRUX_API_KEY" ? "crux" : "pagespeed")}`, false);
   return value;
 }
 

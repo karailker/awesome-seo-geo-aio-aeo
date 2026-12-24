@@ -2,6 +2,7 @@
 // The key is never included in errors, logs, or written files.
 // VERIFY: endpoints under https://ssl.bing.com/webmaster/api.svc/json/ (GetRankAndTrafficStats, GetPageStats,
 // GetUrlInfo), the daily URL submission quota, and the response shape come from the public Bing Webmaster documentation.
+import { authHint } from "@karailker/awesome-seo-core";
 export const BING_BASE = "https://ssl.bing.com/webmaster/api.svc/json/";
 const TIMEOUT_MS = 30_000;
 
@@ -40,7 +41,7 @@ export async function bingCall(fetchImpl: typeof fetch, key: string, method: str
     throw new BingError("UPSTREAM_ERROR", "Bing Webmaster request failed", true);
   }
   const message = `Bing Webmaster returned HTTP ${res.status} for ${method}`;
-  if (res.status === 401) throw new BingError("AUTH_EXPIRED", message, false);
+  if (res.status === 401) throw new BingError("AUTH_EXPIRED", `${message}. ${authHint("bing")}`, false);
   if (res.status === 403) throw new BingError("PERMISSION_DENIED", message, false);
   if (res.status === 404) throw new BingError("NOT_FOUND", message, false);
   if (res.status === 429) throw new BingError("RATE_LIMITED", message, true);

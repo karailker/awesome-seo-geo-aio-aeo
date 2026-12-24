@@ -3,7 +3,7 @@ import type { ToolResult } from "@karailker/awesome-seo-core";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { resolveDataOutput } from "@karailker/awesome-seo-core";
+import { authHint, resolveDataOutput } from "@karailker/awesome-seo-core";
 import { checkHostId, hostPath, inSearchSamples, userId, webmasterGet, WebmasterError } from "./webmaster.js";
 
 export const WEBMASTER_TOKEN_VAR = "YANDEX_WEBMASTER_TOKEN";
@@ -18,7 +18,7 @@ function fail(err: unknown): ToolResult<never> {
 }
 function token(env: Env): string {
   const t = env[WEBMASTER_TOKEN_VAR];
-  if (!t) throw new WebmasterError("AUTH_MISSING", `${WEBMASTER_TOKEN_VAR} is not set`, false);
+  if (!t) throw new WebmasterError("AUTH_MISSING", `${WEBMASTER_TOKEN_VAR} is not set. ${authHint("yandex")}`, false);
   return t;
 }
 
