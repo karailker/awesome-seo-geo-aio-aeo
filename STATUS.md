@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-config first run in PR #2 and #4; product page, sample reports, benchmark and page checks in PR #3). Phase 3 slice A done (action plan, hreflang audit, HTML report in PR #11). Plugin 0.2.17 and core 0.2.18 are published; see `CHANGELOG.md` for release history.
+Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-config first run in PR #2 and #4; product page, sample reports, benchmark and page checks in PR #3). Phase 3 slice A done (action plan, hreflang audit, HTML report in PR #11) and slice B done (content and intent, entity, agent readiness checks in PR #13). Plugin 0.2.18 and core 0.2.19 are published; see `CHANGELOG.md` for release history.
 
 ## Phases
 
@@ -24,12 +24,12 @@ Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-conf
 
 | Package | Version in the repo | Notes |
 |---|---|---|
-| `@karailker/awesome-seo-core` | 0.2.18 | CLI commands, technical audit with page checks, action plan, HTML report, schema version 5 |
+| `@karailker/awesome-seo-core` | 0.2.19 | CLI commands, technical audit with page checks, action plan, HTML report, content, entity and agent readiness checks, schema version 5 |
 | `@karailker/awesome-seo-mcp-google` | 0.2.5 | Merchant pagination, per-destination issues, health variables |
 | `@karailker/awesome-seo-mcp-performance` | 0.2.4 | `performance_crux_history` |
 | `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.5, 0.2.4 | Republished with updated `@karailker/awesome-seo-core` pin |
 
-- Plugin manifest `.claude-plugin/plugin.json` (0.2.17) declares the five MCP servers.
+- Plugin manifest `.claude-plugin/plugin.json` (0.2.18) declares the five MCP servers.
 - The crawl server writes under `${CLAUDE_PROJECT_DIR}/data` (`AWESOME_SEO_DATA_DIR`). Takes effect after a Claude Code restart.
 - Hook: `hooks/scripts/validate-approval.sh` is executable in git (mode 100755) and runs through `bash` from `hooks/hooks.json`.
 - Marketplace: `.claude-plugin/marketplace.json` at the repo root (plugin source `./`).
