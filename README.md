@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/karailker/awesome-seo-geo-aio-aeo/actions/workflows/ci.yml/badge.svg)](https://github.com/karailker/awesome-seo-geo-aio-aeo/actions/workflows/ci.yml)
 
-An evidence-backed audit of one site. Every finding cites a crawl row or a saved API result. Missing sources stay missing. The technical score is project-defined and is not a ranking factor.
+An evidence-backed audit of one site at a time (a project can list several). Every finding cites a crawl row or a saved API result. Missing sources stay missing. The technical score is project-defined and is not a ranking factor.
 
 ```bash
 /plugin marketplace add karailker/awesome-seo-geo-aio-aeo

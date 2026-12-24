@@ -5,6 +5,8 @@ argument-hint: "<url> [url ...] (default: up to 5 sampled sitemap URLs)"
 
 Run the performance audit for `$ARGUMENTS`. Read-only. Rules: `${CLAUDE_PLUGIN_ROOT}/docs/SECURITY-AND-APPROVAL.md`, `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`.
 
+If `awesome-seo.json` lists several sites, follow "Several sites" in `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`: one site per run, files under its host.
+
 1. If `$ARGUMENTS` lists URLs, use them. Otherwise take up to 5 URLs from the latest sitemap snapshot under `data/snapshots/` (the most recent `/sitemap-sync` run). Spread the sample across URL paths, not only the homepage. Say which URLs were sampled.
 2. For each URL, call `mcp__plugin_awesome-seo_performance__performance_psi_run` with `strategy: "mobile"`. Call it with `strategy: "desktop"` only if the user asks. If PSI fails, the tool runs local Lighthouse and returns `source: "lighthouse-local"` with the PSI error in `warnings`. Say so in the report, and keep those results lab-only.
 3. For each URL, call `mcp__plugin_awesome-seo_performance__performance_crux_query` with `url` (or `origin` for the site-level view).

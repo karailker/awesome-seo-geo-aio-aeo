@@ -6,7 +6,7 @@ import { readability, type Prose } from "../analysis/content.js";
 import { entityConflicts, ORGANIZATION_TYPES, type EntityPage } from "../analysis/entity.js";
 import { comparableUrl } from "../domain.js";
 import { observations } from "../db/schema.js";
-import { withTransaction, type Store } from "../db/store.js";
+import { assertNotAnotherSite, withTransaction, type Store } from "../db/store.js";
 import { z } from "zod";
 
 // Schema.org properties that Google and other engines list as recommended, per type (project-defined list).
@@ -265,6 +265,7 @@ export type AccessIngestResult = { observations: number; accessId: string };
 export function ingestAccessReport(store: Store, siteId: string, json: string): AccessIngestResult {
   const parsed = AccessSchema.parse(JSON.parse(json));
   const d = parsed.data;
+  assertNotAnotherSite(store, siteId, [d.siteRoot]);
   const accessId = id(siteId, "access", json);
   let written = 0;
   const put = (metric: string, entityId: string, value: number, dims: Record<string, unknown>) => {

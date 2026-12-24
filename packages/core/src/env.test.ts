@@ -75,7 +75,12 @@ describe("loadProjectEnv", () => {
     expect(t2.GOOGLE_SERVICE_ACCOUNT_KEY_FILE?.startsWith("~")).toBe(false);
   });
 
-  it("warns when the file is readable by others, and never prints a value", () => {
+  it("does not warn about file modes on Windows, where they carry no meaning", () => {
+    const file = writeEnv("BING_WEBMASTER_API_KEY=secret-value-123\n", 0o644);
+    expect(loadProjectEnv(file, {}, "win32").warnings).toEqual([]);
+  });
+
+  it.skipIf(process.platform === "win32")("warns when the file is readable by others, and never prints a value", () => {
     const file = writeEnv("BING_WEBMASTER_API_KEY=secret-value-123\n", 0o644);
 
     const r = loadProjectEnv(file, {});

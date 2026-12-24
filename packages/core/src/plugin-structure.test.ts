@@ -152,11 +152,12 @@ describe("plugin manifests and hook", () => {
       for (const m of read(`mcp-servers/${server}/src/index.ts`).matchAll(/\{ name: "([a-z0-9_]+)", access: "write"/g)) writes.add(m[1] as string);
     }
     expect([...gated].sort()).toEqual([...writes].sort());
-    expect(hook.hooks[0].command).toContain("bash ");
+    // Exec form: no shell, so exit code 2 reaches Claude Code on every platform (PowerShell would lose it).
+    expect(hook.hooks[0]).toMatchObject({ command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/validate-approval.mjs"], onFailure: "block" });
   });
 
-  it("keeps the hook script executable in git", () => {
-    expect(existsSync(join(ROOT, "hooks/scripts/validate-approval.sh"))).toBe(true);
+  it("ships the hook script", () => {
+    expect(existsSync(join(ROOT, "hooks/scripts/validate-approval.mjs"))).toBe(true);
   });
 });
 
@@ -203,5 +204,14 @@ describe("documentation consistency", () => {
     const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## \\[${escaped}\\]`, "m"));
     expect(read("scripts/release-check.mjs")).toContain("CHANGELOG.md");
+  });
+});
+
+describe("several sites", () => {
+  const SITE_COMMANDS = ["aeo-audit", "aio-audit", "crawl-run", "geo-audit", "hreflang-audit", "perf-audit", "seo-audit", "site-audit", "site-check", "sitemap-generate", "sitemap-sync", "technical-audit"];
+
+  it("has every command that works on a site point to the one rule", () => {
+    expect(read("docs/AGENTS-AND-SKILLS.md")).toContain("## Several sites");
+    expect(SITE_COMMANDS.filter((name) => !read(`commands/${name}.md`).includes('"Several sites"'))).toEqual([]);
   });
 });

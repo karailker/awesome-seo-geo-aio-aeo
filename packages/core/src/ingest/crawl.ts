@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { crawlResults, crawlRuns } from "../db/schema.js";
-import { upsertPage, withTransaction, type Store } from "../db/store.js";
+import { assertNotAnotherSite, upsertPage, withTransaction, type Store } from "../db/store.js";
 import { normalizeUrl } from "../domain.js";
 import { parseJsonl } from "./jsonl.js";
 
@@ -51,6 +51,7 @@ export function ingestCrawlJsonl(store: Store, siteId: string, jsonl: string, js
   const runId = rows[0]?.run_id ?? null;
   const base = { runId, lines, ingested: 0, skipped, errors };
   if (runId === null) return { ...base, alreadyIngested: false };
+  assertNotAnotherSite(store, siteId, rows.map((r) => r.url));
 
   const existing = store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ?").get(runId);
   if (existing !== undefined) return { ...base, alreadyIngested: true };

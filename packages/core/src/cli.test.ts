@@ -534,3 +534,42 @@ describe("awesome-seo doctor", () => {
     expect(existsSync(folder)).toBe(false);
   });
 });
+
+describe("awesome-seo with several sites in awesome-seo.json", () => {
+  const OTHER = "https://other.example";
+  const run = (...args: string[]) => spawnSync("node", [CLI, ...args], { cwd: dir, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+  const listBoth = () => writeFileSync(join(dir, "awesome-seo.json"), JSON.stringify({ sites: [{ origin: ORIGIN }, { origin: OTHER, urlCap: 700 }] }));
+
+  const propose = () => {
+    writeFileSync(join(dir, "p.json"), JSON.stringify({ site: "sc-domain:other.example", feedpath: `${OTHER}/sitemap.xml` }));
+    return run("approval", "propose", "--action", "gsc_submit_sitemap", "--target", "sc-domain:other.example", "--origin", OTHER, "--description", "d", "--payload-file", "p.json");
+  };
+
+  it("adds a second site only when the file lists it", () => {
+    const refused = propose();
+    listBoth();
+    const allowed = propose();
+
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain(`seed --origin ${OTHER}`);
+    expect(allowed.status, allowed.stderr).toBe(0);
+  });
+
+  it("asks for --origin, naming the sites, and shows the one asked for", () => {
+    listBoth();
+
+    for (const command of ["seed", "config"]) {
+      const r = run(command);
+      expect(r.status, command).not.toBe(0);
+      expect(r.stderr, command).toContain(`${ORIGIN}, ${OTHER}`);
+    }
+    expect(JSON.parse(run("config", "--origin", OTHER).stdout)).toMatchObject({ origin: OTHER, urlCap: 700 });
+  });
+
+  it("shows which site a pending proposal is for", () => {
+    listBoth();
+    propose();
+
+    expect(run("approval", "list").stdout).toContain(`"site":"${OTHER}"`);
+  });
+});

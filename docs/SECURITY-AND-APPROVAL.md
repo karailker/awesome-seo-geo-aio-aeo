@@ -54,11 +54,11 @@ Risk levels: `gsc_submit_sitemap`, `yandex_webmaster_add_sitemap`, `bing_submit_
 
 - `hooks/hooks.json` registers a PreToolUse hook on the three write tool names.
 - `hooks/hooks.json` runs the script through `bash`, so the hook does not depend on the file's execute bit (it is also committed as executable).
-- `hooks/scripts/validate-approval.sh` runs `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo approval check-hook` (or `AWESOME_SEO_CLI` in tests). The check reads the tool name and input from stdin, finds the matching proposal in SQLite, and exits 0 (allow) or 2 (block, with the reason on stderr).
-- Fail closed: an unknown tool, malformed input, a missing node, or a database error blocks the call.
+- `hooks/scripts/validate-approval.mjs` runs `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo approval check-hook` (or `AWESOME_SEO_CLI` in tests). The check reads the tool name and input from stdin, finds the matching proposal in SQLite, and exits 0 (allow) or 2 (block, with the reason on stderr).
+- Fail closed: an unknown tool, malformed input, a database error or a check that hangs for 50 seconds blocks the call. The hook runs without a shell (`node` with the script in `args`), and `onFailure: "block"` also blocks when `node` is missing or the hook itself dies (Claude Code 2.1.295 or later).
 - The write tools check again inside the server (`gatedWrite` in core), so a server added without the plugin or its hook cannot write either. The database is `data/awesome-seo.sqlite` next to the project's `.env`, else under the working directory, or `AWESOME_SEO_DB`. No database, no write. This does not cover write tools of other MCP servers.
 - One approval is one write: the server marks the proposal `executing` before it sends, whether or not the call then succeeds. Another write needs a new proposal. `approval record` sets `executed` or `failed`.
-- Tested: hook-level tests run the real script (7 cases in `packages/core/src/approval/hook.test.ts`). A headless Claude Code session confirmed a blocked call and an allowed call.
+- Tested: hook-level tests run the real script (`packages/core/src/approval/hook.test.ts`, on Linux, Windows and macOS in CI). A headless Claude Code session confirmed a blocked and an allowed call with the earlier shell script; it has not been repeated since the Node script.
 
 ## Crawler and fetch policy
 

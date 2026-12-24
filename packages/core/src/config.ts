@@ -42,14 +42,40 @@ export type ResolvedConfig = {
   };
 };
 
-export function resolveConfig(raw: unknown): ResolvedConfig {
-  const parsed = ProjectConfigSchema.safeParse(raw);
+export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;
+
+// The file holds one site, or a "sites" list of them.
+const SeveralSitesSchema = z.object({ _note: z.string().optional(), sites: z.array(ProjectConfigSchema).min(1) }).strict();
+const originOf = (url: string): string => new URL(url).origin;
+
+export function configuredSites(raw: unknown): ProjectConfig[] {
+  const several = typeof raw === "object" && raw !== null && "sites" in raw;
+  const parsed = (several ? SeveralSitesSchema : ProjectConfigSchema).safeParse(raw);
   if (!parsed.success) {
     const where = (i: z.ZodIssue) => `${i.path.join(".") || "(root)"}: ${i.message}`;
     throw new Error(`Invalid awesome-seo.json: ${parsed.error.issues.map(where).join("; ")}`);
   }
-  const c = parsed.data;
-  const origin = new URL(c.origin).origin;
+  const sites = several ? (parsed.data as { sites: ProjectConfig[] }).sites : [parsed.data as ProjectConfig];
+  if (new Set(sites.map((s) => originOf(s.origin))).size < sites.length) throw new Error("Invalid awesome-seo.json: the same origin is listed twice.");
+  return sites;
+}
+
+// The entry for one site. Without an origin there must be exactly one.
+export function siteConfig(raw: unknown, origin?: string): ProjectConfig {
+  const sites = configuredSites(raw);
+  const listed = sites.map((s) => originOf(s.origin)).join(", ");
+  if (!origin) {
+    if (sites.length > 1) throw new Error(`awesome-seo.json lists several sites; pass --origin with one of: ${listed}`);
+    return sites[0] as ProjectConfig;
+  }
+  const found = sites.find((s) => originOf(s.origin) === originOf(origin));
+  if (!found) throw new Error(`${originOf(origin)} is not in awesome-seo.json (listed: ${listed}).`);
+  return found;
+}
+
+export function resolveConfig(raw: unknown, forOrigin?: string): ResolvedConfig {
+  const c = siteConfig(raw, forOrigin);
+  const origin = originOf(c.origin);
   const host = new URL(origin).hostname;
   const apex = host.replace(/^www\./, "");
   return {

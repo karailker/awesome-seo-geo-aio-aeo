@@ -42,7 +42,11 @@ export function parseEnvFile(text: string): Record<string, string> {
   return out;
 }
 
-export function loadProjectEnv(envFile: string | undefined, target: NodeJS.ProcessEnv = process.env): EnvLoadResult {
+export function loadProjectEnv(
+  envFile: string | undefined,
+  target: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): EnvLoadResult {
   const result: EnvLoadResult = { file: null, loaded: [], warnings: [] };
   if (!envFile) return result;
   let text: string;
@@ -53,7 +57,8 @@ export function loadProjectEnv(envFile: string | undefined, target: NodeJS.Proce
   }
   result.file = envFile;
   const mode = statSync(envFile).mode & 0o777;
-  if (mode & 0o077) result.warnings.push(`${envFile} is readable by others (mode ${mode.toString(8)}); run chmod 600.`);
+  // Windows has no POSIX modes (every file reads as 666); access is governed by the user profile's permissions there.
+  if (platform !== "win32" && mode & 0o077) result.warnings.push(`${envFile} is readable by others (mode ${mode.toString(8)}); run chmod 600.`);
 
   const projectDir = dirname(envFile);
   const values = parseEnvFile(text);

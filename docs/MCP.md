@@ -14,7 +14,7 @@ Status: implemented as of 2026-11-05. Tool names are `<prefix>_<action>`. In Cla
 
 Every server exposes `<prefix>_health` (credential presence only, never values) and `<prefix>_capabilities` (tools, read or write, and the credentials each needs).
 
-Write tools are blocked unless an approved proposal exists for the exact payload. The PreToolUse hook (`hooks/scripts/validate-approval.sh`) checks this before each call. See `docs/SECURITY-AND-APPROVAL.md`.
+Write tools are blocked unless an approved proposal exists for the exact payload. The PreToolUse hook (`hooks/scripts/validate-approval.mjs`) checks this before each call. See `docs/SECURITY-AND-APPROVAL.md`.
 
 ## Response envelope
 

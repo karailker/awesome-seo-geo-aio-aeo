@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Several sites in one project: `awesome-seo.json` takes a `sites` list and `--origin` picks one. Snapshot files of another listed site are refused.
+- CI on Windows and macOS as well as Linux.
+
+### Changed
+- The approval hook is a Node script (`validate-approval.mjs`) instead of a shell script, and blocks when the check hangs.
+
+### Fixed
+- With two sites in one database, the GEO report of one could drop its crawler access results because the other was checked later.
+- No false "readable by others" warning for `.env` on Windows.
+
 ## [0.2.19] - 2026-12-24
 
 ### Added

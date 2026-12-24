@@ -151,7 +151,7 @@ Done when:
 Deliverables:
 - `action_proposals`, `approvals`, `execution_logs` tables
 - `core` approval engine: create proposal, compute payload hash, approve, verify hash before execution, expire
-- `hooks/hooks.json` and `hooks/scripts/validate-approval.sh` for pre-tool-use checks on write tools
+- `hooks/hooks.json` and `hooks/scripts/validate-approval.mjs` for pre-tool-use checks on write tools
 - Write tools: `google_gsc_submit_sitemap`, `yandex_webmaster_add_sitemap`, `bing_submit_url`, `google_merchant_update_product`
 - `/approve-action` command
 
@@ -187,6 +187,8 @@ Done when:
 
 ## Competitive plan: VERIFY list
 
+- `VERIFY:` approval hook (`hooks/hooks.json`): exec form (`args`) has no documented minimum Claude Code version, and `onFailure: "block"` needs 2.1.295 or later. Older versions were not tried. Hooks page read 2026-12-24. Phase 4 item 4.6.
+- `VERIFY:` whether native Windows needs `cmd /c` for the plugin's `npx` MCP servers: the Claude Code MCP and plugin pages did not say (2026-12-24). Not covered by CI. Phase 4 item 4.6.
 - `VERIFY:` Bing `GetLinkCounts` and `GetUrlLinks` (`mcp-servers/bing/src/tools.ts`): method and field names. Only the empty `{Links, TotalPages}` answer was seen live (2026-12-24). Phase 3 item 3.7.
 - `VERIFY:` Common Crawl domain ranks file location and columns (`mcp-servers/crawl/src/crawl_server/commoncrawl.py`); checked against release cc-main-2026-oct-nov-dec on 2026-12-24. Phase 3 item 3.7.
 - `VERIFY:` agent readiness conventions checked by `crawl_check_access` (`mcp-servers/crawl/src/crawl_server/access.py`): `Content-Signal`, `llms-full.txt`, `Accept: text/markdown`, `rel="alternate" type="text/markdown"` and the `/.well-known` paths. Phase 3 item 3.6.
