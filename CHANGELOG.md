@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-24
+
 ### Added
 - `/seo-monitor` and `awesome-seo monitor`: alerts for a new noindex, status and canonical changes, URLs dropped from the sitemap, lost Search Console impressions and CrUX field regressions, compared with the last run. Thresholds in the `monitor` block of `awesome-seo.json`; scheduling is documented in `docs/MONITORING.md`, not installed.
 - `awesome-seo sample-urls`: for a sitemap larger than the URL cap, a crawl sample that takes URLs from every template group.

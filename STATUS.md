@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-config first run in PR #2 and #4; product page, sample reports, benchmark and page checks in PR #3). Phase 3 slice A done (action plan, hreflang audit, HTML report in PR #11) slice B done (content and intent, entity, agent readiness checks in PR #13) and slice C done (images, links and query clusters in PR #15), which completes Phase 3. Phase 4 slice A (several sites, CI on three platforms) is done in PR #17 and slice B (account setup, login and renewal, Google through gcloud or OAuth) in PR #19. Plugin 0.2.21 and core 0.2.22 are published; see `CHANGELOG.md` for release history.
+Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-config first run in PR #2 and #4; product page, sample reports, benchmark and page checks in PR #3). Phase 3 slice A done (action plan, hreflang audit, HTML report in PR #11) slice B done (content and intent, entity, agent readiness checks in PR #13) and slice C done (images, links and query clusters in PR #15), which completes Phase 3. Phase 4 slice A (several sites, CI on three platforms) is done in PR #17 and slice B (account setup, login and renewal, Google through gcloud or OAuth) in PR #19, and slice C (large sites, resumable crawls, monitoring; parallel collection measured and left sequential) in PR #21, which completes Phase 4. Plugin 0.2.22 and core 0.2.23 are published; see `CHANGELOG.md` for release history.
 
 ## Phases
 
@@ -24,12 +24,12 @@ Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-conf
 
 | Package | Version in the repo | Notes |
 |---|---|---|
-| `@karailker/awesome-seo-core` | 0.2.22 | CLI commands, `auth` (accounts and keys), technical audit with page and image checks, action plan, HTML report, content, entity and agent readiness checks, query clusters, inbound links, several sites, schema version 5 |
-| `@karailker/awesome-seo-mcp-google` | 0.2.6 | Merchant pagination, per-destination issues; key file, OAuth sign-in or impersonation |
+| `@karailker/awesome-seo-core` | 0.2.23 | CLI commands, `monitor` and `sample-urls`, `auth` (accounts and keys), technical audit with page and image checks, action plan, HTML report, content, entity and agent readiness checks, query clusters, inbound links, several sites, schema version 5 |
+| `@karailker/awesome-seo-mcp-google` | 0.2.7 | Merchant pagination, per-destination issues; key file, OAuth sign-in or impersonation; a truncated Search Console file is marked |
 | `@karailker/awesome-seo-mcp-performance` | 0.2.5 | `performance_crux_history` |
 | `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.7, 0.2.5 | `bing_inbound_links`; authentication errors name the login command |
 
-- Plugin manifest `.claude-plugin/plugin.json` (0.2.20) declares the five MCP servers.
+- Plugin manifest `.claude-plugin/plugin.json` (0.2.22) declares the five MCP servers.
 - The crawl server writes under `${CLAUDE_PROJECT_DIR}/data` (`AWESOME_SEO_DATA_DIR`). Takes effect after a Claude Code restart.
 - Hook: `hooks/scripts/validate-approval.mjs`, run by `hooks/hooks.json` as `node` with the script in `args` (no shell, so exit code 2 is kept on Windows too) and `onFailure: "block"`.
 - Marketplace: `.claude-plugin/marketplace.json` at the repo root (plugin source `./`).
@@ -43,7 +43,7 @@ Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-conf
 - **Yandex write**: Yandex Webmaster write endpoints may return HTTP 405 (`Allow: GET`) depending on provider availability.
 - **Bing acceptance**: `bing_submit_url` reports submission acceptance, not crawl completion; `get_fetched_urls` may not list recently submitted URLs immediately.
 - **JS-rendered content**: the crawler reads static HTML by default. Opt-in `render=true` (`crawl_fetch_pages`, `crawl_extract_structured_data`) loads the page in system Chrome and extracts the DOM after scripts run. Chrome also requests page assets not covered by the per-host rate limit.
-- **Sitemap size**: discovery stops at `url_cap` (default 500). Larger sites are sampled unless the cap is raised.
+- **Sitemap size**: the commands list up to 50,000 sitemap URLs and fetch at most `url_cap` (default 500, at most 10,000), sampled from every template group. A 50,000-URL site has not been timed.
 - **Long crawl calls**: a 500-URL `crawl_fetch_pages` call exceeds the MCP call timeout and runs in the background; results arrive as a task notification.
 - **API paging limits**: Search Console returns up to 25,000 rows per request; GA4 page reports return up to 100,000 rows per request.
 - **Stale sitemap URLs**: pages removed from a sitemap are not marked stale on re-sync.
