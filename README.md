@@ -14,6 +14,8 @@ Needs Claude Code, Node.js 22.18 or newer, and uv. No settings file and no API k
 
 `/seo-monitor` compares a site with the last check and writes an alert file when something got worse (`docs/MONITORING.md`).
 
+Ran claude-seo already? `/verify-external <audit-data.json>` checks what its findings claim against this plugin's own crawl of your site and says which are confirmed, contradicted or not checkable (`docs/VERIFY-EXTERNAL.md`).
+
 A sample report from the local demo site: [`examples/reports/quick.md`](examples/reports/quick.md).
 
 ## Why evidence-first
