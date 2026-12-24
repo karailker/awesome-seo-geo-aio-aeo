@@ -10,7 +10,7 @@ Show how many pages have FAQPage markup and how many question-form queries appea
 
 ## When to use
 - `/aeo-audit` after a crawl run and, when available, Search Console data.
-- Not for: whether an AI assistant answers the question (out of scope for v1).
+- Not for: whether an AI assistant answers the question (out of scope for v1), or the questions and answers inside the markup (`faq-quality`).
 
 ## Inputs
 - Crawl observations `has_faqpage`.
@@ -24,7 +24,7 @@ Show how many pages have FAQPage markup and how many question-form queries appea
 2. Count question-form queries in the ingested Search Console data (planned; the report says it is not joined yet).
 
 ## Evidence rules
-- Counts are measured. No finding is produced in this version.
+- Counts are measured. This skill produces no finding; `faq-quality` does.
 
 ## Output schema
 Section "Answer coverage (AEO)".

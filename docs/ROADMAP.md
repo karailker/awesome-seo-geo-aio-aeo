@@ -97,9 +97,9 @@ Done when:
 - Lab and field fields never share a name
 - `VERIFY:` notes for PSI quota and CrUX endpoints
 
-## P6: GEO, AIO, AEO ✅ (two deliverable skills deferred)
+## P6: GEO, AIO, AEO ✅
 
-Verification notes (2026-11-06): `geo-audit` run end to end on a live crawl (500 of 500 URLs, status completed) with a live `crawl_check_access` result (10 AI user agents, all allowed on the 2-URL sample; llms.txt valid). The report warns that the sitemap equals the URL cap (500). Core tests cover measured derivation, idempotency, robots-unknown handling, access ingest (through `geo-audit --access`), the report sections, and the CLI (`src/cli.test.ts`: migrate, `geo-audit --access`, usage and unseeded-site errors). Known limits, all open: JS-only FAQ schema is not visible to the static crawl; discovery stops at `url_cap`. Deferred: `geo/entity-consistency` and `aeo/faq-quality` skills and their checks (not implemented in this version; the report says so).
+Verification notes (2026-11-06): `geo-audit` run end to end on a live crawl (500 of 500 URLs, status completed) with a live `crawl_check_access` result (10 AI user agents, all allowed on the 2-URL sample; llms.txt valid). The report warns that the sitemap equals the URL cap (500). Core tests cover measured derivation, idempotency, robots-unknown handling, access ingest (through `geo-audit --access`), the report sections, and the CLI (`src/cli.test.ts`: migrate, `geo-audit --access`, usage and unseeded-site errors). Known limits, all open: JS-only FAQ schema is not visible to the static crawl; discovery stops at `url_cap`. Added 2026-12-24: `geo/entity-consistency` (skill on the existing `geo-entity-conflict` and `geo-no-sameas` checks) and `aeo/faq-quality` (three checks on FAQPage JSON-LD, golden cases in `golden.json`). Not measured: whether FAQ text is visible on the page.
 
 Deliverables:
 - `visibility-analyst` agent
@@ -176,7 +176,7 @@ Done when:
 ## P12: Reporting and polish
 
 Deliverables:
-- `intelligence/opportunity-scoring` and a documented scoring method in `docs/SCORING.md`
+- `intelligence/opportunity-scoring` and a documented scoring method in `docs/SCORING.md` (done 2026-12-24: "Opportunities" section of the SEO audit)
 - `/connections-check` command
 - Report templates in English with sections: scope, data sources and date ranges, missing data, findings with evidence, opportunities, limitations
 - README with setup instructions for each credential type

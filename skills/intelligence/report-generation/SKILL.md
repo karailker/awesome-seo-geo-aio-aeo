@@ -22,16 +22,17 @@ The report has these sections, in order:
 2. Data sources and date ranges: observation count, freshness, last collected, sitemap count.
 3. Missing data: one line per missing source.
 4. Findings: each with severity, confidence, affected count, description, and evidence count.
-5. Sitemap and Search Console reconciliation.
-6. Evidence check: candidates, kept, dropped, reasons.
-7. Limitations.
+5. Opportunities: pages and queries ranked by click gap (skill `opportunity-scoring`), each with its evidence ids.
+6. Sitemap and Search Console reconciliation.
+7. Evidence check: candidates, kept, dropped, reasons.
+8. Limitations.
 
 ## Evidence rules
 - Every finding cites observation ids. Findings without evidence are dropped by the gate.
 - Thresholds are project-defined and labeled as such.
 
 ## Output schema
-Markdown with the seven headings above, in that order.
+Markdown with the eight headings above, in that order.
 
 ## Quality checks
 - Section order matches the list above.

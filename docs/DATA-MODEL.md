@@ -171,7 +171,7 @@ Indexes:
 
 Rule: a finding must have at least one evidence row. The evidence-auditor checks this.
 
-### `opportunities` (planned, P12)
+### `opportunities` (planned: opportunities are in the SEO report, not stored yet)
 | Column | Type | Notes |
 |---|---|---|
 | id | TEXT PK | |

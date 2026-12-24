@@ -271,7 +271,7 @@
 - Site: http://demo.local
 - Crawl run: run-demo (10 URL(s), status partial, started 2026-12-12T00:00:00.000Z)
 - Measured: direct presence and counts from crawl records and the access check. Inferred: findings that use a project threshold, labeled as such.
-- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6); FAQ quality (not yet implemented).
+- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6).
 
 ## Measured
 - Pages with a crawl record: 10
@@ -362,6 +362,7 @@ robots.txt: readable.
 ## Answer coverage (AEO)
 - Pages with FAQPage markup: 0 of 10.
 - Google Search no longer shows FAQ rich results (since May 2026). This count describes the markup only.
+- FAQ questions: none to judge, no page has FAQPage markup in JSON-LD.
 - Question-form Search Console queries: see the Search Console report (not joined in this version).
 
 ## Evidence check
@@ -374,5 +375,5 @@ robots.txt: readable.
 - Thresholds are project-defined. They are not Google or AI platform ranking factors.
 - Author and date signals are read from JSON-LD only. Microdata and visible bylines are not checked.
 - Prompt-based AI visibility is out of scope for v1.
-- Search queries are not matched to pages, and entity consistency and FAQ quality are not checked.
+- Search queries are not matched to pages. FAQ questions are read from JSON-LD and not compared with the visible text.
 

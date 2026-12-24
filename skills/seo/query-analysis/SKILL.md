@@ -28,7 +28,7 @@ Find queries where the site ranks at positions 8 to 20 with at least 100 impress
 - Thresholds are project-defined. Say so in the report.
 
 ## Output schema
-The `## Findings` section of the SEO audit report. Finding id `gsc-striking-distance-queries`.
+The `## Findings` section of the SEO audit report. Finding id `gsc-striking-distance-queries`. The queries are named under `## Opportunities`.
 
 ## Quality checks
 - Rows come from one property and one date range.

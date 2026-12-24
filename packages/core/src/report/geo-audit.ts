@@ -5,7 +5,8 @@ import { HARD_BELOW, READABLE_MIN_WORDS } from "../analysis/content.js";
 import { validateFindings, type Finding } from "../analysis/evidence.js";
 import type { Store } from "../db/store.js";
 import { entityConflicts } from "../analysis/entity.js";
-import { runEntityPages } from "../ingest/geo.js";
+import { isIncomplete, isShortAnswer, SHORT_ANSWER_WORDS } from "../analysis/faq.js";
+import { runEntityPages, runFaqPages } from "../ingest/geo.js";
 
 // Project-defined thresholds (not Google ranking factors; see docs/SCORING.md when written).
 export const THIN_CONTENT_WORDS = 300;
@@ -86,6 +87,25 @@ function readinessLines(row: Obs | undefined): string[] {
   ];
 }
 
+const quote = (text: string) => `"${text.length > 100 ? `${text.slice(0, 100)}...` : text}"`;
+
+// What the FAQPage markup holds, then the questions to look at.
+function faqLines({ pages, shared }: ReturnType<typeof runFaqPages>): string[] {
+  if (pages.length === 0) return ["- FAQ questions: none to judge, no page has FAQPage markup in JSON-LD."];
+  const all = pages.flatMap((p) => p.questions.map((q) => ({ url: p.url, ...q })));
+  const incomplete = all.filter(isIncomplete);
+  const short = all.filter((q) => isShortAnswer(q.answer));
+  const problems = [
+    ...incomplete.map((q) => `${q.url}: ${q.question ? `${quote(q.question)} has no answer text` : "a question has no text"}`),
+    ...shared.map((s) => `${quote(s.question)} is on ${s.urls.length} pages with ${s.answersDiffer ? "different answers" : "the same answer"}, e.g. ${s.urls.slice(0, 3).join(", ")}`),
+    ...short.map((q) => `${q.url}: the answer to ${quote(q.question)} is ${quote(q.answer)}`),
+  ];
+  return [
+    `- Questions read from that markup: ${all.length}. Without question or answer text: ${incomplete.length}. With an answer under ${SHORT_ANSWER_WORDS} words: ${short.length}. Marked up on two or more pages: ${shared.length}.`,
+    ...(problems.length > 0 ? [list(problems)] : []),
+  ];
+}
+
 // The report text and the findings it kept (and the reasons for the ones the evidence gate dropped).
 export type AuditResult = { report: string; findings: Finding[]; dropped: string[] };
 
@@ -156,6 +176,18 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
   if (missingProps.length) candidates.push(finding("aeo-missing-recommended", `${new Set(missingProps.map((m) => m.entityId)).size} page(s) missing recommended schema properties`, "low",
     "Recommended properties for the detected types are absent (list in RECOMMENDED). Missing properties, not errors. Measured.", missingProps, "measured"));
 
+  const faq = runFaqPages(store, input.runId);
+  const unresolvedFaq = faq.pages.reduce((n, p) => n + p.unresolved, 0);
+  const faqIncomplete = pick(pages, "faq_incomplete", (v) => v > 0);
+  const faqShort = pick(pages, "faq_short_answers", (v) => v > 0);
+  const faqShared = pick(pages, "faq_shared_questions", (v) => v > 0);
+  if (faqIncomplete.length) candidates.push(finding("aeo-faq-incomplete", `${faqIncomplete.length} page(s) with FAQ questions that lack a question or answer text`, "low",
+    "A question in FAQPage JSON-LD has no name, or no text in acceptedAnswer. Measured.", faqIncomplete, "measured"));
+  if (faqShort.length) candidates.push(finding("aeo-faq-short-answer", `${faqShort.length} page(s) with FAQ answers under ${SHORT_ANSWER_WORDS} words`, "low",
+    "Project threshold. A short answer can be complete, so read it first.", faqShort, "inferred", "low"));
+  if (faqShared.length) candidates.push(finding("aeo-faq-shared-question", `${faqShared.length} page(s) mark up an FAQ question that another page has too`, "low",
+    "The same question text is in the FAQPage JSON-LD of two or more pages. Measured; it can be intended, for example delivery terms.", faqShared, "measured"));
+
   const scored = pages.filter((p) => p.metric.startsWith("readability_"));
   const hard = scored.filter((p) => p.value < HARD_BELOW);
   if (hard.length) candidates.push(finding("geo-hard-to-read", `${hard.length} page(s) with a readability score under ${HARD_BELOW}`, "low",
@@ -200,7 +232,7 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     `- Site: ${input.origin}`,
     `- Crawl run: ${input.runId}${runRow ? ` (${runRow.n} URL(s), status ${runRow.status}, started ${runRow.started})` : " (not found)"}`,
     "- Measured: direct presence and counts from crawl records and the access check. Inferred: findings that use a project threshold, labeled as such.",
-    "- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6); FAQ quality (not yet implemented).",
+    "- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6).",
     "",
     "## Measured",
     `- Pages with a crawl record: ${pageCount}`,
@@ -258,6 +290,7 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     "## Answer coverage (AEO)",
     `- Pages with FAQPage markup: ${new Set(pick(pages, "has_faqpage", (v) => v === 1).map((p) => p.entityId)).size} of ${pageCount}.`,
     "- Google Search no longer shows FAQ rich results (since May 2026). This count describes the markup only.",
+    ...faqLines(faq),
     "- Question-form Search Console queries: see the Search Console report (not joined in this version).",
     "",
     "## Evidence check",
@@ -275,13 +308,14 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     ...(emptyTextPages > 0
       ? [`- ${emptyTextPages} page(s) returned no text in the static HTML (likely rendered by JavaScript). They are left out of the word count, H1 and heading checks. Crawl them again with render=true to include them.`]
       : []),
+    ...(unresolvedFaq > 0 ? [`- ${unresolvedFaq} FAQ question(s) point to an @id that is not on the page. They are not judged.`] : []),
     ...(accessChecked ? [] : ["- AI crawler access and llms.txt: not checked."]),
     "",
     "## Limitations",
     "- Thresholds are project-defined. They are not Google or AI platform ranking factors.",
     "- Author and date signals are read from JSON-LD only. Microdata and visible bylines are not checked.",
     "- Prompt-based AI visibility is out of scope for v1.",
-    "- Search queries are not matched to pages, and entity consistency and FAQ quality are not checked.",
+    "- Search queries are not matched to pages. FAQ questions are read from JSON-LD and not compared with the visible text.",
     "",
   );
   return { report: sections.join("\n"), findings: valid, dropped: problems };

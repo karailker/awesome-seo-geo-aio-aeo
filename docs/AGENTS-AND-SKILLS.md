@@ -29,19 +29,20 @@ Claude Code loads skills one folder deep, so every `skills/<domain>/` is listed 
 | `seo/schema-generation` | built | Page facts only; no site changes. |
 | `seo/technical-checks` | built | `awesome-seo technical-audit`. |
 | `geo/citation-readiness` | built | Thin content, author and date presence (JSON-LD). |
-| `geo/entity-consistency` | not built | Deferred from P6. |
+| `geo/entity-consistency` | built | Organization and WebSite JSON-LD compared across pages. |
 | `aio/crawler-access` | built | AI user agents on samples; llms.txt. |
 | `aio/machine-readable-content` | built | JSON-LD presence, one H1, heading skips. |
 | `aio/source-attribution` | built | Author and date signals (JSON-LD only). |
 | `aeo/structured-data-validation` | built | Syntax errors kept separate from missing recommended properties. |
 | `aeo/answer-coverage` | built (counts only) | FAQPage count; question-query join not done. |
-| `aeo/faq-quality` | not built | Deferred from P6. |
+| `aeo/faq-quality` | built | FAQPage JSON-LD: incomplete, short and shared questions. Not compared with visible text. |
 | `analytics/organic-attribution` | built | GA4 sessions and pages for the period. |
 | `analytics/ai-referral-traffic` | built | AI host list in `knowledge/ai-referrers.md`. |
 | `performance/cwv-diagnosis` | built | Field first, then lab; local fallback is lab only. |
 | `ecommerce/merchant-feed-health` | built | Verified live on a test Merchant account. |
 | `intelligence/evidence-validation` | built (in code) | `validateFindings`. |
 | `intelligence/report-generation` | built (in code) | `buildSeoAuditReport` and `buildGeoReport`. |
+| `intelligence/opportunity-scoring` | built | "Opportunities" section of `awesome-seo seo-audit`: click gap against the site's own rate at the same position. Project-defined. |
 
 ## Commands
 
