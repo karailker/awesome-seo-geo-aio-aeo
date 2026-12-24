@@ -19,6 +19,7 @@ Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-conf
 | P10 Approval and write tools | done | Approval engine (migration 0003), PreToolUse gate, `approval` CLI, `/approve-action`, write tools |
 | P11 Evaluation | done | `corepack pnpm evaluate`: golden dataset (`packages/core/tests/evaluation/golden.json`), precision and recall per finding category, evidence coverage and reproducibility checks. See `docs/EVALUATION.md` |
 | P12 Reporting and polish | in progress | Done: `/connections-check`, `awesome-seo.json` + `awesome-seo config`, `awesome-seo audit`, `/site-check` (quick) and `/site-audit` (deep), `render-urls`, `crawl-merge`, `diff`, `gsc-urls`, `audit --json`, `audit-validate`, `fixes`. Open: opportunity scoring |
+| Plan 5.1 Second opinion | built, not released | `/verify-external`, `awesome-seo verify-external`: a claude-seo audit's findings checked against our crawl (`docs/VERIFY-EXTERNAL.md`) |
 
 ## Packages and distribution
 

@@ -15,6 +15,7 @@ import { buildTechnicalAudit } from "./report/technical-audit.js";
 import type { Finding } from "./analysis/evidence.js";
 import { ingestImageReport } from "./images.js";
 import { DEFAULT_THRESHOLDS, monitor, type Observed } from "./monitor.js";
+import { decide, loadFacts, type Claim } from "./verify-external.js";
 
 type GoldenPage = {
   path: string;
@@ -39,6 +40,13 @@ const CLEAN_DOC = {
 type Golden = {
   origin: string;
   monitor: { before: Observed; now: Observed };
+  verify: {
+    pages: (GoldenPage & { title?: string; description?: string; canonical?: string; redirectTo?: string })[];
+    sitemap: string[];
+    access: Record<string, unknown>;
+    headers: Record<string, string | null>;
+    cases: { id: string; claim: Record<string, unknown>; expect: string; bare?: boolean }[];
+  };
   pages: GoldenPage[];
   access: { agents: unknown[]; sampleSize: number; llmsTxt: { present: boolean; valid: boolean }; agentReadiness: unknown };
   gsc: { period: [string, string]; pages: GscRow[]; queries: GscRow[]; pageQueries: (Omit<GscRow, "key"> & { page: string; query: string })[] };
@@ -166,8 +174,44 @@ function monitorAlerts(): Record<string, string[]> {
   return out;
 }
 
+function verifyScores(): Score[] {
+  const { pages, sitemap, access, headers, cases } = GOLDEN.verify;
+  const at = (path: string): string => GOLDEN.origin + path;
+  const dir = mkdtempSync(join(tmpdir(), "core-eval-verify-"));
+  const store: Store = openStore(join(dir, "eval.sqlite"));
+  try {
+    upsertSite(store, { id: SITE_ID, name: "Golden", canonicalOrigin: GOLDEN.origin, sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
+    const records = pages.map((p) => JSON.stringify({
+      ...(JSON.parse(crawlRecord(p)) as Record<string, unknown>),
+      title: p.title ?? `Title of ${p.path}`,
+      meta_description: p.description ?? null,
+      canonical: at(p.canonical ?? p.path),
+      final_url: at(p.redirectTo ?? p.path),
+      redirect_chain: p.redirectTo ? [{ from: at(p.path), status: 301, to: at(p.redirectTo) }] : [],
+    }));
+    ingestCrawlJsonl(store, SITE_ID, records.join("\n"), null);
+    for (const path of sitemap) store.sqlite.prepare("UPDATE pages SET source = 'sitemap' WHERE url = ?").run(at(path));
+    const facts = loadFacts(store, SITE_ID, GOLDEN.origin, {
+      access: JSON.stringify({ data: { siteRoot: GOLDEN.origin, ...access } }),
+      transport: JSON.stringify({ data: { origin: GOLDEN.origin, headers } }),
+    });
+    const bare = { ...facts, sitemap: [], access: null, transport: null };
+    const got = new Map(cases.map((c) => {
+      const claim = { ...c.claim };
+      for (const key of ["url", "other", "equals"]) if (typeof claim[key] === "string") claim[key] = at(claim[key] as string);
+      return [c.id, decide(claim as Claim, c.bare ? bare : facts).verdict as string];
+    }));
+    const sets = (verdictOf: (c: (typeof cases)[number]) => string): Record<string, string[]> =>
+      Object.fromEntries(["confirmed", "contradicted", "not checkable"].map((v) => [`verify-${v.replace(" ", "-")}`, cases.filter((c) => verdictOf(c) === v).map((c) => c.id)]));
+    return score(sets((c) => c.expect), sets((c) => got.get(c.id) as string));
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 const first = runOnce();
-const scores = [...score(GOLDEN.expected.geo, first.geo), ...score(GOLDEN.expected.seo, first.seo), ...scoreCounts(GOLDEN.technical.expected, technicalFacts()), ...score(GOLDEN.expected.monitor, monitorAlerts())];
+const scores = [...score(GOLDEN.expected.geo, first.geo), ...score(GOLDEN.expected.seo, first.seo), ...scoreCounts(GOLDEN.technical.expected, technicalFacts()), ...score(GOLDEN.expected.monitor, monitorAlerts()), ...verifyScores()];
 
 describe("evaluation on the golden dataset", () => {
   it("prints precision and recall per finding category", () => {
