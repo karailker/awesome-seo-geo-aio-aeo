@@ -27,12 +27,14 @@ export function readSearchPages(texts: string[]): string[] {
   return [...pages];
 }
 
-// The URLs that no crawl run of the site has fetched, in the order given.
-export function uncrawledUrls(store: Store, siteId: string, urls: string[]): string[] {
+// The URLs that the given runs (without any: no run of the site) have not fetched, in the order given. An audit passes
+// its own runs, because its report only reads those.
+export function uncrawledUrls(store: Store, siteId: string, urls: string[], runIds: string[] = []): string[] {
+  const inRuns = runIds.length > 0 ? ` AND r.run_id IN (${runIds.map(() => "?").join(",")})` : "";
   const crawled = new Set(
     (store.sqlite
-      .prepare("SELECT DISTINCT p.url AS url FROM pages p JOIN crawl_results r ON r.page_id = p.id WHERE p.site_id = ?")
-      .all(siteId) as { url: string }[]).map((r) => r.url),
+      .prepare(`SELECT DISTINCT p.url AS url FROM pages p JOIN crawl_results r ON r.page_id = p.id WHERE p.site_id = ?${inRuns}`)
+      .all(siteId, ...runIds) as { url: string }[]).map((r) => r.url),
   );
   return urls.filter((u) => !crawled.has(u));
 }

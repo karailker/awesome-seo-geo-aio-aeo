@@ -44,4 +44,18 @@ describe("uncrawledUrls", () => {
     // Then
     expect(result).toEqual(["https://example.com/b", "https://www.example.com/c"]);
   });
+
+  it("with runs given, counts only the URLs those runs fetched", () => {
+    const row = (run: string, url: string) => JSON.stringify({
+      run_id: run, fetched_at: "2026-11-05T10:00:00.000Z", url, status: 200, final_url: url,
+      redirect_chain: [], content_type: "text/html", title: "T", meta_description: null, canonical: url, lang: "tr", hreflang: [],
+      headings: [], word_count: 1, content_hash: "x", structured_data: [], jsonld_syntax_errors: 0, robots_allowed: true, raw_html_path: null, errors: [],
+    });
+    ingestCrawlJsonl(store, "s1", row("old-run", "https://example.com/a"), null);
+    ingestCrawlJsonl(store, "s1", row("new-run", "https://example.com/b"), null);
+
+    const result = uncrawledUrls(store, "s1", ["https://example.com/a", "https://example.com/b"], ["new-run"]);
+
+    expect(result).toEqual(["https://example.com/a"]);
+  });
 });

@@ -223,8 +223,16 @@ function sourceHasRows(store: Store, siteId: string, source: string): boolean {
   return (store.sqlite.prepare("SELECT COUNT(*) AS n FROM observations WHERE site_id = ? AND source = ?").get(siteId, source) as { n: number }).n > 0;
 }
 
+// Traffic rows are read per period, so GA4 and Metrica data from another period is missing data for this report.
+function hasPeriodRows(store: Store, input: ReportInput, source: "ga4" | "yandex_metrica"): boolean {
+  return store.sqlite
+    .prepare("SELECT 1 FROM observations WHERE site_id = ? AND source = ? AND period_start = ? AND period_end = ? LIMIT 1")
+    .get(input.siteId, source, input.periodStart, input.periodEnd) !== undefined;
+}
+
 function scopeSources(store: Store, input: ReportInput, gscAvailable: boolean, sitemapCount: number): string {
-  const hasRows = (source: string) => sourceHasRows(store, input.siteId, source);
+  const hasRows = (source: string) =>
+    source === "ga4" || source === "yandex_metrica" ? hasPeriodRows(store, input, source) : sourceHasRows(store, input.siteId, source);
   const included = [
     ...(gscAvailable ? ["Google Search Console"] : []),
     ...(sitemapCount > 0 ? ["sitemap"] : []),
@@ -282,7 +290,9 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
   }
   if (gscAvailable && recon.sourcePageCount === 0) missing.push("Search Console: no page-level rows. Reconciliation is not possible.");
   for (const [table, label] of [["ga4", "GA4"], ["yandex_metrica", "Yandex Metrica"]] as const) {
-    if (!sourceHasRows(store, input.siteId, table)) missing.push(`${label}: no data for this site. Its traffic is not part of this report.`);
+    if (!hasPeriodRows(store, input, table)) {
+      missing.push(`${label}: no data for this ${sourceHasRows(store, input.siteId, table) ? "period" : "site"}. Its traffic is not part of this report.`);
+    }
   }
 
   const sections: string[] = [

@@ -617,16 +617,20 @@ function cmdMonitor(args: string[]): void {
 }
 
 function cmdGscUrls(args: string[]): void {
-  const { values } = parse({ options: { origin: { type: "string" }, gsc: { type: "string", multiple: true }, out: { type: "string" } } }, args);
+  const { values } = parse({ options: { origin: { type: "string" }, gsc: { type: "string", multiple: true }, run: { type: "string", multiple: true }, out: { type: "string" } } }, args);
   const files = (values.gsc as string[] | undefined) ?? [];
-  if (!values.origin || files.length === 0) fail("Usage: awesome-seo gsc-urls --origin https://example.com --gsc <pages.jsonl> [--gsc <more.jsonl>] [--out data/snapshots/gsc-urls.jsonl]");
+  if (!values.origin || files.length === 0) fail("Usage: awesome-seo gsc-urls --origin https://example.com --gsc <pages.jsonl> [--gsc <more.jsonl>] [--run <run_id> ...] [--out data/snapshots/gsc-urls.jsonl]");
   const origin = originOf(values.origin as string);
   const outFile = (values.out as string | undefined) ?? "data/snapshots/gsc-urls.jsonl";
   const store = openStore(dbPath());
   try {
     const siteId = siteIdFor(store, origin);
     const pages = readSearchPages(files.map((file) => readFileSync(file, "utf8")));
-    const toCrawl = uncrawledUrls(store, siteId, pages);
+    const runs = (values.run as string[] | undefined) ?? [];
+    for (const id of runs) {
+      if (!store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ? AND site_id = ?").get(id, siteId)) fail(`Crawl run not found for this site: ${id}`);
+    }
+    const toCrawl = uncrawledUrls(store, siteId, pages, runs);
     mkdirSync(dirname(outFile), { recursive: true });
     writeFileSync(outFile, toCrawl.map((url) => `${JSON.stringify({ url, source: "gsc" })}\n`).join(""), "utf8");
     out({ ok: true, origin, file: outFile, searchPages: pages.length, alreadyCrawled: pages.length - toCrawl.length, toCrawl: toCrawl.length });
