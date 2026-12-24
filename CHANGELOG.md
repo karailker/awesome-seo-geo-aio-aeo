@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-24
+
 ### Added
 - README is a short product page. Sample reports regenerate with `pnpm examples`.
 - Precision benchmark with results on the demo site and a public sample, next to claude-seo (`docs/BENCHMARK.md`).
