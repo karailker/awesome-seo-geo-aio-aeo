@@ -1,5 +1,6 @@
 import gzip
 import json
+import time
 
 import httpx
 import pytest
@@ -86,14 +87,16 @@ def test_non_html_is_recorded_without_extraction(local_site):
 def test_per_host_interval_holds_for_every_request(local_site, monkeypatch, tmp_path):
     monkeypatch.setattr(sitemap, "MIN_INTERVAL_SECONDS", 0.2)
     urls = [local_site.url(p) for p in ["/index.html", "/jsonld.html", "/microdata.html", "/no-canonical.html"]]
+    # When each request leaves, which is what the limiter controls. Arrival times at the test server jitter on a
+    # loaded runner: one request handled late makes the next gap look short.
+    sent: list[float] = []
 
-    with _client() as client:
+    with httpx.Client(event_hooks={"request": [lambda _request: sent.append(time.perf_counter())]}) as client:
         crawl_pages(urls, tmp_path / "run.jsonl", tmp_path, client)
 
-    times = [t for _, t in local_site.hits]
-    gaps = [b - a for a, b in zip(times, times[1:])]
-    assert len(times) >= 5  # robots.txt plus four pages
-    assert min(gaps) >= 0.19  # server-observed spacing, allowing timer jitter
+    gaps = [b - a for a, b in zip(sent, sent[1:])]
+    assert len(sent) == len(local_site.hits) >= 5  # robots.txt plus four pages, every one seen leaving
+    assert min(gaps) >= 0.195
 
 
 def test_identical_pages_give_identical_content_hashes_across_runs(local_site, tmp_path):
