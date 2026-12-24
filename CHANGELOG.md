@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - With two sites in one database, the GEO report of one could drop its crawler access results because the other was checked later.
 - No false "readable by others" warning for `.env` on Windows.
+- On Windows the crawler could send a request a few milliseconds before the one-second per-host interval ended.
 
 ## [0.2.19] - 2026-12-24
 
