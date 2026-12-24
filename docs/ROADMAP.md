@@ -187,6 +187,8 @@ Done when:
 
 ## Competitive plan: VERIFY list
 
+- `VERIFY:` agent readiness conventions checked by `crawl_check_access` (`mcp-servers/crawl/src/crawl_server/access.py`): `Content-Signal`, `llms-full.txt`, `Accept: text/markdown`, `rel="alternate" type="text/markdown"` and the `/.well-known` paths. Phase 3 item 3.6.
+
 - Decision (2026-12-16, owner): keep `better-sqlite3`. Revisit `node:sqlite` at Phase 4 at the earliest, as its own change with a storage migration plan.
 - `VERIFY:` `awesome-seo doctor` install commands (`packages/core/src/doctor.ts`). Checked 2026-12-16: winget `OpenJS.NodeJS.LTS` and `Google.Chrome`. Not checked: brew `node@22` (keg-only, `brew link --force` added), brew `uv`, brew cask `google-chrome`, pipx `uv`. No winget id for uv; the guide points to the official docs.
 - `VERIFY:` PageSpeed Insights without an API key. Google's get-started page says a key is recommended for frequent queries and gives no keyless number. The ~400 requests/day figure comes from a third-party vendor and is not confirmed. Endpoint version in `mcp-servers/performance/src/psi.ts` is also unchecked. Phase 1 item 1.3.

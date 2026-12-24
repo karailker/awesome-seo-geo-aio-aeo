@@ -4,6 +4,9 @@ import { validateFindings, type Finding } from "../analysis/evidence.js";
 import type { AuditResult } from "./geo-audit.js";
 import { reconcileSitemapWith, SOURCE_LABEL, type Reconciliation, type SearchSource } from "../analysis/reconcile.js";
 import { isAiReferrer } from "../analysis/ai-referrers.js";
+import { brandOf, classifyQuery, intentMismatch, isBranded, pageClass } from "../analysis/content.js";
+import { comparableUrl } from "../domain.js";
+import { expandNodes, jsonLdItems } from "../ingest/geo.js";
 import type { Store } from "../db/store.js";
 
 // Project-defined thresholds, not official ranking factors (CLAUDE.md rule 10). Move to docs/SCORING.md when written.
@@ -19,15 +22,20 @@ export type ReportInput = {
   origin: string;
   periodStart: string;
   periodEnd: string;
+  brandTerms?: string[]; // project setting brandTerms; default: the site name from the origin
 };
 
 type Cell = { id: string; value: number };
 type Entity = Partial<Record<"clicks" | "impressions" | "ctr" | "position", Cell>>;
 
-function loadEntities(store: Store, input: ReportInput): { pages: Map<string, Entity>; queries: Map<string, Entity>; rowCount: number; lastCollected: string | null } {
+// A page-and-query row: what one query brought to one page. It is not a page total.
+type PageQuery = { id: string; page: string; query: string; impressions: number };
+
+function loadEntities(store: Store, input: ReportInput): { pages: Map<string, Entity>; queries: Map<string, Entity>; pageQueries: PageQuery[]; rowCount: number; lastCollected: string | null } {
   const rows = store.sqlite
     .prepare(
-      `SELECT id, entity_type AS entityType, entity_id AS entityId, metric, value, collected_at AS collectedAt
+      `SELECT id, entity_type AS entityType, entity_id AS entityId, metric, value, collected_at AS collectedAt,
+              json_extract(dimensions_json, '$.query') AS query
        FROM observations WHERE site_id = ? AND source = 'gsc' AND period_start = ? AND period_end = ?`,
     )
     .all(input.siteId, input.periodStart, input.periodEnd) as {
@@ -37,20 +45,26 @@ function loadEntities(store: Store, input: ReportInput): { pages: Map<string, En
     metric: "clicks" | "impressions" | "ctr" | "position";
     value: number;
     collectedAt: string;
+    query: string | null;
   }[];
 
   const pages = new Map<string, Entity>();
   const queries = new Map<string, Entity>();
+  const pageQueries: PageQuery[] = [];
   let lastCollected: string | null = null;
   for (const row of rows) {
     if (lastCollected === null || row.collectedAt > lastCollected) lastCollected = row.collectedAt;
+    if (row.entityType === "page" && row.query !== null) {
+      if (row.metric === "impressions") pageQueries.push({ id: row.id, page: row.entityId, query: row.query, impressions: row.value });
+      continue;
+    }
     const target = row.entityType === "page" ? pages : row.entityType === "query" ? queries : null;
     if (!target) continue;
     const entity = target.get(row.entityId) ?? {};
     entity[row.metric] = { id: row.id, value: row.value };
     target.set(row.entityId, entity);
   }
-  return { pages, queries, rowCount: rows.length, lastCollected };
+  return { pages, queries, pageQueries, rowCount: rows.length, lastCollected };
 }
 
 function findingsFrom(pages: Map<string, Entity>, queries: Map<string, Entity>): Finding[] {
@@ -98,6 +112,58 @@ function findingsFrom(pages: Map<string, Entity>, queries: Map<string, Entity>):
   return findings;
 }
 
+// Schema types of each crawled page, from its newest crawl record.
+function schemaTypes(store: Store, siteId: string): Map<string, string[]> {
+  const rows = store.sqlite
+    .prepare("SELECT p.url AS url, r.structured_data_json AS data FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE p.site_id = ? ORDER BY r.fetched_at")
+    .all(siteId) as { url: string; data: string | null }[];
+  return new Map(rows.map((r) => [comparableUrl(r.url), expandNodes(jsonLdItems(r.data)).flatMap((i) => i.type?.split(",") ?? [])]));
+}
+
+// Query classes come from keyword lists (inferred); a page's class from its schema type or path. Project-defined.
+function intentSection(store: Store, input: ReportInput, queries: Map<string, Entity>, pageQueries: PageQuery[]): { lines: string[]; finding: Finding | null; missing: string[] } {
+  if (queries.size === 0 && pageQueries.length === 0) return { lines: [], finding: null, missing: [] };
+  const brand = input.brandTerms?.length ? input.brandTerms : [brandOf(input.origin)];
+  const rows = [...queries].map(([query, e]) => ({ branded: isBranded(query, brand), clicks: e.clicks?.value ?? 0, impressions: e.impressions?.value ?? 0 }));
+  const total = (pick: (r: (typeof rows)[number]) => number, only = false) => rows.reduce((n, r) => n + (only && !r.branded ? 0 : pick(r)), 0);
+  const share = (pick: (r: (typeof rows)[number]) => number) => (total(pick) === 0 ? "n/a" : `${Math.round((100 * total(pick, true)) / total(pick))}%`);
+  const counts = new Map<string, number>();
+  for (const q of queries.keys()) {
+    const intent = classifyQuery(q, brand) ?? "no class";
+    counts.set(intent, (counts.get(intent) ?? 0) + 1);
+  }
+  const types = schemaTypes(store, input.siteId);
+  const byPage = new Map<string, PageQuery[]>();
+  for (const row of pageQueries) byPage.set(row.page, [...(byPage.get(row.page) ?? []), row]);
+  const found = [...byPage].flatMap(([page, rows]) => {
+    const type = pageClass(page, types.get(comparableUrl(page)) ?? []);
+    const mismatch = intentMismatch(rows, type, brand);
+    return mismatch ? [{ page, type, rows, ...mismatch }] : [];
+  });
+  const lines = [
+    "## Query intent",
+    `- Queries by class (keyword lists in knowledge/intent-*.txt, inferred): ${[...counts].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "no query rows"}.`,
+    ...(rows.length > 0
+      ? [`- Branded queries (terms: ${brand.join(", ")}): ${rows.filter((r) => r.branded).length} of ${rows.length}, ${share((r) => r.impressions)} of impressions and ${share((r) => r.clicks)} of clicks in the query rows. Search Console withholds rare queries, so this is not the share of all traffic.`]
+      : []),
+    ...(pageQueries.length > 0 ? [`- Pages whose queries and page type do not match: ${found.length}.`] : []),
+    ...found.slice(0, LIST_CAP).map((f) => `- ${f.page} — mostly ${f.queryClass} queries (${Math.round(f.share * 100)}% of the top impressions), page reads as ${f.type}`),
+    "",
+  ];
+  const finding: Finding | null = found.length === 0 ? null : {
+    id: "gsc-intent-mismatch",
+    title: `${found.length} page(s) whose queries and page type do not match`,
+    severity: "low",
+    confidence: "low",
+    basis: "inferred",
+    description: "Most of the page's top queries are of one intent class and its schema type or path serves another. Keyword lists and page classes are project-defined; check each page by hand.",
+    affectedCount: found.length,
+    evidenceIds: found.flatMap((f) => f.rows.map((r) => r.id)).slice(0, 400),
+  };
+  const missing = pageQueries.length > 0 ? [] : ['Query intent: no page-and-query rows for this period, so page and query intent were not compared. Pull Search Console with dimensions ["page", "query"].'];
+  return { lines, finding, missing };
+}
+
 function list(items: string[]): string {
   const shown = items.slice(0, LIST_CAP).map((u) => `- ${u}`);
   if (items.length > LIST_CAP) shown.push(`- ... and ${items.length - LIST_CAP} more`);
@@ -133,19 +199,20 @@ export function buildSeoAuditReport(store: Store, input: ReportInput): string {
 }
 
 export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
-  const { pages, queries, rowCount, lastCollected } = loadEntities(store, input);
+  const { pages, queries, pageQueries, rowCount, lastCollected } = loadEntities(store, input);
   const gscAvailable = rowCount > 0;
   const sitemap = store.sqlite
     .prepare("SELECT COUNT(*) AS n, MAX(last_seen_at) AS seen FROM pages WHERE site_id = ? AND source = 'sitemap'")
     .get(input.siteId) as { n: number; seen: string | null };
 
   const traffic = ga4TrafficSection(store, input);
-  const candidates = [...(gscAvailable ? findingsFrom(pages, queries) : []), ...(traffic.aiFinding ? [traffic.aiFinding] : [])];
+  const intent = intentSection(store, input, queries, pageQueries);
+  const candidates = [...(gscAvailable ? findingsFrom(pages, queries) : []), ...(intent.finding ? [intent.finding] : []), ...(traffic.aiFinding ? [traffic.aiFinding] : [])];
   const { valid, problems } = validateFindings(store, input.siteId, candidates);
   const recons: Reconciliation[] = (["gsc", "bing", "yandex"] as SearchSource[]).map((src) => reconcileSitemapWith(store, input.siteId, src, input.periodStart, input.periodEnd));
   const recon = recons[0]!;
 
-  const missing: string[] = [];
+  const missing: string[] = [...intent.missing];
   if (!gscAvailable) missing.push("Search Console: no rows for this period. No findings from Search Console are reported.");
   if (sitemap.n === 0) missing.push("Sitemap: no URLs ingested. Run /sitemap-sync first.");
   const cap = store.sqlite.prepare("SELECT url_cap AS cap FROM sites WHERE id = ?").get(input.siteId) as { cap: number } | undefined;
@@ -198,6 +265,7 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
   }
 
   sections.push(
+    ...intent.lines,
     ...traffic.lines,
     "",
     "## Sitemap and search reconciliation",

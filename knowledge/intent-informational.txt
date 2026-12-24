@@ -1,0 +1,21 @@
+# Query intent terms: informational (project-defined). One term per line; "*" matches any ending of a word.
+# Mirrored in packages/core/src/analysis/content.ts; a test keeps the two equal.
+how
+what
+why
+when
+guide
+tutorial
+examples
+meaning
+vs
+nasıl
+nedir
+neden
+ne demek
+ne zaman
+rehber*
+örnek*
+anlamı
+farkı
+hakkında

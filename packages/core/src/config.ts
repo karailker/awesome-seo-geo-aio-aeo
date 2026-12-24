@@ -14,6 +14,7 @@ export const ProjectConfigSchema = z
     sitemap: z.string().url().optional(),
     urlCap: z.number().int().positive().max(10000).optional(),
     thinContentWords: z.number().int().min(20).max(2000).optional(), // main-content words under which a page counts as thin in template groups
+    brandTerms: z.array(z.string().min(2)).max(20).optional(), // names of the site or company, for the branded-query share
     gsc: z.object({ property: z.string().min(1) }).strict().optional(),
     ga4: z.object({ propertyId: digits }).strict().optional(),
     bing: z.object({ site: z.string().url() }).strict().optional(),

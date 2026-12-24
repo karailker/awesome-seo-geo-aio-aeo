@@ -1,0 +1,19 @@
+# Query intent terms: transactional (project-defined). One term per line; "*" matches any ending of a word.
+# Mirrored in packages/core/src/analysis/content.ts; a test keeps the two equal.
+buy
+price*
+order
+cheap*
+discount*
+coupon*
+deal*
+for sale
+shop
+satın al*
+fiyat*
+sipariş*
+ucuz*
+indirim*
+kupon*
+satılık
+kirala*

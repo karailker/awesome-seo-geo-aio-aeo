@@ -1,8 +1,11 @@
 // P6 report: GEO (citation readiness), AIO (machine-readable content and AI crawler access),
 // AEO (structured data validation, answer coverage). Measured facts and inferred findings are
 // labeled. Every finding cites observation ids; findings that fail the evidence gate are dropped.
+import { HARD_BELOW, READABLE_MIN_WORDS } from "../analysis/content.js";
 import { validateFindings, type Finding } from "../analysis/evidence.js";
 import type { Store } from "../db/store.js";
+import { entityConflicts } from "../analysis/entity.js";
+import { runEntityPages } from "../ingest/geo.js";
 
 // Project-defined thresholds (not Google ranking factors; see docs/SCORING.md when written).
 export const THIN_CONTENT_WORDS = 300;
@@ -60,6 +63,29 @@ function finding(
   };
 }
 
+type Readiness = {
+  contentSignals: string[] | null; llmsFullTxt: boolean | null; markdownNegotiated: boolean | null; markdownLink: string | null;
+  homeRead: boolean; wellKnown: Record<string, boolean | null>; notFoundStatus?: number | null;
+};
+
+// Facts only: these conventions are young, so their absence is not reported as a finding.
+function readinessLines(row: Obs | undefined): string[] {
+  if (!row) return ["- not checked."];
+  const d = JSON.parse(row.dims ?? "{}") as Readiness;
+  const found = (value: boolean | null) => (value === null ? "not checked" : value ? "found" : "not found");
+  const paths = (want: boolean | null) => Object.entries(d.wellKnown).filter(([, v]) => v === want).map(([p]) => p);
+  const unchecked = paths(null);
+  return [
+    "- These are young or proposed conventions. None is required and none is a ranking factor.",
+    `- A URL that does not exist answers with status ${d.notFoundStatus ?? "not checked"}.`,
+    `- Content-Signal lines in robots.txt: ${d.contentSignals === null ? "not checked" : d.contentSignals.join("; ") || "none"}.`,
+    `- llms-full.txt: ${found(d.llmsFullTxt)}.`,
+    `- Markdown on request (Accept: text/markdown): ${d.markdownNegotiated === null ? "not checked" : d.markdownNegotiated ? "served" : "not served"}.`,
+    `- Markdown alternate linked from the home page: ${d.markdownLink ?? (d.homeRead ? "none" : "not checked")}.`,
+    `- /.well-known files found: ${paths(true).join(", ") || "none"}.${unchecked.length > 0 ? ` Not checked: ${unchecked.join(", ")}.` : ""}`,
+  ];
+}
+
 // The report text and the findings it kept (and the reasons for the ones the evidence gate dropped).
 export type AuditResult = { report: string; findings: Finding[]; dropped: string[] };
 
@@ -91,6 +117,8 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
   const robotsRow = sites.find((s) => s.metric === "robots_readable" && inLatestAccess(s));
   const llms = sites.find((s) => s.metric === "llms_txt_valid" && inLatestAccess(s));
   const accessChecked = accessAgents.length > 0 || robotsRow !== undefined;
+
+  const readinessRow = sites.find((s) => s.metric === "agent_readiness" && inLatestAccess(s));
 
   const emptyTextPages = new Set(pick(pages, "static_text_empty", (v) => v === 1).map((p) => p.entityId)).size;
 
@@ -128,6 +156,41 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
   if (missingProps.length) candidates.push(finding("aeo-missing-recommended", `${new Set(missingProps.map((m) => m.entityId)).size} page(s) missing recommended schema properties`, "low",
     "Recommended properties for the detected types are absent (list in RECOMMENDED). Missing properties, not errors. Measured.", missingProps, "measured"));
 
+  const scored = pages.filter((p) => p.metric.startsWith("readability_"));
+  const hard = scored.filter((p) => p.value < HARD_BELOW);
+  if (hard.length) candidates.push(finding("geo-hard-to-read", `${hard.length} page(s) with a readability score under ${HARD_BELOW}`, "low",
+    "Flesch Reading Ease (English) or Ateşman (Turkish) on paragraph and list text. Published formulas with a project threshold, not a ranking factor.", hard, "inferred", "low"));
+  const trust = sites.filter((s) => (JSON.parse(s.dims ?? "{}") as { run_id?: string }).run_id === input.runId);
+  const absent = (metric: string) => trust.filter((s) => s.metric === metric && s.value === 0);
+  if (absent("about_linked").length) candidates.push(finding("geo-no-about-page", "The home page links to no About page", "low",
+    "No link on the home page has a path naming an About page (about, hakkimizda and similar). A page under another name is not recognised.", absent("about_linked"), "inferred", "medium"));
+  if (absent("contact_linked").length) candidates.push(finding("geo-no-contact-page", "The home page links to no Contact page", "low",
+    "No link on the home page has a path naming a Contact page (contact, iletisim and similar). A page under another name is not recognised.", absent("contact_linked"), "inferred", "medium"));
+  if (absent("organization_sameas").length) candidates.push(finding("geo-no-sameas", "No Organization schema with sameAs on the crawled pages", "low",
+    "sameAs links an organisation to its profiles elsewhere. Presence check on the crawled pages only.", absent("organization_sameas"), "measured"));
+
+  const conflicts = entityConflicts(runEntityPages(store, input.runId));
+  if (readinessRow && (JSON.parse(readinessRow.dims ?? "{}") as Readiness).notFoundStatus === 200)
+    candidates.push(finding("geo-soft-404", "A URL that does not exist answers 200 (soft 404)", "medium",
+      "Search engines and agents cannot tell a missing page from a real one. Measured on one made-up path.", [readinessRow], "measured"));
+
+  const disagreeing = pages.filter((p) => p.metric === "entity_conflict");
+  if (disagreeing.length) candidates.push(finding("geo-entity-conflict", `Organization or WebSite schema differs between pages (${conflicts.map((c) => `${c.entity} ${c.field}`).join(", ")})`, "low",
+    "Two blocks for the same entity give different values. Measured; check which value is right (branches with their own @id are not compared).", disagreeing, "measured"));
+
+  // Readability needs a declared Turkish or English page with enough prose; say how many could not be judged, and why.
+  const prose = store.sqlite
+    .prepare(
+      `SELECT SUM(json_type(signals_json, '$.prose') IS NULL) AS older,
+              SUM(json_type(signals_json, '$.prose') = 'null' OR json_extract(signals_json, '$.prose.words') < ?) AS short
+       FROM crawl_results WHERE run_id = ? AND status = 200`,
+    )
+    .get(READABLE_MIN_WORDS, input.runId) as { older: number | null; short: number | null };
+  const presence = (metric: string) => {
+    const row = trust.find((s) => s.metric === metric);
+    return row ? (row.value === 1 ? "present" : "absent") : "unknown (the home page was not crawled with its links)";
+  };
+
   const { valid, problems } = validateFindings(store, input.siteId, candidates);
 
   const sections: string[] = [
@@ -137,7 +200,7 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     `- Site: ${input.origin}`,
     `- Crawl run: ${input.runId}${runRow ? ` (${runRow.n} URL(s), status ${runRow.status}, started ${runRow.started})` : " (not found)"}`,
     "- Measured: direct presence and counts from crawl records and the access check. Inferred: findings that use a project threshold, labeled as such.",
-    "- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6); entity consistency and FAQ quality (not yet implemented).",
+    "- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6); FAQ quality (not yet implemented).",
     "",
     "## Measured",
     `- Pages with a crawl record: ${pageCount}`,
@@ -147,6 +210,14 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     accessChecked
       ? `- robots.txt readable: ${robotsRow?.value === 1 ? "yes" : "no"}. llms.txt valid: ${llms ? (llms.value === 1 ? "yes" : "no") : "not checked"}.`
       : "- AI crawler access: not checked. Run crawl_check_access and ingest its output.",
+    "",
+    "## Trust signals and readability",
+    `- About page linked from the home page: ${presence("about_linked")}.`,
+    `- Contact page linked from the home page: ${presence("contact_linked")}.`,
+    `- Organization schema with sameAs: ${trust.some((s) => s.metric === "organization_sameas") ? presence("organization_sameas") : "unknown"}.`,
+    `- Pages with a readability score: ${scored.length}${scored.length > 0 ? `; under ${HARD_BELOW}: ${hard.length}` : ""}.`,
+    `- Organization and WebSite properties that differ between pages: ${conflicts.length}.`,
+    ...conflicts.map((c) => `- ${c.entity} ${c.field}: ${c.values.map((v) => `"${v.value}" (${v.urls.length} page(s), e.g. ${v.urls[0]})`).join("; ")}`),
     "",
     "## Findings",
   ];
@@ -181,6 +252,9 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
         ].join("\n")
       : "Not checked.",
     "",
+    "## Agent readiness (emerging conventions)",
+    ...readinessLines(readinessRow),
+    "",
     "## Answer coverage (AEO)",
     `- Pages with FAQPage markup: ${new Set(pick(pages, "has_faqpage", (v) => v === 1).map((p) => p.entityId)).size} of ${pageCount}.`,
     "- Google Search no longer shows FAQ rich results (since May 2026). This count describes the markup only.",
@@ -192,6 +266,8 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     "",
     "## Missing data",
     ...(pageCount === 0 ? ["- No crawl records for this run."] : []),
+    ...(prose.older ? [`- ${prose.older} page(s) were crawled by an older crawler, so their readability is unknown. Crawl again.`] : []),
+    ...(prose.short ? [`- Readability was not judged on ${prose.short} page(s): no Turkish or English language declared, or under ${READABLE_MIN_WORDS} words of paragraph text.`] : []),
     ...(partialCrawl ? [`- Crawl covers ${runRow.n} of ${sitemapCount} sitemap URL(s) (URL cap ${urlCap}). Findings describe the fetched pages only.`] : []),
     ...(sitemapCount > 0 && urlCap > 0 && sitemapCount === urlCap
       ? [`- Sitemap: ${sitemapCount} URLs equals the URL cap (${urlCap}). The sitemap may be truncated, so findings cover only the discovered URLs.`]

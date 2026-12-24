@@ -18,6 +18,7 @@ type GoldenPage = {
   path: string;
   words: number | null;
   headings: number[];
+  signals?: Record<string, unknown>;
   structured?: { type: string | null; item: Record<string, unknown> }[];
   status?: number | null;
   contentType?: string;
@@ -36,8 +37,8 @@ const CLEAN_DOC = {
 type Golden = {
   origin: string;
   pages: GoldenPage[];
-  access: { agents: unknown[]; sampleSize: number; llmsTxt: { present: boolean; valid: boolean } };
-  gsc: { period: [string, string]; pages: GscRow[]; queries: GscRow[] };
+  access: { agents: unknown[]; sampleSize: number; llmsTxt: { present: boolean; valid: boolean }; agentReadiness: unknown };
+  gsc: { period: [string, string]; pages: GscRow[]; queries: GscRow[]; pageQueries: (Omit<GscRow, "key"> & { page: string; query: string })[] };
   technical: { pages: TechnicalPage[]; expected: Record<string, number> };
   expected: { geo: Record<string, string[]>; seo: Record<string, string[]> };
 };
@@ -53,13 +54,13 @@ const crawlRecord = (p: GoldenPage): string =>
     final_url: GOLDEN.origin + p.path, redirect_chain: [], content_type: p.contentType ?? "text/html", title: "T", meta_description: null,
     canonical: GOLDEN.origin + p.path, lang: "en", hreflang: [], headings: p.headings.map((level) => ({ level, text: "h" })),
     word_count: p.words, content_hash: `sha256:${p.path}`, structured_data: (p.structured ?? []).map((s) => ({ syntax: "json-ld", ...s })),
-    jsonld_syntax_errors: p.jsonldErrors ?? 0, robots_allowed: p.robots ?? true, raw_html_path: null, rendered: p.rendered ?? false, errors: p.errors ?? [],
+    jsonld_syntax_errors: p.jsonldErrors ?? 0, signals: p.signals ?? null, robots_allowed: p.robots ?? true, raw_html_path: null, rendered: p.rendered ?? false, errors: p.errors ?? [],
   });
 
-const gscLine = (dimension: "page" | "query", r: GscRow): string =>
+const gscLine = (dimensions: Record<string, string>, r: Omit<GscRow, "key">): string =>
   JSON.stringify({
     run_id: "golden-gsc", collected_at: "2026-11-05T10:00:00.000Z", site: "sc-domain:golden.example", period_start: GOLDEN.gsc.period[0],
-    period_end: GOLDEN.gsc.period[1], dimensions: { [dimension]: r.key }, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position,
+    period_end: GOLDEN.gsc.period[1], dimensions, clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position,
   });
 
 type Result = { geo: Record<string, string[]>; seo: Record<string, string[]>; reports: string[]; evidence: { id: string; count: number }[]; dropped: string[] };
@@ -70,9 +71,9 @@ function runOnce(): Result {
   try {
     upsertSite(store, { id: SITE_ID, name: "Golden", canonicalOrigin: GOLDEN.origin, sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
     ingestCrawlJsonl(store, SITE_ID, GOLDEN.pages.map(crawlRecord).join("\n"), null);
-    ingestAccessReport(store, SITE_ID, JSON.stringify({ data: { siteRoot: GOLDEN.origin, robots: "readable", sampleSize: GOLDEN.access.sampleSize, agents: GOLDEN.access.agents, llmsTxt: GOLDEN.access.llmsTxt } }));
+    ingestAccessReport(store, SITE_ID, JSON.stringify({ data: { siteRoot: GOLDEN.origin, robots: "readable", sampleSize: GOLDEN.access.sampleSize, agents: GOLDEN.access.agents, llmsTxt: GOLDEN.access.llmsTxt, agentReadiness: GOLDEN.access.agentReadiness } }));
     deriveCrawlObservations(store, SITE_ID, RUN);
-    ingestGscJsonl(store, SITE_ID, [...GOLDEN.gsc.pages.map((r) => gscLine("page", r)), ...GOLDEN.gsc.queries.map((r) => gscLine("query", r))].join("\n"));
+    ingestGscJsonl(store, SITE_ID, [...GOLDEN.gsc.pages.map((r) => gscLine({ page: r.key }, r)), ...GOLDEN.gsc.queries.map((r) => gscLine({ query: r.key }, r)), ...GOLDEN.gsc.pageQueries.map((r) => gscLine({ page: r.page, query: r.query }, r))].join("\n"));
 
     const geo = buildGeoAudit(store, { siteId: SITE_ID, origin: GOLDEN.origin, runId: RUN });
     const seo = buildSeoAudit(store, { siteId: SITE_ID, origin: GOLDEN.origin, periodStart: GOLDEN.gsc.period[0], periodEnd: GOLDEN.gsc.period[1] });

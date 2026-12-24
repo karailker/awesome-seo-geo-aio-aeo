@@ -57,12 +57,16 @@
 - [low] 1 page(s) missing recommended schema properties (geo; confidence high, measured; 1 observation(s) as evidence)
 - [low] 1 title(s) are shared by more than one URL (technical; counted from crawl rows)
 - [low] llms.txt missing or not valid (geo; confidence high, measured; 1 observation(s) as evidence)
+- [low] No Organization schema with sameAs on the crawled pages (geo; confidence high, measured; 1 observation(s) as evidence)
+- [low] The home page links to no About page (geo; confidence medium, inferred; 1 observation(s) as evidence)
+- [low] The home page links to no Contact page (geo; confidence medium, inferred; 1 observation(s) as evidence)
 - [info] 8 page(s) have a short title (technical; counted from crawl rows)
 - [info] 8 page(s) lack Open Graph tags (technical; counted from crawl rows)
 
 ## Missing data
 - (technical) No page was rendered in a browser, so content added only by scripts is not checked.
 - (technical) 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.
+- (geo) Readability was not judged on 8 page(s): no Turkish or English language declared, or under 100 words of paragraph text.
 - (seo) Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date.
 - (performance) Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed.
 - (merchant) Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md.
@@ -248,7 +252,7 @@
 - Site: http://demo.local
 - Crawl run: run-demo (10 URL(s), status partial, started 2026-12-12T00:00:00.000Z)
 - Measured: direct presence and counts from crawl records and the access check. Inferred: findings that use a project threshold, labeled as such.
-- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6); entity consistency and FAQ quality (not yet implemented).
+- Not included: prompt-based AI answer testing (out of scope for v1, docs/ARCHITECTURE.md D6); FAQ quality (not yet implemented).
 
 ## Measured
 - Pages with a crawl record: 10
@@ -256,6 +260,13 @@
 - Pages with FAQPage markup: 0
 - Pages with exactly one H1: 8
 - robots.txt readable: yes. llms.txt valid: no.
+
+## Trust signals and readability
+- About page linked from the home page: absent.
+- Contact page linked from the home page: absent.
+- Organization schema with sameAs: absent.
+- Pages with a readability score: 0.
+- Organization and WebSite properties that differ between pages: 0.
 
 ## Findings
 ### 8 page(s) under 300 words
@@ -283,6 +294,21 @@
 - Recommended properties for the detected types are absent (list in RECOMMENDED). Missing properties, not errors. Measured.
 - Evidence: 1 observation(s), first: evidence-7.
 
+### The home page links to no About page
+- Severity: low. Confidence: medium. Basis: inferred. Affected: 1.
+- No link on the home page has a path naming an About page (about, hakkimizda and similar). A page under another name is not recognised.
+- Evidence: 1 observation(s), first: evidence-8.
+
+### The home page links to no Contact page
+- Severity: low. Confidence: medium. Basis: inferred. Affected: 1.
+- No link on the home page has a path naming a Contact page (contact, iletisim and similar). A page under another name is not recognised.
+- Evidence: 1 observation(s), first: evidence-9.
+
+### No Organization schema with sameAs on the crawled pages
+- Severity: low. Confidence: high. Basis: measured. Affected: 1.
+- sameAs links an organisation to its profiles elsewhere. Presence check on the crawled pages only.
+- Evidence: 1 observation(s), first: evidence-10.
+
 ## Structured data validation
 Syntax errors (JSON-LD does not parse):
 - http://demo.local/pages/invalid-jsonld.html
@@ -296,6 +322,8 @@ robots.txt: readable.
 - ChatGPT-User: blocked 0 of 1
 - OAI-SearchBot: blocked 0 of 1
 - ClaudeBot: blocked 0 of 1
+- Claude-SearchBot: blocked 0 of 1
+- Claude-User: blocked 0 of 1
 - anthropic-ai: blocked 0 of 1
 - PerplexityBot: blocked 0 of 1
 - Google-Extended: blocked 0 of 1
@@ -303,15 +331,25 @@ robots.txt: readable.
 - Applebot-Extended: blocked 0 of 1
 - Bytespider: blocked 0 of 1
 
+## Agent readiness (emerging conventions)
+- These are young or proposed conventions. None is required and none is a ranking factor.
+- A URL that does not exist answers with status 404.
+- Content-Signal lines in robots.txt: none.
+- llms-full.txt: not found.
+- Markdown on request (Accept: text/markdown): not served.
+- Markdown alternate linked from the home page: none.
+- /.well-known files found: none.
+
 ## Answer coverage (AEO)
 - Pages with FAQPage markup: 0 of 10.
 - Google Search no longer shows FAQ rich results (since May 2026). This count describes the markup only.
 - Question-form Search Console queries: see the Search Console report (not joined in this version).
 
 ## Evidence check
-- Candidate findings: 5. Kept: 5. Dropped: 0.
+- Candidate findings: 8. Kept: 8. Dropped: 0.
 
 ## Missing data
+- Readability was not judged on 8 page(s): no Turkish or English language declared, or under 100 words of paragraph text.
 
 ## Limitations
 - Thresholds are project-defined. They are not Google or AI platform ranking factors.

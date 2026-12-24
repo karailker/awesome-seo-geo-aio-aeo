@@ -2,6 +2,9 @@
 // Findings cite these observation ids, so the evidence gate applies. Ids are deterministic:
 // deriving the same run twice updates values in place.
 import { createHash } from "node:crypto";
+import { readability, type Prose } from "../analysis/content.js";
+import { entityConflicts, ORGANIZATION_TYPES, type EntityPage } from "../analysis/entity.js";
+import { comparableUrl } from "../domain.js";
 import { observations } from "../db/schema.js";
 import { withTransaction, type Store } from "../db/store.js";
 import { z } from "zod";
@@ -18,9 +21,21 @@ export const RECOMMENDED: Record<string, string[]> = {
 
 type Item = { syntax: string; type: string | null; item: Record<string, unknown> };
 
+// Paths that name an About or a Contact page (Turkish and English), matched on any segment of the decoded path.
+const ABOUT_PATH = /\/(about|about-us|hakkimizda|hakkımızda|hakkinda|hakkında|kurumsal)(\/|\.|$)/i;
+const CONTACT_PATH = /\/(contact|contact-us|iletisim|iletişim|bize-ulasin|bize-ulaşın)(\/|\.|$)/i;
+
+const pathOf = (url: string): string => {
+  try {
+    return decodeURIComponent(new URL(url).pathname);
+  } catch {
+    return url;
+  }
+};
+
 const id = (...parts: string[]) => createHash("sha256").update(parts.join("|")).digest("hex");
 
-function jsonLdItems(raw: unknown): Item[] {
+export function jsonLdItems(raw: unknown): Item[] {
   if (typeof raw !== "string") return [];
   try {
     const parsed = JSON.parse(raw) as Item[];
@@ -89,6 +104,14 @@ type Row = {
   signals_json: string | null;
 };
 
+// The HTML pages of a run with their JSON-LD nodes, for comparisons across pages.
+export function runEntityPages(store: Store, runId: string): EntityPage[] {
+  const rows = store.sqlite
+    .prepare("SELECT p.url AS url, r.structured_data_json AS data FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ? AND r.status = 200 ORDER BY p.url")
+    .all(runId) as { url: string; data: string | null }[];
+  return rows.map((r) => ({ url: r.url, nodes: expandNodes(jsonLdItems(r.data)) }));
+}
+
 export function deriveCrawlObservations(store: Store, siteId: string, runId: string): number {
   const rows = store.sqlite
     .prepare(
@@ -98,7 +121,45 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
     )
     .all(runId) as Row[];
 
+  const origin = (store.sqlite.prepare("SELECT canonical_origin AS o FROM sites WHERE id = ?").get(siteId) as { o: string }).o;
+  const home = comparableUrl(`${origin}/`);
+
+  // Site-wide signals: null until something was crawled that can answer them.
+  let homeLinks: string[] | null = null;
+  let htmlPages = 0;
+  let sameAs = 0;
+  const entityPages: (EntityPage & { collectedAt: string })[] = [];
+
   let written = 0;
+  const put = (observationId: string, entityType: "page" | "site", entityId: string, metric: string, value: number | null, collectedAt: string) => {
+    // Not applicable or unknown now: remove a value an earlier derivation stored (a rule may have narrowed).
+    if (value === null) {
+      store.sqlite.prepare("DELETE FROM observations WHERE id = ?").run(observationId);
+      return;
+    }
+    store.db
+      .insert(observations)
+      .values({
+        id: observationId,
+        siteId,
+        source: "crawl",
+        entityType,
+        entityId,
+        metric,
+        value,
+        unit: null,
+        periodStart: null,
+        periodEnd: null,
+        collectedAt,
+        freshness: "snapshot",
+        dimensionsJson: JSON.stringify({ run_id: runId }),
+        provenanceJson: JSON.stringify({ run_id: runId, tool: "crawl_fetch_pages" }),
+      })
+      .onConflictDoUpdate({ target: observations.id, set: { value, collectedAt } })
+      .run();
+    written += 1;
+  };
+
   withTransaction(store, () => {
     for (const row of rows) {
       const headings = JSON.parse(row.headings_json ?? "[]") as { level: number }[];
@@ -107,7 +168,7 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
       const h1 = headings.filter((h) => h.level === 1).length;
       // Heading order and text volume are judged on the main content when the crawler found one, so menus and
       // footers do not decide them. Pages without a <main>, and older crawls, use the whole page.
-      const main = JSON.parse(row.signals_json ?? "null") as { main_word_count?: number | null; main_heading_levels?: number[] | null } | null;
+      const main = JSON.parse(row.signals_json ?? "null") as { main_word_count?: number | null; main_heading_levels?: number[] | null; prose?: Prose | null; links?: string[] } | null;
       const levels = main?.main_heading_levels?.length ? main.main_heading_levels : headings.map((h) => h.level);
       const skip = levels.some((level, i) => i > 0 && level - (levels[i - 1] ?? level) > 1) ? 1 : 0;
       // HTML-derived measurements apply to HTML pages only: a fetched text or PDF file has no headings or word count.
@@ -116,6 +177,13 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
       // A page whose static HTML has no text is usually rendered by JavaScript. Its text and heading checks would be wrong.
       // After rendering, an empty page really is empty and counts as thin content.
       const textEmpty = html && !row.word_count && row.rendered !== 1;
+      const readable = html ? readability(main?.prose) : null;
+      if (html) {
+        htmlPages += 1;
+        entityPages.push({ url: row.url, nodes, collectedAt: row.fetched_at });
+        if (nodes.some((i) => i.type?.split(",").some((t) => ORGANIZATION_TYPES.includes(t)) && [i.item.sameAs].flat().some(Boolean))) sameAs = 1;
+        if (comparableUrl(row.url) === home && main?.links) homeLinks = main.links;
+      }
       const values: Record<string, number | null> = {
         robots_blocked: row.robots_allowed === null ? null : row.robots_allowed === 0 ? 1 : 0, // null: unknown
         http_error: row.status !== null && row.status >= 400 ? 1 : 0,
@@ -135,37 +203,25 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
         missing_recommended_props: html ? missingRecommended(nodes) : null,
         jsonld_syntax_errors: html ? row.jsonld_syntax_errors : null,
         canonical_missing: html ? (row.canonical ? 0 : 1) : null,
+        readability_flesch: readable?.formula === "flesch" ? readable.score : null,
+        readability_atesman: readable?.formula === "atesman" ? readable.score : null,
       };
-      for (const [metric, value] of Object.entries(values)) {
-        const observationId = id(siteId, "crawl", metric, "page", row.url, runId);
-        // Not applicable or unknown now: remove a value an earlier derivation stored (a rule may have narrowed).
-        if (value === null || value === undefined) {
-          store.sqlite.prepare("DELETE FROM observations WHERE id = ?").run(observationId);
-          continue;
-        }
-        store.db
-          .insert(observations)
-          .values({
-            id: observationId,
-            siteId,
-            source: "crawl",
-            entityType: "page",
-            entityId: row.url,
-            metric,
-            value,
-            unit: null,
-            periodStart: null,
-            periodEnd: null,
-            collectedAt: row.fetched_at,
-            freshness: "snapshot",
-            dimensionsJson: JSON.stringify({ run_id: runId }),
-            provenanceJson: JSON.stringify({ run_id: runId, tool: "crawl_fetch_pages" }),
-          })
-          .onConflictDoUpdate({ target: observations.id, set: { value, collectedAt: row.fetched_at } })
-          .run();
-        written += 1;
-      }
+      for (const [metric, value] of Object.entries(values)) put(id(siteId, "crawl", metric, "page", row.url, runId), "page", row.url, metric, value, row.fetched_at);
     }
+    // How many Organization / WebSite properties of a page disagree with another page.
+    const conflicting = entityConflicts(entityPages).flatMap((c) => [...new Set(c.values.flatMap((v) => v.urls))]);
+    for (const row of rows) {
+      const count = conflicting.filter((url) => url === row.url).length;
+      put(id(siteId, "crawl", "entity_conflict", "page", row.url, runId), "page", row.url, "entity_conflict", count || null, row.fetched_at);
+    }
+    const linked = (pattern: RegExp) => (homeLinks === null ? null : homeLinks.some((l) => pattern.test(pathOf(l))) ? 1 : 0);
+    const site: Record<string, number | null> = {
+      about_linked: linked(ABOUT_PATH),
+      contact_linked: linked(CONTACT_PATH),
+      organization_sameas: htmlPages > 0 ? sameAs : null,
+    };
+    const collectedAt = rows[0]?.fetched_at ?? "";
+    for (const [metric, value] of Object.entries(site)) put(id(siteId, "crawl", metric, "site", origin, runId), "site", origin, metric, value, collectedAt);
   });
   return written;
 }
@@ -187,6 +243,19 @@ const AccessSchema = z.object({
       present: z.boolean().nullable(),
       valid: z.boolean().nullable(),
     }),
+    // Absent in results from an older crawler, null when robots.txt could not be read.
+    agentReadiness: z
+      .object({
+        contentSignals: z.array(z.string()).nullable(),
+        llmsFullTxt: z.boolean().nullable(),
+        markdownNegotiated: z.boolean().nullable(),
+        markdownLink: z.string().nullable(),
+        homeRead: z.boolean(),
+        wellKnown: z.record(z.boolean().nullable()),
+        notFoundStatus: z.number().int().nullable().optional(),
+      })
+      .nullable()
+      .optional(),
   }),
 });
 
@@ -225,6 +294,7 @@ export function ingestAccessReport(store: Store, siteId: string, json: string): 
   withTransaction(store, () => {
     put("robots_readable", d.siteRoot, d.robots === "readable" ? 1 : 0, { sample_size: d.sampleSize });
     if (d.llmsTxt.valid !== null) put("llms_txt_valid", d.siteRoot, d.llmsTxt.valid ? 1 : 0, {});
+    if (d.agentReadiness) put("agent_readiness", d.siteRoot, 1, d.agentReadiness);
     for (const agent of d.agents) {
       if (agent.blocked === null) continue; // robots unreadable: unknown, not recorded as a value
       put("ai_blocked_urls", d.siteRoot, agent.blocked, {

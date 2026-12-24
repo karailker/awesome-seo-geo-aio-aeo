@@ -27,6 +27,7 @@ export type FullAuditInput = {
   periodEnd?: string;
   searchPages?: string[];
   thinWords?: number; // project setting thinContentWords
+  brandTerms?: string[]; // project setting brandTerms
   performance?: string[]; // saved performance tool results (JSON text)
   merchant?: string; // saved google_merchant_list_product_issues result (JSON text)
   diffFrom?: string; // earlier crawl run to compare with
@@ -81,7 +82,7 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
   const geo = buildGeoAudit(store, { siteId: input.siteId, origin: input.origin, runId: input.runId });
   const hasPeriod = Boolean(input.periodStart && input.periodEnd);
   const seo = hasPeriod
-    ? buildSeoAudit(store, { siteId: input.siteId, origin: input.origin, periodStart: input.periodStart as string, periodEnd: input.periodEnd as string })
+    ? buildSeoAudit(store, { siteId: input.siteId, origin: input.origin, periodStart: input.periodStart as string, periodEnd: input.periodEnd as string, brandTerms: input.brandTerms })
     : null;
 
   const attention: AttentionItem[] = [

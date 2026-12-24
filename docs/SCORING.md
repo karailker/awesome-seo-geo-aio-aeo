@@ -58,6 +58,18 @@ score together with Missing data. A quick check scores a sample only.
 
 Judged for pages that list alternates, on crawled targets only: invalid codes, a page that does not list itself, missing return links, alternates that fail or redirect, and canonical conflicts (the page or an alternate names another URL as canonical; a query variant pointing at the page without the query is not counted). A page listing two or more languages without `x-default` is reported at information level, because `x-default` is optional.
 
+## Content and intent
+
+All of these are project-defined and none is a ranking factor.
+
+- Readability: Flesch Reading Ease for pages that declare English, Ateşman for Turkish, on paragraph and list-item text. Not judged under 100 words. A score under 50 is reported (`geo-hard-to-read`, inferred). English syllables are estimated from vowel groups.
+- About and Contact: a link on the home page whose path names such a page (`geo-no-about-page`, `geo-no-contact-page`, inferred). `sameAs`: some Organization JSON-LD on the crawled pages has it (`geo-no-sameas`, measured).
+- Entity consistency: `name`, `logo`, `telephone`, `address` and `sameAs` of Organization blocks and `name` of WebSite blocks are compared across pages. A missing property is not a difference, and blocks with different `@id` values are separate entities (`geo-entity-conflict`, measured).
+- Soft 404: one made-up path answering 200 (`geo-soft-404`, medium, measured). Other agent readiness items (Content-Signal, Markdown, `/.well-known`, `llms-full.txt`) are listed in the report and are not findings.
+- Branded queries: query rows naming a term from `brandTerms` in `awesome-seo.json` (default: the site name from the origin). Search Console withholds rare queries, so the share is of the rows returned.
+- Query intent: keyword lists in `knowledge/intent-*.txt`. A query with the site name is navigational; a query with no listed term has no class. A page's class comes from its schema type, else its first path segment.
+- `gsc-intent-mismatch` (inferred): at least 60% of the impressions of a page's top 10 queries are of one class that its page class does not serve, with at least 50 impressions.
+
 ## Action plan
 
 Every fact above information level, ordered by points lost, each with a fix and a way to verify it.

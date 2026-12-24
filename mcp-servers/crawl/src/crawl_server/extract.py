@@ -16,6 +16,7 @@ import extruct
 from selectolax.lexbor import LexborHTMLParser as HTMLParser  # Modest backend is deprecated in selectolax 1.0
 
 from crawl_server.checks import document_facts, in_chrome, text_facts
+from crawl_server.readability import prose_counts
 
 _WHITESPACE = re.compile(r"\s+")
 MAX_LINKS = 1000  # per page, keeps one record bounded
@@ -74,6 +75,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
     visible = _WHITESPACE.sub(" ", body.text(separator=" ")).strip() if body else ""
     word_count = len(visible.split()) if visible else 0
     signals["doc"] |= text_facts(title, meta_description, visible)
+    signals["prose"] = prose_counts(tree, lang)
     content_hash = "sha256:" + hashlib.sha256(visible.encode("utf-8")).hexdigest()
 
     return {

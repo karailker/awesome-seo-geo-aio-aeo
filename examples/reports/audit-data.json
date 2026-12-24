@@ -249,6 +249,51 @@
       "urls": [
         "http://demo.local/pages/invalid-jsonld.html"
       ]
+    },
+    {
+      "source": "geo",
+      "id": "geo-no-about-page",
+      "title": "The home page links to no About page",
+      "severity": "low",
+      "confidence": "medium",
+      "basis": "inferred",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-22"
+      ],
+      "urls": [
+        "http://demo.local"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "geo-no-contact-page",
+      "title": "The home page links to no Contact page",
+      "severity": "low",
+      "confidence": "medium",
+      "basis": "inferred",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-23"
+      ],
+      "urls": [
+        "http://demo.local"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "geo-no-sameas",
+      "title": "No Organization schema with sameAs on the crawled pages",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-24"
+      ],
+      "urls": [
+        "http://demo.local"
+      ]
     }
   ],
   "attention": [
@@ -340,6 +385,24 @@
       "severity": "low",
       "source": "geo",
       "text": "llms.txt missing or not valid (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "No Organization schema with sameAs on the crawled pages (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "The home page links to no About page (geo; confidence medium, inferred; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "The home page links to no Contact page (geo; confidence medium, inferred; 1 observation(s) as evidence)",
       "affected": 1
     },
     {
@@ -435,6 +498,10 @@
     {
       "source": "technical",
       "text": "1 URL(s) were robots-blocked and not fetched. They are not counted as missing."
+    },
+    {
+      "source": "geo",
+      "text": "Readability was not judged on 8 page(s): no Turkish or English language declared, or under 100 words of paragraph text."
     },
     {
       "source": "seo",

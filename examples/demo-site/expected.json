@@ -63,6 +63,18 @@
   ],
   "expectedFindings": [
     {
+      "id": "geo-no-about-page",
+      "affectedCount": 1
+    },
+    {
+      "id": "geo-no-contact-page",
+      "affectedCount": 1
+    },
+    {
+      "id": "geo-no-sameas",
+      "affectedCount": 1
+    },
+    {
       "id": "geo-thin-content",
       "affectedCount": 8
     },
