@@ -1,0 +1,246 @@
+{
+  "positives": [
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/sozluk/%C3%A7%C3%B6kelme"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/sozluk/bezelye"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/sozluk/lades"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/sozluk/s%C3%BCtyen"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/blog"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/iletisim"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/sozcuk-bul"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sozcuk-merdiveni-nasil-cozulur"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/blog/anagram-ayni-harfler"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/blog/duzeltme-isareti-ne-zaman"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/blog/halk-bilmeceleri-nasil-kurulur"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/blog/sozcuk-merdiveninin-hikayesi"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/blog/turkcede-harf-sikligi"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/sozluk/%C3%A7%C3%B6kelme"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/sozluk/%C3%A7%C3%B6kelme"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/sozluk/bezelye"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/sozluk/bezelye"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/sozluk/harf-sayisi/3"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/sozluk/harf-sayisi/3"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/sozluk/harf-sayisi/3"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/sozluk/lades"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/sozluk/lades"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/sozluk/s%C3%BCtyen"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/sozluk/s%C3%BCtyen"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/blog"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/blog"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/iletisim"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/iletisim"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/nasil-oynanir"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/nasil-oynanir"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/nasil-oynanir"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/sozcuk-bul"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/sozcuk-bul"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/bilmece-nasil-cozulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/bilmece-nasil-cozulur"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/bilmece-nasil-cozulur"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/cengel-bulmaca-nasil-cozulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/cengel-bulmaca-nasil-cozulur"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/cengel-bulmaca-nasil-cozulur"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sarmal-bulmaca-nasil-cozulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sarmal-bulmaca-nasil-cozulur"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sarmal-bulmaca-nasil-cozulur"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sayi-dizisi-nasil-cozulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sayi-dizisi-nasil-cozulur"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sayi-dizisi-nasil-cozulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sozcuk-merdiveni-nasil-cozulur"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/nasil-oynanir/sozcuk-merdiveni-nasil-cozulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/blog/anagram-ayni-harfler"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/blog/anagram-ayni-harfler"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/blog/duzeltme-isareti-ne-zaman"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/blog/duzeltme-isareti-ne-zaman"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/blog/halk-bilmeceleri-nasil-kurulur"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/blog/halk-bilmeceleri-nasil-kurulur"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/blog/sozcuk-merdiveninin-hikayesi"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/blog/sozcuk-merdiveninin-hikayesi"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.bulmacalig.com/blog/turkcede-harf-sikligi"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.bulmacalig.com/blog/turkcede-harf-sikligi"
+    }
+  ]
+}

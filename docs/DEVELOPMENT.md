@@ -9,12 +9,13 @@ Node.js 22.18 or newer, pnpm 12.16.1, and uv.
 ```bash
 git clone https://github.com/karailker/awesome-seo-geo-aio-aeo.git && cd awesome-seo-geo-aio-aeo
 corepack pnpm install
+(cd mcp-servers/crawl && uv sync)   # first: one TypeScript test runs the crawler
 corepack pnpm -r build
 corepack pnpm -r test
-cd mcp-servers/crawl && uv sync && uv run pytest
+(cd mcp-servers/crawl && uv run pytest)
 ```
 
-`pnpm verify` builds, typechecks, and runs the TypeScript and crawler tests. `pnpm evaluate` prints precision and recall on the golden dataset (`docs/EVALUATION.md`). `pnpm examples` regenerates `examples/reports/` from the local demo site. `pnpm release:check` checks versions, npm state, the changelog, and the tag, and prints publish commands without an OTP.
+`pnpm verify` (after `uv sync`) builds, typechecks, and runs the TypeScript and crawler tests. `pnpm evaluate` prints precision and recall on the golden dataset (`docs/EVALUATION.md`). `pnpm examples` regenerates `examples/reports/` from the local demo site. `pnpm release:check` checks versions, npm state, the changelog, and the tag, and prints publish commands without an OTP.
 
 Load a local checkout in Claude Code with `claude --plugin-dir .`.
 
@@ -30,6 +31,8 @@ Load a local checkout in Claude Code with `claude --plugin-dir .`.
 | `technical-audit`, `geo-audit`, `seo-audit` | One section |
 | `plan`, `audit-validate` | 30/60/90-day plan from `audit --json`; check either file |
 | `config` | `awesome-seo.json` |
+| `auth` | Keys and sign-ins: `status`, `login`, `logout`, `setup` (`docs/CREDENTIALS.md`) |
+| `doctor` | Check Node, uv, Chrome and the project folder |
 | `approval` | Write proposals |
 
 ## Layout

@@ -1,0 +1,246 @@
+{
+  "positives": [
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/info/bcp10/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/authors/rfc-independent-submissions/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/series/rfc-download/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/series/rfc-use/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/never-issued/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/search/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/about/rpc-reports/"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/info/bcp10/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/info/bcp10/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/info/rfc253/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/info/rfc253/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/info/rfc253/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/info/rfc4421/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/info/rfc4421/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/info/rfc4421/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/info/rfc6334/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/info/rfc6334/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/info/rfc6334/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/info/rfc8218/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/info/rfc8218/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/info/rfc8218/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/authors/ise/ise-checklist/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/authors/ise/ise-checklist/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/authors/ise/ise-checklist/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/authors/ise/ise-reviewer-guidelines/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/authors/ise/ise-reviewer-guidelines/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/authors/ise/ise-reviewer-guidelines/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/authors/rfc-how-to/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/authors/rfc-how-to/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/authors/rfc-how-to/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/authors/rfc-independent-submissions/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/authors/rfc-independent-submissions/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/series/errata/how-to-verify/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/series/errata/how-to-verify/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/series/errata/how-to-verify/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/series/rfc-download/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/series/rfc-download/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/series/rfc-faq/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/series/rfc-faq/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/series/rfc-faq/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/series/rfc-use/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/series/rfc-use/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/never-issued/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/never-issued/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/search/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/search/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/status-changes/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/status-changes/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/status-changes/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/about/contact/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/about/contact/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/about/contact/"
+    },
+    {
+      "id": "geo-thin-content",
+      "url": "https://www.rfc-editor.org/about/rfc-editor/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/about/rfc-editor/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/about/rfc-editor/"
+    },
+    {
+      "id": "aio-h1-count",
+      "url": "https://www.rfc-editor.org/about/rpc-reports/"
+    },
+    {
+      "id": "aio-heading-skip",
+      "url": "https://www.rfc-editor.org/about/rpc-reports/"
+    }
+  ]
+}

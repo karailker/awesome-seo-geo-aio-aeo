@@ -1,0 +1,79 @@
+{
+ "https://www.rfc-editor.org/info/bcp10/": [
+  "heading-level-skip"
+ ],
+ "https://www.rfc-editor.org/info/rfc253/": [
+  "missing-meta-description",
+  "title-too-long"
+ ],
+ "https://www.rfc-editor.org/info/rfc4421/": [
+  "links-to-http",
+  "meta-description-too-long",
+  "title-too-long"
+ ],
+ "https://www.rfc-editor.org/info/rfc6334/": [
+  "links-to-http",
+  "meta-description-too-long",
+  "title-too-long"
+ ],
+ "https://www.rfc-editor.org/info/rfc8218/": [
+  "links-to-http",
+  "meta-description-too-long",
+  "title-too-long",
+  "wide-dom-node"
+ ],
+ "https://www.rfc-editor.org/authors/ise/ise-checklist/": [
+  "missing-meta-description",
+  "title-too-long"
+ ],
+ "https://www.rfc-editor.org/authors/ise/ise-reviewer-guidelines/": [
+  "title-too-long"
+ ],
+ "https://www.rfc-editor.org/authors/rfc-how-to/": [
+  "missing-meta-description"
+ ],
+ "https://www.rfc-editor.org/authors/rfc-independent-submissions/": [
+  "generic-anchor-text",
+  "heading-level-skip",
+  "images-missing-dimensions"
+ ],
+ "https://www.rfc-editor.org/series/errata/how-to-verify/": [
+  "missing-meta-description"
+ ],
+ "https://www.rfc-editor.org/series/rfc-download/": [
+  "title-too-short"
+ ],
+ "https://www.rfc-editor.org/series/rfc-faq/": [
+  "missing-meta-description"
+ ],
+ "https://www.rfc-editor.org/series/rfc-use/": [
+  "missing-meta-description",
+  "thin-content"
+ ],
+ "https://www.rfc-editor.org/": [
+  "title-too-short"
+ ],
+ "https://www.rfc-editor.org/never-issued/": [
+  "missing-meta-description",
+  "wide-dom-node"
+ ],
+ "https://www.rfc-editor.org/search/": [
+  "thin-content",
+  "title-too-short"
+ ],
+ "https://www.rfc-editor.org/status-changes/": [
+  "links-to-http",
+  "missing-meta-description",
+  "wide-dom-node"
+ ],
+ "https://www.rfc-editor.org/about/contact/": [
+  "missing-meta-description",
+  "title-too-short"
+ ],
+ "https://www.rfc-editor.org/about/rfc-editor/": [],
+ "https://www.rfc-editor.org/about/rpc-reports/": [
+  "missing-meta-description",
+  "thin-content",
+  "title-too-short"
+ ]
+}

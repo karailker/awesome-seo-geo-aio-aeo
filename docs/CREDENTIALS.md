@@ -17,7 +17,7 @@ You can still edit `.env` by hand; the rest of this page says what goes in it.
 
 The plugin's MCP servers read the project's `.env` file directly. The plugin sets `AWESOME_SEO_ENV_FILE` to `${CLAUDE_PROJECT_DIR}/.env`, and each server loads the variables it uses from that file at startup. Three rules follow:
 
-1. Put a project's credentials in its own `.env`, mode 600, gitignored. Copy `.env.example` (names only) and fill in values.
+1. Put a project's credentials in its own `.env`, mode 600, gitignored. `auth login` creates it; by hand, use the names in the table below (`.env.example` in this repository lists them).
 2. The project file takes precedence over exported shell variables, so one site's `.env` never uses another site's keys. You do not need `~/.bashrc` exports for plugin credentials.
 3. Check with `/connections-check` after any change. It shows only true or false per credential. A warning is printed if the `.env` is readable by others.
 
@@ -40,6 +40,22 @@ Key files can be given as a path relative to the project (for example `./keys/sa
 | crawl | `AWESOME_SEO_CRAWL_SIGNATURE_HOST`, `..._INPUT`, `..._SIGNATURE` | Only for a Shopify store you own, when it rate-limits the crawler. Host is the exact domain; the other two are `Signature-Input` (the long value with `keyid=`) and `Signature`, in single quotes. Valid at most 3 months | Shopify admin, Online Store > Preferences > Crawler access > Create signature ([help page](https://help.shopify.com/en/manual/promoting-marketing/seo/crawling-your-store)) |
 
 The Merchant tools use the same Google connection as Search Console and GA4. Set one of the three Google variables; a sign-in is used before impersonation, and impersonation before a key file.
+
+## Turn on GA4, Yandex and Merchant Center
+
+A key alone does not turn these three on. The audit also needs to know which property to read, from `awesome-seo.json` in the project folder. `awesome-seo config --init --origin <origin>` writes the file with the Search Console property; add the blocks you need:
+
+```json
+{
+  "origin": "https://www.your-site.com",
+  "gsc": { "property": "sc-domain:your-site.com" },
+  "ga4": { "propertyId": "123456789" },
+  "yandex": { "hostId": "https:www.your-site.com:443", "counterId": "12345678" },
+  "merchant": { "accountId": "123456789" }
+}
+```
+
+These are identifiers, not secrets. `gsc.property` defaults to the domain property `sc-domain:<host without www>`; if your Search Console property is a URL prefix, set it to that exact URL, such as `https://www.your-site.com/`. `bing.site` defaults to `<origin>/`. `awesome-seo config` shows which sources are on and why the others are off.
 
 ## Google: set up with gcloud (recommended)
 
@@ -75,7 +91,7 @@ With your own app from https://oauth.yandex.com (give it the Webmaster and Metri
 
 One service account covers Search Console, GA4 and Merchant.
 
-1. Enable the APIs in the project: Search Console API, Google Analytics Data API, Merchant API, PageSpeed Insights API.
+1. Enable the APIs in the project: Search Console API, Google Analytics Data API, Merchant API, PageSpeed Insights API, Chrome UX Report API.
 2. Create a key for the service account and save it outside the repository, mode 600.
 3. Give the service account email access where the data is:
    - Search Console: add it as a user of the property (Settings, Users and permissions). Use the domain property if you have one.

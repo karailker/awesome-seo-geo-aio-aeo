@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "origin": "https://www.bulmacalig.com",
+    "runIds": [
+      "2026-12-24T222009Z-7f08"
+    ],
+    "period": null,
+    "mode": "quick",
+    "generatedAt": "2026-12-24T22:20:46.980Z"
+  },
+  "technical": {
+    "score": 99,
+    "withheld": null,
+    "partialScope": "only 20 of 3433 sitemap URLs were checked",
+    "facts": [
+      {
+        "id": "technical-dom-wide",
+        "title": "page(s) have an element with very many children",
+        "count": 2,
+        "evidenceIds": [
+          "5f6bb560-6539-4d73-ad3b-78ab4de217b9",
+          "6fe34abd-3e2b-463e-9127-a51f2cc797c4"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-first-image-lazy",
+        "title": "page(s) lazy-load the first image of the main content",
+        "count": 1,
+        "evidenceIds": [
+          "614e012f-0fd7-4755-bdb8-3b0361a738c0"
+        ],
+        "severity": "low"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "source": "geo",
+      "id": "geo-thin-content",
+      "title": "13 page(s) under 300 words",
+      "severity": "low",
+      "confidence": "low",
+      "basis": "inferred",
+      "affectedCount": 13,
+      "evidenceIds": [
+        "c5b2ad8bf37fca334344aede60744eae12459c2e2af6c78eda55baebedd0bd28",
+        "c1488933a62586969411e227fa83ab2eab21dd003bc72512baf3d1992053f12a",
+        "013f5979c7941af51494268c513e3954184861b24d65ab5534eb53dd790e9cd5",
+        "2e05fccddb173d5f8ed6dee8853c1ac46a58c02bee0e5d949ffa608e2b22d42e",
+        "12f3cead80c31dc9f15f242dcb7a4c6fb8a8d20d5c7ccf42b5c3c84095b6d3a8",
+        "f745058d1ba8b173c4660b5e6925afcf93fa61f88be6701364d0210bcc98faa1",
+        "d7ec04e3cef7365b4f8be04cca3bba1e8b94cb2747af4ad2d581d1a60fb58393",
+        "fee175af6a6b2393516b083ce7e3c652a4eda6b9a1fa636e1905e3ee5b2aa812",
+        "0820000bd916876aec3ed28f150c2af15e7291f3b785b2b38d6fc5808fdfdc34",
+        "f292a70f771bac9e8880834089c5fe3133bc1a93d087b12e6d8f87a7854e8ddc",
+        "a4b2449865125ca6f9308a5690e3ca4d3e2456dee1ab13bd412c4a67d94fbf4e",
+        "697a35829ffb64200c8616f3e9311278b9468eaf20666437f772689eeed20a04",
+        "90f20aa58c8160fe2bb39c8c8e38ea0914a6a31ee0ffb4767409be332371facf"
+      ],
+      "urls": [
+        "https://www.bulmacalig.com/blog",
+        "https://www.bulmacalig.com/blog/anagram-ayni-harfler",
+        "https://www.bulmacalig.com/blog/duzeltme-isareti-ne-zaman",
+        "https://www.bulmacalig.com/blog/halk-bilmeceleri-nasil-kurulur",
+        "https://www.bulmacalig.com/blog/sozcuk-merdiveninin-hikayesi",
+        "https://www.bulmacalig.com/blog/turkcede-harf-sikligi",
+        "https://www.bulmacalig.com/iletisim",
+        "https://www.bulmacalig.com/nasil-oynanir/sozcuk-merdiveni-nasil-cozulur",
+        "https://www.bulmacalig.com/sozcuk-bul",
+        "https://www.bulmacalig.com/sozluk/%C3%A7%C3%B6kelme",
+        "https://www.bulmacalig.com/sozluk/bezelye",
+        "https://www.bulmacalig.com/sozluk/lades",
+        "https://www.bulmacalig.com/sozluk/s%C3%BCtyen"
+      ]
+    }
+  ],
+  "attention": [
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "13 page(s) under 300 words (geo; confidence low, inferred; 13 observation(s) as evidence)",
+      "affected": 13
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "1 page(s) lazy-load the first image of the main content (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "2 page(s) have an element with very many children (technical; counted from crawl rows)",
+      "affected": 2
+    }
+  ],
+  "actionPlan": [
+    {
+      "id": "technical-first-image-lazy",
+      "severity": "low",
+      "count": 1,
+      "fix": "remove loading=lazy from the image shown first in the main content",
+      "verify": "crawl again, then measure LCP with a lab run"
+    }
+  ],
+  "missing": [
+    {
+      "source": "technical",
+      "text": "Only 20 of 3433 sitemap URL(s) were checked in this run (URL cap or crawl limits). Findings describe the checked pages only."
+    },
+    {
+      "source": "technical",
+      "text": "No page was rendered in a browser, so content added only by scripts is not checked."
+    },
+    {
+      "source": "technical",
+      "text": "Image sizes, formats and broken images were not checked (no image result given)."
+    },
+    {
+      "source": "technical",
+      "text": "195 internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them."
+    },
+    {
+      "source": "geo",
+      "text": "Readability was not judged on 7 page(s): no Turkish or English language declared, or under 100 words of paragraph text."
+    },
+    {
+      "source": "geo",
+      "text": "Crawl covers 20 of 3433 sitemap URL(s) (URL cap 500). Findings describe the fetched pages only."
+    },
+    {
+      "source": "geo",
+      "text": "AI crawler access and llms.txt: not checked."
+    },
+    {
+      "source": "seo",
+      "text": "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date."
+    },
+    {
+      "source": "performance",
+      "text": "Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed."
+    },
+    {
+      "source": "merchant",
+      "text": "Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."
+    },
+    {
+      "source": "changes",
+      "text": "Changes: no earlier run given (--diff-from), so nothing is compared."
+    }
+  ]
+}

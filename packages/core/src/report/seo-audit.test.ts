@@ -270,3 +270,15 @@ describe("Bing pages and Yandex Metrica", () => {
     expect(missing).toContain("- GA4: no data for this site.");
   });
 });
+
+describe("traffic sources ingested for another period", () => {
+  it("lists GA4 as missing for this period and leaves it out of the sources", () => {
+    ingestGscJsonl(store, SITE_ID, GSC);
+    ingestGa4Jsonl(store, SITE_ID, "https://example.com", GA4_SOURCES);
+
+    const report = buildSeoAuditReport(store, { ...INPUT, periodStart: "2026-11-01", periodEnd: "2026-11-30" });
+
+    expect(report).toContain("- GA4: no data for this period.");
+    expect(report).toMatch(/Sources in this report: (?:(?!GA4)[^\n])*Not included:[^\n]*GA4/);
+  });
+});
