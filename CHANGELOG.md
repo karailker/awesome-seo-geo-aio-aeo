@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-24
+
 ### Added
 - `awesome-seo audit --format html`: the same report as one self-contained page, with evidence lists folded and a print layout.
 - `/hreflang-audit`, and two hreflang checks: canonical conflicts and several languages without `x-default`.
