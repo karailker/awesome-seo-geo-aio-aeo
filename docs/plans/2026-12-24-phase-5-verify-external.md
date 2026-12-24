@@ -1,6 +1,6 @@
 # Phase 5.1: second opinion on a claude-seo audit (design)
 
-Status: approved 2026-12-24.
+Status: done in PR #23, released in plugin 0.2.23.
 
 ## Intent
 

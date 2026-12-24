@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.23] - 2026-12-24
+
 ### Added
 - `/verify-external` and `awesome-seo verify-external`: a second opinion on a claude-seo `audit-data.json`. What each finding claims is written down as typed claims and decided from our own crawl: confirmed, contradicted, mixed, partly confirmed or not checkable, with the quoted sentence and the crawl row (`docs/VERIFY-EXTERNAL.md`).
 
