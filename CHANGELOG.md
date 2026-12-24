@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-24
+
 ### Added
 - Query clusters from Search Console and a finding for clusters whose clicks several pages share; anchor texts of much linked pages in the technical report.
 - Inbound links: `bing_inbound_links` and, only on request, `crawl_common_crawl_rank` (Common Crawl web graph position).
