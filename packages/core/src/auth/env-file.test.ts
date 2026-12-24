@@ -40,6 +40,12 @@ describe("updateEnvFile", () => {
     expect(read()).toBe("KEEP=1\n");
   });
 
+  it("does not create a file just to remove names from it", () => {
+    updateEnvFile(file, { CRUX_API_KEY: null });
+
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
   it("refuses a value that would add a second line", () => {
     expect(() => updateEnvFile(file, { CRUX_API_KEY: "a\nEVIL=1" })).toThrow(/line break/);
   });

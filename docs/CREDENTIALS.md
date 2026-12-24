@@ -11,7 +11,7 @@ npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth login <service>  # fi
 npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth logout <service> # remove it (a Google sign-in is also revoked)
 ```
 
-Services: `google`, `yandex`, `bing`, `pagespeed`, `crux`, `shopify`, `crawler`. A new key or token is checked with the service before it replaces the old one. `login` writes to the project's `.env` (mode 600, other lines kept) and refuses if the folder is a git repository that does not ignore `.env`. After a change, run `/reload-plugins`.
+Services: `google`, `yandex`, `bing`, `pagespeed`, `crux`, `shopify`, `crawler`. A new key or token is checked with the service before it replaces the old one. `login` writes to the project's `.env` (mode 600, other lines kept) and refuses if the folder is a git repository that does not ignore `.env`. After a change, run `/reload-plugins`. Once a project has a `.env`, the servers no longer see these names from your shell, so the first write lists the ones that are exported but not in the file.
 
 You can still edit `.env` by hand; the rest of this page says what goes in it.
 

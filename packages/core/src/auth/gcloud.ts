@@ -3,8 +3,9 @@
 // Every command that changes something is shown first and runs only after "y". Command output can hold a key or a
 // token, so it is never printed, except the error text of a failed command.
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseEnvFile } from "../env.js";
 import type { AuthContext, Changes, Check } from "./flows.js";
 
 export type Gcloud = (args: string[], options?: { interactive?: boolean }) => { status: number; stdout: string; stderr: string };
@@ -12,6 +13,7 @@ export type Gcloud = (args: string[], options?: { interactive?: boolean }) => { 
 const APIS = ["searchconsole", "analyticsdata", "merchantapi", "pagespeedonline", "chromeuxreport", "iamcredentials", "apikeys"].map((n) => `${n}.googleapis.com`);
 const ACCOUNT_ID = "awesome-seo"; // service account and API key
 const KEYS_BLOCKED = /disableServiceAccountKeyCreation|Key creation is not allowed/i;
+const NOT_READY = /has not been used|is disabled|SERVICE_DISABLED/i; // an API that was enabled moments ago
 const INSTALL = "gcloud is not installed. Install it from https://cloud.google.com/sdk/docs/install, or choose another option.";
 
 export const runGcloud: Gcloud = (args, options) => {
@@ -24,6 +26,16 @@ export const runGcloud: Gcloud = (args, options) => {
 };
 
 class Declined extends Error {}
+
+const errorText = (stderr: string) => stderr.trim().split("\n").slice(-4).join(" ");
+
+function accountOf(keyFile: string | undefined): string | undefined {
+  try {
+    return keyFile ? (JSON.parse(readFileSync(keyFile, "utf8")) as { client_email?: string }).client_email : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export async function gcloudSetup(
   ctx: AuthContext,
@@ -39,7 +51,7 @@ export async function gcloudSetup(
     return run(args, { interactive });
   };
   const must = (result: { status: number; stderr: string }) => {
-    if (result.status !== 0) throw new Error(`gcloud failed: ${result.stderr.trim().split("\n").slice(-4).join(" ")}`);
+    if (result.status !== 0) throw new Error(`gcloud failed: ${errorText(result.stderr)}`);
   };
   const stop = (problem: string) => ({ changes: {}, problems: [problem] });
 
@@ -65,27 +77,39 @@ export async function gcloudSetup(
       must(await step("Create the service account", ["iam", "service-accounts", "create", ACCOUNT_ID, `--display-name=${ACCOUNT_ID}`, inProject]));
     }
 
-    mkdirSync(ctx.configDir, { recursive: true, mode: 0o700 });
-    const keyFile = join(ctx.configDir, `google-sa-${project.replace(/[^a-z0-9-]/g, "_")}-${Date.now()}.json`);
-    const created = await step("Create a key file for it (kept outside the project)", ["iam", "service-accounts", "keys", "create", keyFile, `--iam-account=${email}`, inProject]);
-    let credential: Changes;
-    if (created.status === 0) {
-      chmodSync(keyFile, 0o600);
-      credential = { GOOGLE_SERVICE_ACCOUNT_KEY_FILE: keyFile, GOOGLE_OAUTH_TOKEN_FILE: null, GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: null };
+    // Running this again must not pile up keys: a key of this account that works is kept.
+    const inUse = values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE;
+    const keep = accountOf(inUse) === email && (await check({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: inUse! })).state === "ok";
+    let credential: Changes = {};
+    let keyFile = "";
+    if (keep) {
+      ctx.prompt.say(`The key in use works and is kept: ${inUse}`);
+      // Written even when unchanged: it may come from the shell, which a new .env hides.
+      credential = { GOOGLE_SERVICE_ACCOUNT_KEY_FILE: inUse!, GOOGLE_OAUTH_TOKEN_FILE: null, GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: null };
     } else {
-      if (!KEYS_BLOCKED.test(created.stderr)) must(created);
-      ctx.prompt.say("Your organization does not allow key files. The service account is used through your gcloud sign-in instead.");
-      must(await step("Let your account act as the service account", ["iam", "service-accounts", "add-iam-policy-binding", email, `--member=user:${account}`, "--role=roles/iam.serviceAccountTokenCreator", inProject]));
-      if (run(["auth", "application-default", "print-access-token"]).status !== 0) {
-        must(await step("Sign in for applications (opens a browser)", ["auth", "application-default", "login"], true));
+      mkdirSync(ctx.configDir, { recursive: true, mode: 0o700 });
+      keyFile = join(ctx.configDir, `google-sa-${project.replace(/[^a-z0-9-]/g, "_")}-${Date.now()}.json`);
+      const created = await step("Create a key file for it (kept outside the project)", ["iam", "service-accounts", "keys", "create", keyFile, `--iam-account=${email}`, inProject]);
+      if (created.status === 0) {
+        chmodSync(keyFile, 0o600);
+        credential = { GOOGLE_SERVICE_ACCOUNT_KEY_FILE: keyFile, GOOGLE_OAUTH_TOKEN_FILE: null, GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: null };
+      } else {
+        if (!KEYS_BLOCKED.test(created.stderr)) must(created);
+        ctx.prompt.say("Your organization does not allow key files. The service account is used through your gcloud sign-in instead.");
+        must(await step("Let your account act as the service account", ["iam", "service-accounts", "add-iam-policy-binding", email, `--member=user:${account}`, "--role=roles/iam.serviceAccountTokenCreator", inProject]));
+        if (run(["auth", "application-default", "print-access-token"]).status !== 0) {
+          must(await step("Sign in for applications (opens a browser)", ["auth", "application-default", "login"], true));
+        }
+        credential = { GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: email, GOOGLE_SERVICE_ACCOUNT_KEY_FILE: null, GOOGLE_OAUTH_TOKEN_FILE: null };
       }
-      credential = { GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: email, GOOGLE_SERVICE_ACCOUNT_KEY_FILE: null, GOOGLE_OAUTH_TOKEN_FILE: null };
     }
 
-    const apiKeys = await apiKeyChanges(values, run, step, inProject);
+    // Only the project's file counts: keys exported by the shell are not seen once the file exists.
+    const saved = existsSync(ctx.envFile) ? parseEnvFile(readFileSync(ctx.envFile, "utf8")) : {};
+    const apiKeys = await apiKeyChanges(saved, run, step, inProject, ctx.prompt.say, sleep);
 
     // A new key, role or API takes a while to work.
-    let result = await check(credential);
+    let result: Check = keep ? { state: "ok", detail: "" } : await check(credential);
     for (let attempt = 0; attempt < 6 && result.state !== "ok"; attempt++) {
       ctx.prompt.say("Waiting for Google to apply the change...");
       await sleep(10_000);
@@ -108,18 +132,30 @@ export async function gcloudSetup(
 
 // One API key for PageSpeed and CrUX, restricted to the two. Keys that are already set are kept.
 async function apiKeyChanges(
-  values: NodeJS.ProcessEnv,
+  saved: Record<string, string>,
   run: Gcloud,
   step: (what: string, args: string[]) => Promise<{ status: number; stderr: string }>,
   inProject: string,
+  say: (line: string) => void,
+  sleep: (ms: number) => Promise<unknown>,
 ): Promise<Changes> {
-  if (values.PAGESPEED_API_KEY && values.CRUX_API_KEY) return {};
+  if (saved.PAGESPEED_API_KEY && saved.CRUX_API_KEY) return {};
   const read = () => run(["services", "api-keys", "get-key-string", ACCOUNT_ID, "--location=global", inProject, "--format=value(keyString)"]);
   let key = read();
   if (key.status !== 0 || !key.stdout.trim()) {
+    const create = ["services", "api-keys", "create", `--key-id=${ACCOUNT_ID}`, `--display-name=${ACCOUNT_ID}`, "--api-target=service=pagespeedonline.googleapis.com", "--api-target=service=chromeuxreport.googleapis.com", inProject];
     try {
-      const made = await step("Create an API key for PageSpeed and CrUX", ["services", "api-keys", "create", `--key-id=${ACCOUNT_ID}`, `--display-name=${ACCOUNT_ID}`, "--api-target=service=pagespeedonline.googleapis.com", "--api-target=service=chromeuxreport.googleapis.com", inProject]);
-      if (made.status !== 0) return {}; // the Google connection is still worth saving
+      let made = await step("Create an API key for PageSpeed and CrUX", create);
+      for (let attempt = 0; attempt < 6 && made.status !== 0 && NOT_READY.test(made.stderr); attempt++) {
+        say("Waiting for Google to apply the change...");
+        await sleep(10_000);
+        made = run(create);
+      }
+      if (made.status !== 0) {
+        // The Google connection is still worth saving.
+        say(`No PageSpeed/CrUX API key was made: ${errorText(made.stderr)}`);
+        return {};
+      }
     } catch (err) {
       if (err instanceof Declined) return {};
       throw err;
@@ -127,6 +163,9 @@ async function apiKeyChanges(
     key = read();
   }
   const value = key.stdout.trim();
-  if (!value) return {};
-  return { ...(values.PAGESPEED_API_KEY ? {} : { PAGESPEED_API_KEY: value }), ...(values.CRUX_API_KEY ? {} : { CRUX_API_KEY: value }) };
+  if (!value) {
+    say(`The API key could not be read: ${errorText(key.stderr)}`);
+    return {};
+  }
+  return { ...(saved.PAGESPEED_API_KEY ? {} : { PAGESPEED_API_KEY: value }), ...(saved.CRUX_API_KEY ? {} : { CRUX_API_KEY: value }) };
 }

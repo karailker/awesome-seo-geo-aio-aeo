@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { loadProjectEnv, parseEnvFile } from "../env.js";
+import { loadProjectEnv, parseEnvFile, SERVER_ENV_NAMES } from "../env.js";
 import { updateEnvFile } from "./env-file.js";
 import { gcloudSetup, runGcloud, type Gcloud } from "./gcloud.js";
 import { GOOGLE_LOGIN_SCOPES, GoogleError, SEARCH_CONSOLE_READONLY_SCOPE, SEARCH_CONSOLE_WRITE_SCOPE, googleOAuthLogin, googleTokens, readTokenFile, revokeGoogleToken } from "./google.js";
@@ -203,7 +203,8 @@ const google: Service = {
     };
     if (method === "1") {
       result = await gcloudSetup(ctx, values, (credential) => checkGoogle(Object.fromEntries(Object.entries(credential).filter(([, v]) => v !== null)) as Values, ctx));
-      if (Object.keys(result.changes).length) result = { ...result, after: replaced(result.changes) };
+      // Only a changed credential leaves something to clean up.
+      if ("GOOGLE_SERVICE_ACCOUNT_KEY_FILE" in result.changes) result = { ...result, after: replaced(result.changes) };
     } else if (method === "2") {
       const key = (await ctx.prompt.ask("Path to the service account key file (keep it outside the repository): ")).trim();
       if (key) {
@@ -370,7 +371,10 @@ export async function authLogin(ctx: AuthContext, name: string): Promise<boolean
     if (!problems.length) ctx.prompt.say("Nothing changed.");
     return false;
   }
+  const first = !existsSync(ctx.envFile);
   updateEnvFile(ctx.envFile, changes);
+  const hidden = first ? SERVER_ENV_NAMES.filter((n) => ctx.env[n] && !(n in changes)) : [];
+  if (hidden.length) ctx.prompt.say(`This project now reads ${ctx.envFile} only. Set in your shell but not there: ${hidden.join(", ")}. Run "auth login" for them, or add them to the file.`);
   await after?.();
   const check = await service(name).check(settings(ctx), ctx);
   ctx.prompt.say(`Saved to ${ctx.envFile}. ${service(name).title}: ${check.state} (${check.detail}). ${RELOAD}`);

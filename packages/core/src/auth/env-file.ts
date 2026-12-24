@@ -20,7 +20,10 @@ function assertNotCommittable(path: string): void {
 
 // null removes the name.
 export function updateEnvFile(envFile: string, changes: Record<string, string | null>): void {
-  const path = existsSync(envFile) ? realpathSync(envFile) : resolve(envFile);
+  const exists = existsSync(envFile);
+  // A new .env hides what the shell exports from the servers, so none is made only to remove names.
+  if (!exists && Object.values(changes).every((value) => value === null)) return;
+  const path = exists ? realpathSync(envFile) : resolve(envFile);
   for (const [name, value] of Object.entries(changes)) {
     if (value !== null && /[\r\n]/.test(value)) throw new Error(`The value for ${name} has a line break.`);
   }

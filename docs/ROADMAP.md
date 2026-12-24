@@ -200,4 +200,4 @@ Done when:
 - `VERIFY:` Yandex device code flow (`packages/core/src/auth/yandex.ts`), from https://yandex.com/dev/id/doc/en/codes/screen-code-oauth; not yet run live.
 - `VERIFY:` whether Google sends `refresh_token_expires_in` for a consent screen in "Testing" (7-day limit per https://developers.google.com/identity/protocols/oauth2, read 2026-12-24); `auth status` shows the date only when it does.
 - `VERIFY:` impersonated tokens for the Search Console, Analytics and Merchant scopes (`packages/core/src/auth/google.ts`): the IAM docs show only the cloud-platform scope; not yet run live.
-- `VERIFY:` the gcloud setup (`packages/core/src/auth/gcloud.ts`) has not created anything in a real project yet; command forms checked against `--help` of Google Cloud SDK 596.0.1. Running `gcloud.cmd` through the Windows shell is not tested.
+- `VERIFY:` the gcloud setup (`packages/core/src/auth/gcloud.ts`) ran in a real project on 2026-12-24 (Google Cloud SDK 596.0.1): APIs, service account, key file and API key were made, and CrUX accepted the key. Not run: the impersonation fallback, `gcloud auth login` from inside the command, and `gcloud.cmd` through the Windows shell.

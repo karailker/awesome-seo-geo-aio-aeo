@@ -74,6 +74,15 @@ describe("authLogin", () => {
     expect(said.join("\n")).not.toContain("good");
   });
 
+  it("names the shell variables that stop counting once the project has a .env", async () => {
+    const ctx = { ...context(["good"], bing), env: { YANDEX_METRICA_TOKEN: "shell-secret" } };
+
+    await authLogin(ctx, "bing");
+
+    expect(said.join("\n")).toContain("YANDEX_METRICA_TOKEN");
+    expect(said.join("\n")).not.toContain("shell-secret");
+  });
+
   it("switches Google to a service account and drops the OAuth variable", async () => {
     const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
     const key = join(dir, "sa.json");
@@ -152,19 +161,25 @@ describe("Google through gcloud", () => {
     url.includes("generateAccessToken") ? [200, { accessToken: "sa", expireTime: "2027-01-01T00:00:00Z" }] : url.includes("/token") ? [200, { access_token: "a", expires_in: 3600 }] : [200, {}]);
 
   // Plays the gcloud CLI. Every command line is recorded.
-  function gcloud(ran: string[], options: { keysBlocked?: boolean } = {}) {
+  function gcloud(ran: string[], options: { keysBlocked?: boolean; accountExists?: boolean; apiKeyErrors?: string[] } = {}) {
+    let apiKeyMade = false;
     return (args: string[]) => {
       const line = args.join(" ");
       ran.push(line);
       const reply = (stdout = "", status = 0, stderr = "") => ({ status, stdout, stderr });
       if (line.startsWith("auth list")) return reply("me@example.com\n");
       if (line.startsWith("config get-value")) return reply("my-project\n");
-      if (line.startsWith("iam service-accounts describe")) return reply("", 1, "NOT_FOUND");
+      if (line.startsWith("iam service-accounts describe")) return options.accountExists ? reply() : reply("", 1, "NOT_FOUND");
       if (line.startsWith("iam service-accounts keys create")) {
         if (options.keysBlocked) return reply("", 1, "FAILED_PRECONDITION: Key creation is not allowed on this service account. constraints/iam.disableServiceAccountKeyCreation");
         writeFileSync(args[4]!, keyJson());
       }
-      if (line.startsWith("services api-keys get-key-string")) return reply(ran.some((r) => r.startsWith("services api-keys create")) ? "api-key-secret\n" : "", ran.some((r) => r.startsWith("services api-keys create")) ? 0 : 1);
+      if (line.startsWith("services api-keys create")) {
+        const error = options.apiKeyErrors?.shift();
+        if (error) return reply("", 1, error);
+        apiKeyMade = true;
+      }
+      if (line.startsWith("services api-keys get-key-string")) return apiKeyMade ? reply("api-key-secret\n") : reply("", 1);
       return reply();
     };
   }
@@ -195,6 +210,57 @@ describe("Google through gcloud", () => {
 
     expect(env()).toBe(`GOOGLE_IMPERSONATE_SERVICE_ACCOUNT=${EMAIL}\n`);
     expect(ran.some((r) => r.includes("roles/iam.serviceAccountTokenCreator") && r.includes("user:me@example.com"))).toBe(true);
+  });
+
+  const creates = (ran: string[]) => ran.filter((r) => r.startsWith("services api-keys create")).length;
+
+  it("says why the API key could not be made, and still saves the Google connection", async () => {
+    const ctx = { ...context(["1", "", ...yes(4), ""], google), gcloud: gcloud([], { apiKeyErrors: ["PERMISSION_DENIED: not allowed here"] }) };
+
+    await expect(authLogin(ctx, "google")).resolves.toBe(true);
+
+    expect(said.join("\n")).toContain("PERMISSION_DENIED: not allowed here");
+    expect(env()).toContain("GOOGLE_SERVICE_ACCOUNT_KEY_FILE=");
+  });
+
+  it("tries the API key again while the just enabled API is not ready", async () => {
+    const ran: string[] = [];
+    const ctx = { ...context(["1", "", ...yes(4), ""], google), sleep: async () => {}, gcloud: gcloud(ran, { apiKeyErrors: ["PERMISSION_DENIED: API Keys API has not been used in project 1 before or it is disabled."] }) };
+
+    await authLogin(ctx, "google");
+
+    expect(creates(ran)).toBe(2);
+    expect(env()).toContain("CRUX_API_KEY=api-key-secret");
+  });
+
+  it("keeps a working key instead of making another one when run again", async () => {
+    mkdirSync(join(dir, "config"));
+    const key = join(dir, "config", "google-sa-x.json");
+    writeFileSync(key, keyJson());
+    writeFileSync(envFile, `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${key}\n`);
+    const ran: string[] = [];
+    // enable APIs, create the API key; nothing about the key file, and no question about deleting it
+    const ctx = { ...context(["1", "", "y", "y", ""], google), gcloud: gcloud(ran, { accountExists: true }) };
+
+    await expect(authLogin(ctx, "google")).resolves.toBe(true);
+
+    expect(ran.some((r) => r.startsWith("iam service-accounts keys"))).toBe(false);
+    expect(env()).toContain(`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${key}\n`);
+    expect(env()).toContain("PAGESPEED_API_KEY=api-key-secret");
+  });
+
+  it("goes by the project's .env, not by what the shell exports", async () => {
+    mkdirSync(join(dir, "config"));
+    const key = join(dir, "config", "google-sa-x.json");
+    writeFileSync(key, keyJson());
+    const shell = { GOOGLE_SERVICE_ACCOUNT_KEY_FILE: key, PAGESPEED_API_KEY: "shell-psi", CRUX_API_KEY: "shell-crux" };
+    const ctx = { ...context(["1", "", "y", "y", ""], google), env: shell, gcloud: gcloud([], { accountExists: true }) };
+
+    await expect(authLogin(ctx, "google")).resolves.toBe(true);
+
+    // Once .env exists the servers ignore the shell, so the file has to hold everything this setup relies on.
+    expect(env()).toContain(`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${key}\n`);
+    expect(env()).toContain("PAGESPEED_API_KEY=api-key-secret\nCRUX_API_KEY=api-key-secret\n");
   });
 
   it("changes nothing in the cloud when a step is declined", async () => {
