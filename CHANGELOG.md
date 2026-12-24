@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-24
+
 ### Added
 - `awesome-seo auth status|login|logout|setup` for every account and key: Google, Yandex, Bing, PageSpeed, CrUX, the Shopify crawl signature and the crawler settings.
 - `auth login google` can set Google up through the gcloud CLI: APIs, service account, key file (or impersonation where keys are forbidden) and the PageSpeed/CrUX API key.
