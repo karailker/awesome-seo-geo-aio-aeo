@@ -1,6 +1,6 @@
 # STATUS
 
-Date: 2026-12-16. Phase: P12 and competitive plan Phase 1 done (zero-config first run merged in PR #2; review fixes in PR #4: doctor per OS, origin sitemap discovery, zero-config commands, stricter smoke test). Plugin 0.2.14 and core 0.2.15 are published; see `CHANGELOG.md` for release history.
+Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-config first run in PR #2 and #4; product page, sample reports, benchmark and page checks in PR #3). Plugin 0.2.16 and core 0.2.17 are published; see `CHANGELOG.md` for release history.
 
 ## Phases
 
@@ -18,18 +18,18 @@ Date: 2026-12-16. Phase: P12 and competitive plan Phase 1 done (zero-config firs
 | P9 Merchant Center | done (read-only) | `google_merchant_list_products`, `google_merchant_list_product_issues`, `/ecommerce-audit` |
 | P10 Approval and write tools | done | Approval engine (migration 0003), PreToolUse gate, `approval` CLI, `/approve-action`, write tools |
 | P11 Evaluation | done | `corepack pnpm evaluate`: golden dataset (`packages/core/tests/evaluation/golden.json`), precision and recall per finding category, evidence coverage and reproducibility checks. See `docs/EVALUATION.md` |
-| P12 Reporting and polish | in progress | Done: `/connections-check`, `awesome-seo.json` + `awesome-seo config`, `awesome-seo audit`, `/site-check` (quick) and `/site-audit` (deep), `render-urls`, `crawl-merge`, `diff`, `gsc-urls`, `audit --json`, `audit-validate`, `fixes`. Open: opportunity scoring, README product-page polish |
+| P12 Reporting and polish | in progress | Done: `/connections-check`, `awesome-seo.json` + `awesome-seo config`, `awesome-seo audit`, `/site-check` (quick) and `/site-audit` (deep), `render-urls`, `crawl-merge`, `diff`, `gsc-urls`, `audit --json`, `audit-validate`, `fixes`. Open: opportunity scoring |
 
 ## Packages and distribution
 
 | Package | Version in the repo | Notes |
 |---|---|---|
-| `@karailker/awesome-seo-core` | 0.2.15 | CLI commands, technical checks, schema version 5 |
+| `@karailker/awesome-seo-core` | 0.2.17 | CLI commands, technical audit with page checks, schema version 5 |
 | `@karailker/awesome-seo-mcp-google` | 0.2.5 | Merchant pagination, per-destination issues, health variables |
 | `@karailker/awesome-seo-mcp-performance` | 0.2.4 | `performance_crux_history` |
 | `@karailker/awesome-seo-mcp-bing`, `-yandex` | 0.2.5, 0.2.4 | Republished with updated `@karailker/awesome-seo-core` pin |
 
-- Plugin manifest `.claude-plugin/plugin.json` (0.2.14) declares the five MCP servers.
+- Plugin manifest `.claude-plugin/plugin.json` (0.2.16) declares the five MCP servers.
 - The crawl server writes under `${CLAUDE_PROJECT_DIR}/data` (`AWESOME_SEO_DATA_DIR`). Takes effect after a Claude Code restart.
 - Hook: `hooks/scripts/validate-approval.sh` is executable in git (mode 100755) and runs through `bash` from `hooks/hooks.json`.
 - Marketplace: `.claude-plugin/marketplace.json` at the repo root (plugin source `./`).
