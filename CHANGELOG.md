@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Several sites in one project: `awesome-seo.json` takes a `sites` list and `--origin` picks one. Snapshot files of another listed site are refused.
-- CI on Windows and macOS as well as Linux.
+- CI on Windows and macOS (Intel) as well as Linux.
 
 ### Changed
 - The approval hook is a Node script (`validate-approval.mjs`) instead of a shell script, and blocks when the check hangs.
