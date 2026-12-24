@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Site audit: https://example.com</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+h1{font-size:1.7rem}h2{margin-top:2rem;border-bottom:1px solid #ccc}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow-x:auto}th,td{border:1px solid #bbb;padding:.25rem .5rem;text-align:left}
+code{background:#f2f2f2;padding:0 .2rem}li{overflow-wrap:anywhere}summary{cursor:pointer;color:#444}hr{border:0;border-top:2px solid #ccc;margin:2rem 0}
+@media print{body{max-width:none;margin:0;font-size:11px}h2,h3{break-after:avoid}table{display:table;width:100%}tr,li{break-inside:avoid}
+details::details-content{content-visibility:visible;display:block}}</style>
+</head>
+<body>
+<h1>Site audit: https://example.com</h1>
+<h2>Action plan (technical)</h2>
+<ol>
+<li>[high] 1 page(s) are set to noindex (technical-noindex)<ul>
+<li>Fix: add &lt;meta name=&quot;viewport&quot;&gt;</li>
+</ul></li>
+<li>[low] 2 page(s) have no canonical (technical-canonical-missing)</li>
+</ol>
+<h2>Canonical</h2>
+<ul>
+<li>Missing canonical (200 pages): 2.</li>
+<li><details><summary>2 listed item(s) with evidence, and more</summary><ul>
+<li>https://example.com/a — no canonical link [row aaa]</li>
+<li>https://example.com/&lt;script&gt;alert(1)&lt;/script&gt; — no canonical link [row bbb]</li>
+<li>... and 3 more</li>
+</ul></details></li>
+<li>Run <code>awesome-seo diff</code>.</li>
+</ul>
+<table>
+<thead><tr><th>URL</th><th>lab score</th></tr></thead>
+<tbody>
+<tr><td>https://example.com/</td><td>96</td></tr>
+</tbody>
+</table>
+<hr>
+<p>Plain closing line.</p>
+</body>
+</html>

@@ -18,72 +18,144 @@
         "id": "technical-title-short",
         "title": "page(s) have a short title",
         "count": 8,
+        "evidenceIds": [
+          "evidence-1",
+          "evidence-2",
+          "evidence-3",
+          "evidence-4",
+          "evidence-5",
+          "evidence-6",
+          "evidence-7",
+          "evidence-8"
+        ],
         "severity": "info"
       },
       {
         "id": "technical-noindex",
         "title": "page(s) are set to noindex and listed in the sitemap",
         "count": 1,
+        "evidenceIds": [
+          "evidence-8"
+        ],
         "severity": "high"
       },
       {
         "id": "technical-viewport-missing",
         "title": "page(s) have no viewport meta tag",
         "count": 7,
+        "evidenceIds": [
+          "evidence-2",
+          "evidence-3",
+          "evidence-4",
+          "evidence-5",
+          "evidence-6",
+          "evidence-7",
+          "evidence-8"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-img-alt-missing",
         "title": "page(s) have images without alt",
         "count": 1,
+        "evidenceIds": [
+          "evidence-7"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-og-missing",
         "title": "page(s) lack Open Graph tags",
         "count": 8,
+        "evidenceIds": [
+          "evidence-1",
+          "evidence-2",
+          "evidence-3",
+          "evidence-4",
+          "evidence-5",
+          "evidence-6",
+          "evidence-7",
+          "evidence-8"
+        ],
         "severity": "info"
       },
       {
         "id": "technical-description-missing",
         "title": "page(s) have no meta description",
         "count": 8,
+        "evidenceIds": [
+          "evidence-1",
+          "evidence-2",
+          "evidence-3",
+          "evidence-4",
+          "evidence-5",
+          "evidence-6",
+          "evidence-7",
+          "evidence-8"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-first-image-lazy",
         "title": "page(s) lazy-load the first image of the main content",
         "count": 1,
+        "evidenceIds": [
+          "evidence-6"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-links-broken",
         "title": "linked URL(s) return an error",
         "count": 1,
+        "evidenceIds": [
+          "evidence-9"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-sitemap-not-indexable",
         "title": "sitemap URL(s) should not be listed",
         "count": 2,
+        "evidenceIds": [
+          "evidence-8",
+          "evidence-9"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-status-problems",
         "title": "URL(s) returned an error status",
         "count": 1,
+        "evidenceIds": [
+          "evidence-9"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-canonical-missing",
         "title": "page(s) have no canonical",
         "count": 8,
+        "evidenceIds": [
+          "evidence-1",
+          "evidence-2",
+          "evidence-3",
+          "evidence-4",
+          "evidence-5",
+          "evidence-6",
+          "evidence-7",
+          "evidence-8"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-titles-shared",
         "title": "title(s) are shared by more than one URL",
         "count": 1,
+        "evidenceIds": [
+          "evidence-3",
+          "evidence-4"
+        ],
         "severity": "low"
       }
     ]
@@ -98,14 +170,14 @@
       "basis": "inferred",
       "affectedCount": 8,
       "evidenceIds": [
-        "evidence-1",
-        "evidence-2",
-        "evidence-3",
-        "evidence-4",
-        "evidence-5",
-        "evidence-6",
-        "evidence-7",
-        "evidence-8"
+        "evidence-10",
+        "evidence-11",
+        "evidence-12",
+        "evidence-13",
+        "evidence-14",
+        "evidence-15",
+        "evidence-16",
+        "evidence-17"
       ],
       "urls": [
         "http://demo.local/",
@@ -127,7 +199,7 @@
       "basis": "measured",
       "affectedCount": 1,
       "evidenceIds": [
-        "evidence-9"
+        "evidence-18"
       ],
       "urls": [
         "http://demo.local"
@@ -142,7 +214,7 @@
       "basis": "measured",
       "affectedCount": 1,
       "evidenceIds": [
-        "evidence-10"
+        "evidence-19"
       ],
       "urls": [
         "http://demo.local"
@@ -157,7 +229,7 @@
       "basis": "measured",
       "affectedCount": 1,
       "evidenceIds": [
-        "evidence-11"
+        "evidence-20"
       ],
       "urls": [
         "http://demo.local/pages/invalid-jsonld.html"
@@ -172,7 +244,7 @@
       "basis": "measured",
       "affectedCount": 1,
       "evidenceIds": [
-        "evidence-12"
+        "evidence-21"
       ],
       "urls": [
         "http://demo.local/pages/invalid-jsonld.html"

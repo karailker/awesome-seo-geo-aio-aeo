@@ -133,6 +133,10 @@
 - none
 - Alternates that fail or redirect: 0.
 - none
+- Canonical conflicts: 0.
+- none
+- Several languages without x-default: 0.
+- none
 
 ## Sitemap
 - Sitemap URLs checked in this run: 10.

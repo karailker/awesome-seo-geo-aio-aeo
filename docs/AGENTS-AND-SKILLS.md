@@ -53,6 +53,7 @@ Claude Code loads skills one folder deep, so every `skills/<domain>/` is listed 
 | `/technical-audit` | `awesome-seo technical-audit` on the stored crawl run (skill `seo/technical-checks`) | built |
 | `/geo-audit` | `crawl_check_access` saved to `data/access/`, then `awesome-seo geo-audit --access` (all GEO, AIO, AEO sections) | built |
 | `/aio-audit` | same report; AIO sections | built |
+| `/hreflang-audit` | technical audit; Hreflang section | built |
 | `/aeo-audit` | same report; AEO sections | built |
 | `/perf-audit` | PSI, CrUX, local fallback | built |
 | `/ecommerce-audit` | Merchant issues | built |

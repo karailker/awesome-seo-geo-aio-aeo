@@ -31,6 +31,7 @@ export function ingestTransportReport(store: Store, siteId: string, json: string
 }
 
 export type TransportSummary = {
+  observationId: string;
   lines: string[];
   unknown: string[];
   counts: { httpNotRedirected: number; twoHosts: number; tlsProblem: number; headersMissing: number };
@@ -74,5 +75,5 @@ export function transportSummary(store: Store, siteId: string): TransportSummary
     counts.twoHosts = d.alternateHost.status === 200 ? 1 : 0;
     lines.push(`- Alternate host ${d.alternateHost.url}: status ${d.alternateHost.status}${d.alternateHost.location ? ` to ${d.alternateHost.location}` : ""}${counts.twoHosts ? " (both hosts serve pages)" : ""}.`);
   }
-  return { lines, unknown, counts };
+  return { observationId: row.id, lines, unknown, counts };
 }
