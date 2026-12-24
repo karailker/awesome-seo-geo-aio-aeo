@@ -24,7 +24,7 @@ Load a local checkout in Claude Code with `claude --plugin-dir .`.
 
 | Command | Role |
 |---|---|
-| `migrate`, `seed` | Schema and the one site row |
+| `migrate`, `seed` | Schema and a site row |
 | `sitemap-ingest`, `crawl-ingest` | JSONL into SQLite |
 | `audit` | Combined report, `--mode quick` or `deep`; `--format html` for one printable page |
 | `technical-audit`, `geo-audit`, `seo-audit` | One section |

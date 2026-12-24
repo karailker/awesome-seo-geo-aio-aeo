@@ -5,6 +5,8 @@ argument-hint: "[origin] (default: the origin in awesome-seo.json)"
 
 Run the hreflang audit for `$ARGUMENTS`. Read-only.
 
+If `awesome-seo.json` lists several sites, follow "Several sites" in `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`: one site per run, files under its host.
+
 1. Use the origin the user gave, or the one in `awesome-seo.json`. If no origin is known, stop and ask for it.
 2. A crawl run must be stored. If `technical-audit` reports no crawl run, tell the user to run `/crawl-run` first.
 3. Run `mkdir -p data/reports` and then `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo technical-audit --origin <origin> > data/reports/hreflang-audit-<host>-<date>.md`.

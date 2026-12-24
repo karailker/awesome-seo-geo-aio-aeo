@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStore, upsertSite, type Store } from "./db/store.js";
 import { ingestCrawlJsonl } from "./ingest/crawl.js";
 
@@ -15,6 +15,11 @@ const ORIGIN = "https://example.com";
 let dir: string;
 let dbPath: string;
 let store: Store;
+
+// Every test here starts Node processes, which takes seconds on a Windows runner. The calls are synchronous, so
+// yield between tests or the test worker cannot answer the runner and the run fails.
+vi.setConfig({ testTimeout: 60_000 });
+afterEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-cli-"));
@@ -532,5 +537,44 @@ describe("awesome-seo doctor", () => {
     expect(report.node).toBe("ok");
     expect(report.dataDir).toBe("ok");
     expect(existsSync(folder)).toBe(false);
+  });
+});
+
+describe("awesome-seo with several sites in awesome-seo.json", () => {
+  const OTHER = "https://other.example";
+  const run = (...args: string[]) => spawnSync("node", [CLI, ...args], { cwd: dir, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+  const listBoth = () => writeFileSync(join(dir, "awesome-seo.json"), JSON.stringify({ sites: [{ origin: ORIGIN }, { origin: OTHER, urlCap: 700 }] }));
+
+  const propose = () => {
+    writeFileSync(join(dir, "p.json"), JSON.stringify({ site: "sc-domain:other.example", feedpath: `${OTHER}/sitemap.xml` }));
+    return run("approval", "propose", "--action", "gsc_submit_sitemap", "--target", "sc-domain:other.example", "--origin", OTHER, "--description", "d", "--payload-file", "p.json");
+  };
+
+  it("adds a second site only when the file lists it", () => {
+    const refused = propose();
+    listBoth();
+    const allowed = propose();
+
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain(`seed --origin ${OTHER}`);
+    expect(allowed.status, allowed.stderr).toBe(0);
+  });
+
+  it("asks for --origin, naming the sites, and shows the one asked for", () => {
+    listBoth();
+
+    for (const command of ["seed", "config"]) {
+      const r = run(command);
+      expect(r.status, command).not.toBe(0);
+      expect(r.stderr, command).toContain(`${ORIGIN}, ${OTHER}`);
+    }
+    expect(JSON.parse(run("config", "--origin", OTHER).stdout)).toMatchObject({ origin: OTHER, urlCap: 700 });
+  });
+
+  it("shows which site a pending proposal is for", () => {
+    listBoth();
+    propose();
+
+    expect(run("approval", "list").stdout).toContain(`"site":"${OTHER}"`);
   });
 });

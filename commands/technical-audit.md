@@ -5,6 +5,8 @@ argument-hint: "<origin>"
 
 Run the technical audit for `$ARGUMENTS`. Read-only: no approval needed. Rules: `${CLAUDE_PLUGIN_ROOT}/skills/seo/technical-checks/SKILL.md`.
 
+If `awesome-seo.json` lists several sites, follow "Several sites" in `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`: one site per run, files under its host.
+
 1. Parse `origin`. Stop if it is missing.
 2. Use the origin the user gave, or the one in `awesome-seo.json`. The first `awesome-seo` command that takes `--origin` creates the database and the site row, so no migrate or seed step is needed. If no origin is known, stop and ask for it.
 3. A crawl run must be stored. If `technical-audit` reports no crawl run, tell the user to run `/crawl-run` first.

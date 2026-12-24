@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { normalizeUrl } from "../domain.js";
-import { upsertPage, withTransaction, type Store } from "../db/store.js";
+import { assertNotAnotherSite, upsertPage, withTransaction, type Store } from "../db/store.js";
 import { parseJsonl } from "./jsonl.js";
 
 const SitemapLineSchema = z.object({
@@ -24,6 +24,7 @@ export type SitemapIngestResult = {
 
 export function ingestSitemapJsonl(store: Store, siteId: string, jsonl: string): SitemapIngestResult {
   const { lines, rows, skipped, errors } = parseJsonl(jsonl, SitemapLineSchema);
+  assertNotAnotherSite(store, siteId, rows.map((r) => r.url));
   const known = new Set(
     (store.sqlite.prepare("SELECT url FROM pages WHERE site_id = ?").all(siteId) as { url: string }[]).map((r) => r.url),
   );

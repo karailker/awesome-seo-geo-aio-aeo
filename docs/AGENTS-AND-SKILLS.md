@@ -66,3 +66,15 @@ Claude Code loads skills one folder deep, so every `skills/<domain>/` is listed 
 | `/connections-check` | status check for every connection | built |
 | `/site-check` | quick general check: all sources, 50-URL sample, `awesome-seo audit --mode quick` | built |
 | `/site-audit` | full general audit: all sources, full crawl, render, GSC URLs, diff, `awesome-seo audit --mode deep`, then `evidence-auditor` | built |
+
+## Several sites
+
+`awesome-seo.json` can hold one site, or a list: `{ "sites": [ { "origin": "https://a.example" }, { "origin": "https://b.example" } ] }`. Each entry takes the same fields as the one-site form. All sites share the database and the project's `.env`.
+
+When the file lists several sites, a command that works on a site:
+
+- works on one site per run: the one the user named. If none was named, ask which one; never pick.
+- reads that site's settings with `awesome-seo config --origin <origin>` and passes `--origin` to every CLI command.
+- puts every file under the site's host: `<host>/` in front of each `output_path` (`<host>/gsc/pages.jsonl`), `data/<host>/` for each `--out`, and reads the files back from there. Without this, one site's snapshot can overwrite or be read as another's.
+
+`crawl-ingest`, `sitemap-ingest` and the access and transport reports refuse a file whose URLs belong to another listed site. Search, analytics and performance files are not checked that way, so the host folder is what keeps them apart.

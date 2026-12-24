@@ -49,7 +49,7 @@ import {
   urlsNeedingRender,
   normalizeUrl,
   openStore,
-  ProjectConfigSchema,
+  configuredSites,
   recordExecution,
   rejectProposal,
   upsertSite,
@@ -74,8 +74,11 @@ function originOf(raw: string): string {
   return new URL(normalizeUrl(raw)).origin;
 }
 
+const readConfigFile = (): unknown => (existsSync("awesome-seo.json") ? JSON.parse(readFileSync("awesome-seo.json", "utf8")) : undefined);
+
 function siteIdFor(store: Store, origin: string): string {
-  return ensureSite(store, origin);
+  const raw = readConfigFile();
+  return ensureSite(store, origin, { allowAnother: raw !== undefined && configuredSites(raw).some((s) => originOf(s.origin) === origin) });
 }
 
 // Without --run: the newest run at least half as large as the largest one, so a later sample or a follow-up crawl of
@@ -90,9 +93,9 @@ function defaultRun(store: Store, siteId: string): { id: string } | undefined {
 
 // Project setting from awesome-seo.json in the working directory, when it is about this site.
 function projectSettings(origin: string): { thinWords?: number; brandTerms?: string[] } {
-  if (!existsSync("awesome-seo.json")) return {};
-  const config = ProjectConfigSchema.parse(JSON.parse(readFileSync("awesome-seo.json", "utf8")));
-  return originOf(config.origin) === origin ? { thinWords: config.thinContentWords, brandTerms: config.brandTerms } : {};
+  const raw = readConfigFile();
+  const config = raw === undefined ? undefined : configuredSites(raw).find((s) => originOf(s.origin) === origin);
+  return config ? { thinWords: config.thinContentWords, brandTerms: config.brandTerms } : {};
 }
 
 function parse(config: { options: NonNullable<ParseArgsConfig["options"]> }, args: string[]) {
@@ -114,7 +117,10 @@ function cmdMigrate(): void {
 // site, else the default. So running seed again never resets what was set before.
 function cmdSeed(args: string[]): void {
   const { values } = parse({ options: { origin: { type: "string" }, sitemap: { type: "string" }, name: { type: "string" }, "url-cap": { type: "string" } } }, args);
-  const config = existsSync("awesome-seo.json") ? ProjectConfigSchema.parse(JSON.parse(readFileSync("awesome-seo.json", "utf8"))) : undefined;
+  const raw = readConfigFile();
+  const listed = raw === undefined ? [] : configuredSites(raw);
+  const config = values.origin ? listed.find((s) => originOf(s.origin) === originOf(values.origin as string)) : listed.length === 1 ? listed[0] : undefined;
+  if (!values.origin && listed.length > 1) fail(`awesome-seo.json lists several sites; pass --origin with one of: ${listed.map((s) => originOf(s.origin)).join(", ")}`);
   const store = openStore(dbPath());
   try {
     const sites = store.sqlite.prepare("SELECT canonical_origin AS origin FROM sites").all() as { origin: string }[];
@@ -454,7 +460,7 @@ function cmdConfig(args: string[]): void {
   } catch {
     fail(`${file} is not valid JSON.`);
   }
-  out(resolveConfig(raw));
+  out(resolveConfig(raw, values.origin ? originOf(values.origin as string) : undefined));
 }
 
 // Change report: two crawl runs of the site (default: the two most recent), or two sitemap snapshot files.
@@ -628,7 +634,7 @@ function cmdApproval(args: string[]): void {
     } else if (sub === "list") {
       out(
         store.sqlite
-          .prepare("SELECT id, action_type AS action, target, status, risk_level AS risk, expires_at AS expiresAt, description FROM action_proposals ORDER BY created_at DESC LIMIT 50")
+          .prepare("SELECT p.id, s.canonical_origin AS site, p.action_type AS action, p.target, p.status, p.risk_level AS risk, p.expires_at AS expiresAt, p.description FROM action_proposals p JOIN sites s ON s.id = p.site_id ORDER BY p.created_at DESC LIMIT 50")
           .all(),
       );
     } else {

@@ -31,7 +31,7 @@ Date: 2026-12-24. Phase: P12 and competitive plan Phases 1 and 2 done (zero-conf
 
 - Plugin manifest `.claude-plugin/plugin.json` (0.2.19) declares the five MCP servers.
 - The crawl server writes under `${CLAUDE_PROJECT_DIR}/data` (`AWESOME_SEO_DATA_DIR`). Takes effect after a Claude Code restart.
-- Hook: `hooks/scripts/validate-approval.sh` is executable in git (mode 100755) and runs through `bash` from `hooks/hooks.json`.
+- Hook: `hooks/scripts/validate-approval.mjs`, run by `hooks/hooks.json` as `node` with the script in `args` (no shell, so exit code 2 is kept on Windows too) and `onFailure: "block"`.
 - Marketplace: `.claude-plugin/marketplace.json` at the repo root (plugin source `./`).
 
 ## Tests

@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openStore, upsertSite, type Store } from "../db/store.js";
 import { approveProposal, createProposal } from "./engine.js";
 
-const HOOK = resolve(__dirname, "../../../../hooks/scripts/validate-approval.sh");
-const CLI = `node ${resolve(__dirname, "../../dist/cli.js")}`; // the built CLI, instead of the npm package
+const HOOK = resolve(__dirname, "../../../../hooks/scripts/validate-approval.mjs");
+const CLI = `node "${resolve(__dirname, "../../dist/cli.js")}"`; // the built CLI, instead of the npm package
 const SITE = "sc-domain:example.com";
 const PAYLOAD = { site: SITE, feedpath: "https://www.example.com/sitemap.xml" };
 const event = (input: Record<string, unknown>) =>
@@ -29,8 +29,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-function runHook(input: string) {
-  return spawnSync("bash", [HOOK], { input, env: { ...process.env, AWESOME_SEO_CLI: CLI, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+function runHook(input: string, cli: string = CLI) {
+  return spawnSync(process.execPath, [HOOK], { input, env: { ...process.env, AWESOME_SEO_CLI: cli, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
 }
 
 describe("PreToolUse approval gate", () => {
@@ -74,8 +74,19 @@ describe("PreToolUse approval gate", () => {
   });
 
   it("turns a check that cannot run into a block, not a pass-through", () => {
-    const r = spawnSync("bash", [HOOK], { input: event(PAYLOAD), env: { ...process.env, AWESOME_SEO_CLI: "node /nonexistent/cli.js", AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+    const r = runHook(event(PAYLOAD), "node /nonexistent/cli.js");
     expect(r.status).toBe(2);
     expect(r.stderr).toContain("could not run");
+  });
+
+  it("blocks when the checking command does not exist", () => {
+    expect(runHook(event(PAYLOAD), "no-such-command-awesome-seo").status).toBe(2);
+  });
+
+  it("never puts the tool payload on the command line", () => {
+    // A payload with shell metacharacters reaches the checker on stdin only and is judged like any other.
+    const r = runHook(event({ ...PAYLOAD, feedpath: "$(exit 0) & exit 0" }));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("Blocked by approval gate");
   });
 });

@@ -117,7 +117,7 @@ export function searchAnalytics(
   });
 }
 
-// Write (P10). Runs only after the approval gate passed (hooks/scripts/validate-approval.sh).
+// Write (P10). Runs only after the approval gate passed (hooks/scripts/validate-approval.mjs).
 export async function submitSitemap(getClient: ClientProvider, input: { site: string; feedpath: string }) {
   try {
     if (!/^https?:\/\//.test(input.feedpath)) throw new GscError("INVALID_INPUT", "feedpath must be an http(s) URL", false);

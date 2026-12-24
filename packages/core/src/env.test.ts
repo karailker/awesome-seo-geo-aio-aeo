@@ -1,5 +1,5 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadProjectEnv, parseEnvFile } from "./env.js";
@@ -71,11 +71,15 @@ describe("loadProjectEnv", () => {
     const home = writeEnv("GOOGLE_SERVICE_ACCOUNT_KEY_FILE=~/sa.json\n");
     const t2: NodeJS.ProcessEnv = {};
     loadProjectEnv(home, t2);
-    expect(t2.GOOGLE_SERVICE_ACCOUNT_KEY_FILE?.endsWith("/sa.json")).toBe(true);
-    expect(t2.GOOGLE_SERVICE_ACCOUNT_KEY_FILE?.startsWith("~")).toBe(false);
+    expect(t2.GOOGLE_SERVICE_ACCOUNT_KEY_FILE).toBe(join(homedir(), "sa.json"));
   });
 
-  it("warns when the file is readable by others, and never prints a value", () => {
+  it("does not warn about file modes on Windows, where they carry no meaning", () => {
+    const file = writeEnv("BING_WEBMASTER_API_KEY=secret-value-123\n", 0o644);
+    expect(loadProjectEnv(file, {}, "win32").warnings).toEqual([]);
+  });
+
+  it.skipIf(process.platform === "win32")("warns when the file is readable by others, and never prints a value", () => {
     const file = writeEnv("BING_WEBMASTER_API_KEY=secret-value-123\n", 0o644);
 
     const r = loadProjectEnv(file, {});

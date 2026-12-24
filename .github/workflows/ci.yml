@@ -7,7 +7,12 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # see every platform's failures in one run
+      matrix:
+        # macos-latest is arm64; on 2026-12-24 GitHub could not give it a runner twice in a row, so macOS runs on Intel.
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +46,7 @@ jobs:
           cache-dependency-glob: "mcp-servers/crawl/uv.lock"
 
       - name: Install dependencies
+        shell: bash
         run: |
           pnpm install --frozen-lockfile
           cd mcp-servers/crawl && uv sync
@@ -49,6 +55,7 @@ jobs:
         run: pnpm verify
 
       - name: Evaluate
+        shell: bash # pipefail: a failing run must not be hidden by tee
         run: pnpm evaluate | tee evaluation-output.txt
 
       - name: Demo site smoke
@@ -64,12 +71,13 @@ jobs:
         run: pnpm -C packages/core exec vitest run src/demo-site-smoke.test.ts
 
       - name: Example reports
+        shell: bash
         run: pnpm examples && git diff --exit-code -- examples/reports && test -z "$(git ls-files --others --exclude-standard -- examples/reports)"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evaluation-output
+          name: evaluation-output-${{ matrix.os }}
           path: evaluation-output.txt
 
   gitleaks:

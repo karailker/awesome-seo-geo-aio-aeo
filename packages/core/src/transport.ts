@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { observations } from "./db/schema.js";
-import type { Store } from "./db/store.js";
+import { assertNotAnotherSite, type Store } from "./db/store.js";
 
 const EXPIRY_WARNING_DAYS = 14; // project-defined
 
@@ -17,6 +17,7 @@ const ReportSchema = z.object({ collectedAt: z.string(), data: DataSchema });
 
 export function ingestTransportReport(store: Store, siteId: string, json: string): { observationId: string } {
   const { collectedAt, data } = ReportSchema.parse(JSON.parse(json));
+  assertNotAnotherSite(store, siteId, [data.origin]);
   const observationId = createHash("sha256").update(`${siteId}\n${json}`).digest("hex");
   store.db
     .insert(observations)

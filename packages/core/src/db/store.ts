@@ -29,10 +29,15 @@ export type Store = {
 export function openStore(path: string): Store {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path);
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("foreign_keys = ON");
-  sqlite.pragma("busy_timeout = 5000");
-  applyMigrations(sqlite);
+  try {
+    sqlite.pragma("journal_mode = WAL");
+    sqlite.pragma("foreign_keys = ON");
+    sqlite.pragma("busy_timeout = 5000");
+    applyMigrations(sqlite);
+  } catch (err) {
+    sqlite.close(); // not a database: do not keep the file open (Windows cannot delete an open file)
+    throw err;
+  }
   return {
     sqlite,
     db: drizzle(sqlite, { schema }),
@@ -74,9 +79,9 @@ export function withTransaction<T>(store: Store, fn: () => T): T {
 }
 
 
-export type EnsureSiteOptions = { name?: string; sitemapUrl?: string; urlCap?: number };
+export type EnsureSiteOptions = { name?: string; sitemapUrl?: string; urlCap?: number; allowAnother?: boolean };
 
-// One site per database. Creates the row for this origin, or updates only the fields that were passed.
+// A second site needs allowAnother (it is listed in awesome-seo.json), so that a typo cannot open one. Creates the row for this origin, or updates only the fields that were passed.
 export function ensureSite(store: Store, origin: string, options: EnsureSiteOptions = {}): string {
   const canonical = new URL(normalizeUrl(origin)).origin;
   const existing = store.sqlite
@@ -100,8 +105,12 @@ export function ensureSite(store: Store, origin: string, options: EnsureSiteOpti
     }
     return existing.id;
   }
-  const others = store.sqlite.prepare("SELECT COUNT(*) AS n FROM sites").get() as { n: number };
-  if (others.n > 0) throw new Error(`Database already has a site. Refusing to add ${canonical}.`);
+  const others = store.sqlite.prepare("SELECT canonical_origin AS o FROM sites").all() as { o: string }[];
+  if (others.length > 0 && !options.allowAnother) {
+    throw new Error(
+      `Database already has a site (${others.map((r) => r.o).join(", ")}). To add ${canonical}, list it in awesome-seo.json ("sites") or run: awesome-seo seed --origin ${canonical}`,
+    );
+  }
   const id = randomUUID();
   upsertSite(store, {
     id,
@@ -112,6 +121,19 @@ export function ensureSite(store: Store, origin: string, options: EnsureSiteOpti
     createdAt: new Date().toISOString(),
   });
   return id;
+}
+
+// With several sites in one database, a snapshot ingested under the wrong --origin would mix them. Refuses a URL
+// whose host is another stored site's; hosts that no site owns (a CDN, a subdomain) pass.
+export function assertNotAnotherSite(store: Store, siteId: string, urls: string[]): void {
+  const sites = store.sqlite.prepare("SELECT id, canonical_origin AS origin FROM sites").all() as { id: string; origin: string }[];
+  const own = sites.filter((s) => s.id === siteId).map((s) => new URL(s.origin).host);
+  const others = new Map(sites.filter((s) => s.id !== siteId && !own.includes(new URL(s.origin).host)).map((s) => [new URL(s.origin).host, s.origin]));
+  if (own.length === 0 || others.size === 0) return; // an unknown site id fails on the foreign key instead
+  for (const url of urls) {
+    const other = others.get(new URL(url).host);
+    if (other) throw new Error(`${url} belongs to ${other}, another site in this database; pass --origin ${other}.`);
+  }
 }
 
 export function upsertSite(store: Store, input: Site): void {

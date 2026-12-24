@@ -41,9 +41,9 @@ PSI (primary) / local Lighthouse (fallback) ──► performance MCP ─┘
                                     evidence-auditor ──► report (English)
 ```
 
-## Single-site, sitemap-driven scope
+## Sitemap-driven scope
 
-- One row in `sites`, but every table keeps `site_id` so multi-site can be added later.
+- One database per project; one row in `sites` for each site listed in `awesome-seo.json`. Every table keeps `site_id`, and a report reads one site only (`packages/core/src/two-sites.test.ts`).
 - The URL universe comes from the sitemap (recursively resolving sitemap indexes). Search console and other sources are reconciled against it.
 - Crawl and performance analyses run on sitemap URLs, capped by a configurable limit (default 500).
 

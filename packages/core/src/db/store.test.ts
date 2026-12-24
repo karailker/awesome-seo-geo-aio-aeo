@@ -180,3 +180,14 @@ describe("normalizeUrl", () => {
     expect(() => normalizeUrl("ftp://example.com/a")).toThrow(/Unsupported URL protocol/);
   });
 });
+
+describe("ensureSite with a second origin", () => {
+  it("refuses it unless it is allowed, and says how to add it", () => {
+    ensureSite(store, "https://example.com");
+
+    expect(() => ensureSite(store, "https://other.example")).toThrow("seed --origin https://other.example");
+    ensureSite(store, "https://other.example", { allowAnother: true });
+
+    expect(store.sqlite.prepare("SELECT COUNT(*) FROM sites").pluck().get()).toBe(2);
+  });
+});

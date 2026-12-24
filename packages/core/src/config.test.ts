@@ -77,3 +77,22 @@ describe("initConfig", () => {
     expect(() => resolveConfig(JSON.parse(readFileSync(file, "utf8")))).not.toThrow();
   });
 });
+
+describe("several sites in one file", () => {
+  const several = { sites: [{ origin: "https://a.example", ga4: { propertyId: "1" } }, { origin: "https://www.b.example/" }] };
+
+  it("picks the site by origin", () => {
+    expect(resolveConfig(several, "https://www.b.example").origin).toBe("https://www.b.example");
+    expect(resolveConfig(several, "https://a.example").sources.ga4).toEqual({ enabled: true, propertyId: "1" });
+  });
+
+  it("asks for the origin, naming the listed ones", () => {
+    expect(() => resolveConfig(several)).toThrow("https://a.example, https://www.b.example");
+    expect(() => resolveConfig(several, "https://c.example")).toThrow("not in awesome-seo.json");
+  });
+
+  it("rejects the same origin twice and names a wrong field with its site", () => {
+    expect(() => resolveConfig({ sites: [{ origin: "https://a.example" }, { origin: "https://a.example/" }] })).toThrow("listed twice");
+    expect(() => resolveConfig({ sites: [{ origin: "https://a.example", urlCap: 0 }] })).toThrow("sites.0.urlCap");
+  });
+});

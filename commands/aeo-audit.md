@@ -5,6 +5,8 @@ argument-hint: "[origin] (default: the origin in awesome-seo.json)"
 
 Run the AEO audit for `$ARGUMENTS`. Read-only.
 
+If `awesome-seo.json` lists several sites, follow "Several sites" in `${CLAUDE_PLUGIN_ROOT}/docs/AGENTS-AND-SKILLS.md`: one site per run, files under its host.
+
 1. Follow steps 1 and 2 of `/geo-audit` (database and crawl run). The access check is not needed for AEO.
 2. Run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo geo-audit --origin <origin>`.
 3. Show these sections: Structured data validation (two lists: syntax errors, and missing recommended properties), Answer coverage, Findings whose id starts with `aeo-`, Evidence check. Mention the report path.
