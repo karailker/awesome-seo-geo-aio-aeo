@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `awesome-seo auth status|login|logout|setup` for every account and key: Google, Yandex, Bing, PageSpeed, CrUX, the Shopify crawl signature and the crawler settings.
+- `auth login google` can set Google up through the gcloud CLI: APIs, service account, key file (or impersonation where keys are forbidden) and the PageSpeed/CrUX API key.
+- Google sign-in with your own account (OAuth, `GOOGLE_OAUTH_TOKEN_FILE`) next to the service account. New dependency: `google-auth-library`.
+- Yandex sign-in with a device code, with pasted tokens as the fallback.
+
+### Changed
+- Missing and expired credentials now name the command that fixes them.
+
 ## [0.2.20] - 2026-12-24
 
 ### Added

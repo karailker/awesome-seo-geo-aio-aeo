@@ -10,7 +10,7 @@ An evidence-backed audit of one site at a time (a project can list several). Eve
 /site-check https://example.com
 ```
 
-Needs Claude Code, Node.js 22.18 or newer, and uv. No settings file and no API keys are required for the crawl, the technical score, and the Missing data list. Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant Center turn on later from `docs/CREDENTIALS.md`.
+Needs Claude Code, Node.js 22.18 or newer, and uv. No settings file and no API keys are required for the crawl, the technical score, and the Missing data list. Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant Center turn on later: run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth setup` in your own terminal (details in `docs/CREDENTIALS.md`).
 
 A sample report from the local demo site: [`examples/reports/quick.md`](examples/reports/quick.md).
 

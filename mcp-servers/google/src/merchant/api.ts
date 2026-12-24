@@ -2,7 +2,7 @@
 // VERIFY: the API version and paths (products/v1/accounts/{account}/products), the product status fields
 // (productStatus.itemLevelIssues), and the page size limit (250) must be checked against current Merchant API
 // documentation before relying on them. The project must be linked to the Merchant Center account.
-import type { TokenProvider } from "../gsc/auth.js";
+import type { AccessTokens } from "../gsc/auth.js";
 import { fromHttpStatus, GscError } from "../gsc/errors.js";
 
 export const MERCHANT_SCOPE = "https://www.googleapis.com/auth/content";
@@ -27,7 +27,7 @@ export type MerchantProduct = {
 
 export class MerchantClient {
   constructor(
-    private readonly tokens: TokenProvider,
+    private readonly tokens: AccessTokens,
     private readonly fetchImpl: typeof fetch,
   ) {}
 

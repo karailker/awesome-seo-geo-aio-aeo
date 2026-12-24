@@ -4,6 +4,7 @@
 const BASE = "https://api.webmaster.yandex.net/v4";
 const TIMEOUT_MS = 30_000;
 
+import { authHint } from "@karailker/awesome-seo-core";
 export class WebmasterError extends Error {
   constructor(
     readonly code: "AUTH_MISSING" | "AUTH_EXPIRED" | "PERMISSION_DENIED" | "NOT_FOUND" | "RATE_LIMITED" | "INVALID_INPUT" | "UPSTREAM_ERROR" | "TIMEOUT",
@@ -25,7 +26,7 @@ export async function webmasterGet(fetchImpl: typeof fetch, token: string, path:
     throw new WebmasterError("UPSTREAM_ERROR", "Yandex Webmaster request failed", true);
   }
   const message = `Yandex Webmaster returned HTTP ${res.status}`;
-  if (res.status === 401) throw new WebmasterError("AUTH_EXPIRED", message, false);
+  if (res.status === 401) throw new WebmasterError("AUTH_EXPIRED", `${message}. ${authHint("yandex")}`, false);
   if (res.status === 403) throw new WebmasterError("PERMISSION_DENIED", message, false);
   if (res.status === 404) throw new WebmasterError("NOT_FOUND", message, false);
   if (res.status === 429) throw new WebmasterError("RATE_LIMITED", message, true);
@@ -84,7 +85,7 @@ export async function webmasterPost(fetchImpl: typeof fetch, token: string, path
     throw new WebmasterError("UPSTREAM_ERROR", "Yandex Webmaster request failed", true);
   }
   const message = `Yandex Webmaster returned HTTP ${res.status}`;
-  if (res.status === 401) throw new WebmasterError("AUTH_EXPIRED", message, false);
+  if (res.status === 401) throw new WebmasterError("AUTH_EXPIRED", `${message}. ${authHint("yandex")}`, false);
   if (res.status === 403) throw new WebmasterError("PERMISSION_DENIED", message, false);
   if (res.status === 404) throw new WebmasterError("NOT_FOUND", message, false);
   if (res.status === 429) throw new WebmasterError("RATE_LIMITED", message, true);

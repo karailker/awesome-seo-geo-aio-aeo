@@ -4,8 +4,11 @@
 // (override with AWESOME_SEO_DB), so run it from the project directory.
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
+import { AUTH_SERVICES, authLogin, authLogout, authSetup, authStatus, type AuthContext } from "./auth/flows.js";
+import { hasTerminal, terminalPrompter } from "./auth/tty.js";
 import { doctorReport } from "./doctor.js";
 import { ingestImageReport } from "./images.js";
 import { ingestBingLinks, ingestCommonCrawlRank } from "./inbound.js";
@@ -686,6 +689,30 @@ function cmdDoctor(): void {
   );
 }
 
+async function cmdAuth(args: string[]): Promise<void> {
+  const { values, positionals } = parse({ options: { client: { type: "string" }, write: { type: "boolean" } } }, args);
+  const [action = "", name = ""] = positionals;
+  const usage = `usage: awesome-seo auth <status|setup|login <service>|logout <service>> [--client <file>] [--write]; services: ${AUTH_SERVICES.join(", ")}`;
+  if (!["status", "setup", "login", "logout"].includes(action)) fail(usage);
+  if ((action === "login" || action === "logout") && !name) fail(usage);
+  if (action !== "status" && !hasTerminal()) fail("Run this in your own terminal: it reads keys there, and never from a chat or a pipe.");
+  const context: AuthContext = {
+    envFile: resolve(process.env.AWESOME_SEO_ENV_FILE ?? ".env"),
+    configDir: join(homedir(), ".config", "awesome-seo"),
+    env: process.env,
+    prompt: terminalPrompter,
+    fetchImpl: fetch,
+    client: values.client as string | undefined,
+    write: values.write as boolean | undefined,
+  };
+  if (action === "status") {
+    for (const { service, check } of await authStatus(context)) console.log(`${service}: ${check.state} (${check.detail})`);
+  } else if (action === "setup") await authSetup(context);
+  else if (action === "login") {
+    if (!(await authLogin(context, name))) process.exitCode = 1;
+  } else await authLogout(context, name);
+}
+
 // ---- dispatch
 const [command = "", ...rest] = process.argv.slice(2);
 try {
@@ -710,8 +737,9 @@ try {
     case "sitemap-generate": cmdSitemapGenerate(rest); break;
     case "crawl-merge": cmdCrawlMerge(rest); break;
     case "approval": cmdApproval(rest); break;
+    case "auth": await cmdAuth(rest); break;
     default:
-      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|plan|fixes|seo-audit|geo-audit|technical-audit|approval> [options]");
+      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|plan|fixes|seo-audit|geo-audit|technical-audit|approval|auth> [options]");
   }
 } catch (err) {
   console.error(`Error: ${(err as Error).message}`);

@@ -1,6 +1,6 @@
 // GA4 Data API (docs/MCP.md, google server). Read-only scope. Errors reuse the Search Console error mapping.
 // VERIFY: endpoints (analyticsdata v1beta), row limit (100000 per request) and quotas come from the public GA4 documentation.
-import type { TokenProvider } from "../gsc/auth.js";
+import type { AccessTokens } from "../gsc/auth.js";
 import { fromHttpStatus, GscError } from "../gsc/errors.js";
 
 export const GA4_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
@@ -20,7 +20,7 @@ export type RunReportBody = {
 
 export class Ga4Client {
   constructor(
-    private readonly tokens: TokenProvider,
+    private readonly tokens: AccessTokens,
     private readonly fetchImpl: typeof fetch,
   ) {}
 

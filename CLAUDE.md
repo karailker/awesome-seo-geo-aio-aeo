@@ -17,7 +17,7 @@ Before changing code, read:
 
 ## Stack
 
-- TypeScript (pnpm workspace, Node 20+): `packages/core`, `mcp-servers/google`, `mcp-servers/yandex`, `mcp-servers/bing`, `mcp-servers/performance`, `scripts/`.
+- TypeScript (pnpm workspace, Node 22.18+): `packages/core`, `mcp-servers/google`, `mcp-servers/yandex`, `mcp-servers/bing`, `mcp-servers/performance`, `scripts/`.
 - Python 3.12+ (uv): `mcp-servers/crawl` (FastMCP, httpx, selectolax, extruct).
 - Database: SQLite via better-sqlite3, accessed through Drizzle ORM. Validation with Zod.
 - Tests: Vitest for TypeScript, pytest for Python.

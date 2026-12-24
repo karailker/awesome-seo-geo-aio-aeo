@@ -1,6 +1,7 @@
 // Yandex Metrica Stat API: aggregated reports only (docs/SECURITY-AND-APPROVAL.md: no individual user data).
 // VERIFY: endpoint https://api-metrika.yandex.net/stat/v1/data, its response fields (data, totals,
 // sample_share, data_lifetime) and row limits come from the public Metrica documentation. Re-check before reliance.
+import { authHint } from "@karailker/awesome-seo-core";
 export const METRICA_ENDPOINT = "https://api-metrika.yandex.net/stat/v1/data";
 const TIMEOUT_MS = 30_000;
 
@@ -64,7 +65,7 @@ export async function runMetricaQuery(fetchImpl: typeof fetch, token: string, q:
   }
   const message = `Yandex Metrica returned HTTP ${res.status}`;
   if (res.status === 400) throw new MetricaError("INVALID_INPUT", message, false);
-  if (res.status === 401) throw new MetricaError("AUTH_EXPIRED", message, false);
+  if (res.status === 401) throw new MetricaError("AUTH_EXPIRED", `${message}. ${authHint("yandex")}`, false);
   if (res.status === 403) throw new MetricaError("PERMISSION_DENIED", message, false);
   if (res.status === 404) throw new MetricaError("NOT_FOUND", message, false);
   if (res.status === 429) throw new MetricaError("RATE_LIMITED", message, true);

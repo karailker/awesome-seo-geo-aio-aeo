@@ -1,4 +1,5 @@
 // Stable error codes from docs/MCP.md. Messages never include keys or upstream response bodies.
+import { authHint } from "@karailker/awesome-seo-core";
 export type ErrorCode =
   | "AUTH_MISSING"
   | "AUTH_EXPIRED"
@@ -25,7 +26,7 @@ export class PerfError extends Error {
 export function fromApiStatus(status: number, api: string): PerfError {
   const message = `${api} returned HTTP ${status}`;
   if (status === 400) return new PerfError("INVALID_INPUT", message, false);
-  if (status === 401) return new PerfError("AUTH_EXPIRED", message, false);
+  if (status === 401) return new PerfError("AUTH_EXPIRED", `${message}. ${authHint(api === "CrUX" ? "crux" : "pagespeed")}`, false);
   if (status === 403) return new PerfError("PERMISSION_DENIED", message, false);
   if (status === 404) return new PerfError("NOT_FOUND", message, false);
   if (status === 429) return new PerfError("QUOTA_EXCEEDED", message, false);

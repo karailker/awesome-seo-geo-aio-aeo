@@ -121,7 +121,7 @@ describe("Merchant HTTP errors", () => {
 
     await expect(c.listProducts(ACCOUNT, 10)).rejects.toMatchObject({
       code: "AUTH_EXPIRED",
-      message: "Merchant API returned HTTP 401",
+      message: expect.stringMatching(/^Merchant API returned HTTP 401\. .*auth login google/),
     });
   });
 });
