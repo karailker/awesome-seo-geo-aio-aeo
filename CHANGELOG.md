@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.24] - 2026-12-24
+
 ### Added
 
 - Opportunities section in the SEO audit: pages and queries ranked by the clicks missing against the site's own median click rate at the same position, each with its observation ids. Zero-click pages and queries at positions 8-20 are now named, with the reason when they are not scored. New finding `gsc-click-gap` and skill `opportunity-scoring` (`docs/SCORING.md`).
