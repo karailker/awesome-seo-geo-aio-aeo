@@ -101,7 +101,7 @@ Each item ships with fixtures, golden cases, a report section that separates **m
 |---|---|---|
 | 5.1 | Second-opinion mode | `awesome-seo verify-external --claude-seo <audit-data.json>`: read claude-seo's audit data and check each finding against our crawl evidence (confirmed, contradicted, not checkable). This turns the competitor's users into ours. |
 | 5.2 | Directories | Submit to Claude Code plugin directories and marketplaces, awesome lists for Claude Code and SEO, and skills directories. Add topics to the GitHub repo. |
-| 5.3 | Content | One write-up of the benchmark (English), one in Turkish for TR SEO communities, a 3-minute video on the demo site, and a short recording of `/site-check` for the README (moved from 2.2). |
+| 5.3 | Content | One write-up of the benchmark (English), one in Turkish for TR SEO communities, a 3-minute video on the demo site, and a short recording of `/site-check` for the README (moved from 2.2). Video and recording dropped (owner, 2026-12-25). |
 | 5.4 | Feedback loop | Every false-positive issue becomes a golden case before it is fixed. |
 | 5.5 | Metrics | Track weekly: stars, npm downloads of `@karailker/awesome-seo-core`, issues opened by people other than the owner, benchmark precision. No telemetry in the plugin. |
 

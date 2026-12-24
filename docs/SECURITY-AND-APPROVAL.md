@@ -9,10 +9,10 @@ Status: the approval gate, hook, and write tools are implemented and live-tested
 | Search Console, GA4 | Service account JSON key | Key file outside the repo, path in `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`. Used for GSC (webmasters.readonly; webmasters for submit) and GA4 (analytics.readonly). | Property access must be granted to the service account email. |
 | Google (alternative) | OAuth sign-in (installed app, PKCE, one-time 127.0.0.1 redirect) | `~/.config/awesome-seo/google-<project>.json` (mode 600), path in `GOOGLE_OAUTH_TOKEN_FILE`. Holds the client ID, client secret and refresh token. | Write access to Search Console only with `--write`. `auth logout google` revokes it. |
 | Google (gcloud) | Key file made by gcloud, or impersonation of the service account | `~/.config/awesome-seo/google-sa-<project>-<time>.json` (mode 600); or `GOOGLE_IMPERSONATE_SERVICE_ACCOUNT` with the gcloud application sign-in | Commands that change the cloud project run only after confirmation. The application sign-in carries full Cloud access, so the key file is preferred. |
-| Merchant Center | Service account (planned) | Same key file. | Deferred (P9). The project must be linked to the Merchant Center account. |
-| Yandex Metrica, Yandex Webmaster | OAuth token from a registered Yandex app | `~/.config/awesome-seo/yandex.env` (mode 600): `YANDEX_METRICA_TOKEN`, `YANDEX_WEBMASTER_TOKEN`, `YANDEX_METRICA_COUNTER_ID`. Client ID and secret are kept there too. | The token needs the metrika:read and webmaster permissions granted in the app. |
-| Bing Webmaster | API key | `~/.config/awesome-seo/bing.env` (mode 600): `BING_WEBMASTER_API_KEY`. | Sent as a query parameter (the API's only method). Never in errors or files. |
-| PageSpeed Insights, CrUX | API keys | `~/.config/awesome-seo/performance.env` (mode 600): `PAGESPEED_API_KEY`, `CRUX_API_KEY`. | The key's project must have the API enabled and the key's restrictions must allow it. |
+| Merchant Center | The same Google connection | As above. | Read-only. The Google account or service account needs access to the Merchant Center account. |
+| Yandex Metrica, Yandex Webmaster | OAuth token from a registered Yandex app | The project `.env` (mode 600): `YANDEX_METRICA_TOKEN`, `YANDEX_WEBMASTER_TOKEN`, `YANDEX_METRICA_COUNTER_ID`. The app's client secret is not kept. | The token needs the metrika:read and webmaster permissions granted in the app. |
+| Bing Webmaster | API key | The project `.env` (mode 600): `BING_WEBMASTER_API_KEY`. | Sent as a query parameter (the API's only method). Never in errors or files. |
+| PageSpeed Insights, CrUX | API keys | The project `.env` (mode 600): `PAGESPEED_API_KEY`, `CRUX_API_KEY`. | The key's project must have the API enabled and the key's restrictions must allow it. |
 
 Rules:
 - `awesome-seo auth login|logout|setup` runs only on a real terminal and reads secrets without echo, so a key is never pasted into a chat. A new credential is checked before it replaces the old one. It does not write a `.env` that git would commit.
@@ -76,7 +76,7 @@ Risk levels: `gsc_submit_sitemap`, `yandex_webmaster_add_sitemap`, `bing_submit_
 
 - Observations: kept by default. A retention setting can prune by age later.
 - Raw HTML (when enabled): pruned after 30 days. Not pruned automatically yet.
-- Credentials: removed by hand. A `scripts/` command is planned.
+- Credentials: removed with `awesome-seo auth logout <service>`.
 
 ## Output and privacy
 

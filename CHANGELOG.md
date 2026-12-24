@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
+
+### Fixed
+
+- First-run documentation: the README example, turning on GA4, Yandex and Merchant in `awesome-seo.json`, uninstalling, test order on a fresh clone, and where credentials are kept.
+- Search Console URLs crawled only in an older run are no longer reported as not crawled: `gsc-urls` takes `--run`, and `/site-audit` passes it with `--gsc`.
+- GA4 or Metrica data from another period is listed under Missing data, not as a source of the report.
+- `/site-audit` passes the Search Console file to `gsc-urls` with `--gsc`.
+- `/site-check` names the default Search Console and Bing identifiers.
+
 ## [0.2.24] - 2026-12-24
 
 ### Added
@@ -13,6 +25,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Skills `geo/entity-consistency` and `aeo/faq-quality`. The GEO report now checks the questions in FAQPage JSON-LD: without a question or answer text (`aeo-faq-incomplete`), answers under 5 words (`aeo-faq-short-answer`), and the same question on two or more pages (`aeo-faq-shared-question`).
 - `corepack pnpm metrics`, a script the owner runs by hand: one dated row with stars, npm downloads, issues by other people and benchmark precision in a local file. The plugin still has no telemetry (`docs/DEVELOPMENT.md`).
 - A false-positive issue becomes a failing test case before the rule is fixed (`docs/EVALUATION.md`); the issue form asks for the version and an anonymised record.
+
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
 
 ### Fixed
 
@@ -56,6 +72,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - The approval hook is a Node script (`validate-approval.mjs`) instead of a shell script, and blocks when the check hangs.
 
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
+
 ### Fixed
 - With two sites in one database, the GEO report of one could drop its crawler access results because the other was checked later.
 - No false "readable by others" warning for `.env` on Windows.
@@ -74,6 +94,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Agent readiness in the access check: `Content-Signal` lines, `llms-full.txt`, Markdown alternates and `/.well-known` files, listed in the GEO report without findings. A URL that does not exist answering 200 is a finding (soft 404). `Claude-SearchBot` and `Claude-User` are now checked in robots.txt.
 - Entity checks: Organization and WebSite properties that differ between pages, and the branded-query share. `brandTerms` is a new setting in `awesome-seo.json`.
 - Content checks: readability (Flesch for English, Ateşman for Turkish), About and Contact links, Organization `sameAs`, and query intent with a page-type mismatch finding. Readability needs a new crawl; intent mismatch needs Search Console rows with `page` and `query` together.
+
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
 
 ### Fixed
 - Search Console rows with both `page` and `query` are no longer read as page totals.
@@ -95,6 +119,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Precision benchmark with results on the demo site and a public sample, next to claude-seo (`docs/BENCHMARK.md`).
 - Golden cases for technical checks (canonical, redirects, titles, URLs).
 - 23 page checks in the technical audit: short or unreflected title and description, repeated tags, doctype, charset, `lang`, frames, obsolete tags, placeholder text, instructions to AI systems, generic and `http://` links, mixed content, query parameters, double slashes, HTML size and DOM shape. They need a new crawl.
+
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
 
 ### Fixed
 - The URL check no longer reports percent-escapes as uppercase letters. Before, every URL with a Turkish or other non-ASCII slug was listed as "uppercase in path".
@@ -129,6 +157,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.2.13] - 2026-12-08
 
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
+
 ### Fixed
 - Stop counting tracking images inside `<noscript>` as page images.
 - Report accepted Bing URL submissions as submitted (`bing` MCP 0.2.5).
@@ -141,11 +173,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.2.11] - 2026-12-08
 
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
+
 ### Fixed
 - Bing pages outside the date window excluded from reconciliation; missing-data gaps and performance result saving fixed (core 0.2.13, `performance` 0.2.4).
 - Score of 100 no longer awarded when scored findings exist.
 
 ## [0.2.10] - 2026-12-08
+
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
 
 ### Fixed
 - Repeated search collections, unregistered skills, lazy-image check, lost URL cap, default crawl run selection, and approval checks inside write tools (core 0.2.12, MCP servers 0.2.3).
@@ -154,6 +194,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Main-content word count, heading order, lazy first image, and links-without-text checks (core 0.2.11).
+
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
 
 ### Fixed
 - False positives on query variants, percent-encoding case, redirected duplicates, and stale sitemap membership.
@@ -165,10 +209,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.2.7] - 2026-12-06
 
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
+
 ### Fixed
 - `noindex` split by sitemap membership, sitemap coverage in report and score label, crawler title/description lengths, `lastmod` preservation, output language rule, and URL-cap wording (core 0.2.10).
 
 ## [0.2.6] - 2026-12-05
+
+### Added
+
+- Second benchmark round (`docs/BENCHMARK.md`): 20 pages each from two more sites, including a thin-content gap on pages without `<main>`.
 
 ### Fixed
 - False sitemap alarm in `/site-check` (core 0.2.9).
