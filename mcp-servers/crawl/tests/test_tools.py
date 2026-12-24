@@ -64,6 +64,16 @@ def test_check_access_validates_sample_size_and_scheme(local_site):
     assert tools.crawl_check_access(local_site.base, ["file:///etc/passwd"])["errors"][0]["code"] == "INVALID_INPUT"
 
 
+def test_check_images_reads_only_snapshots_in_the_data_directory_and_bounds_the_cap(tmp_path):
+    (tmp_path / "pages.jsonl").write_text("", encoding="utf-8")
+
+    assert tools.crawl_check_images("../pages.jsonl", "images.json")["errors"][0]["code"] == "INVALID_INPUT"
+    assert tools.crawl_check_images("missing.jsonl", "images.json")["errors"][0]["code"] == "INVALID_INPUT"
+    assert tools.crawl_check_images("pages.jsonl", "images.json", image_cap=10_000)["errors"][0]["code"] == "INVALID_INPUT"
+    assert tools.crawl_check_images("pages.jsonl", "images.json")["data"]["images"] == []
+    assert (tmp_path / "images.json").exists()
+
+
 @pytest.mark.parametrize("name", ["crawl_check_access", "crawl_check_transport"])
 def test_check_results_can_be_saved_as_returned(tmp_path, monkeypatch, name):
     returned = {"ok": True, "source": "crawl", "data": {"siteRoot": "https://example.com"}, "warnings": [], "errors": []}

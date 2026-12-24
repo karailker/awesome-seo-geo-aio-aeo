@@ -1,6 +1,8 @@
 // Technical audit of one crawl run (skill seo/technical-checks). Reports what was fetched and measured: counts,
 // redirects, canonical, titles, hreflang alternates, and headings. Each listed URL cites its crawl_results row id.
 // A URL that robots blocked is "not fetched", never "missing". Nothing is inferred from URLs that were not fetched.
+import { inboundLinkLines } from "../inbound.js";
+import { imageFacts, LARGE_IMAGE_BYTES, LEGACY_IMAGE_BYTES, type ImageProblem, type ListedImage } from "../images.js";
 import type { Store } from "../db/store.js";
 import { comparableUrl, normalizeUrl } from "../domain.js";
 import { isValidHreflang } from "../hreflang.js";
@@ -33,7 +35,8 @@ type Signals = {
   x_robots_tag?: string | null;
   viewport?: boolean;
   og?: { title?: boolean; description?: boolean; image?: boolean };
-  images?: { total: number; missing_alt: number; missing_dimensions: number };
+  anchors?: [string, string][];
+  images?: { total: number; missing_alt: number; missing_dimensions: number; list?: ListedImage[] };
   static?: { title: string | null; canonical: string | null; meta_robots: string | null; word_count: number }; // rendered pages only
   first_image_lazy?: boolean | null;
   links_without_text?: number;
@@ -113,6 +116,31 @@ const isNotHtml = (row: Row): boolean => codesOf(row).includes("NOT_HTML");
 const isErrored = (row: Row): boolean => !isFetched(row) && !isRobotBlocked(row) && !isUnchecked(row);
 // HTML pages: fetched, status 200, and HTML. On-page checks apply only to these.
 export const is200 = (row: Row): boolean => isFetched(row) && row.status === 200 && !isNotHtml(row);
+
+const ANCHOR_MIN_PAGES = 3; // project-defined: below this a single wording says nothing
+const ANCHOR_LISTED = 10;
+
+// Which words the content links use for each target. Listed as facts: repeating one wording is not a problem by itself.
+function anchorLines(pages: { url: string; anchors: [string, string][] | undefined }[]): string[] {
+  const known = pages.filter((p) => p.anchors !== undefined);
+  if (known.length === 0) return ["- Anchor texts: not collected (crawled by an older crawler)."];
+  const targets = new Map<string, { from: Set<string>; texts: Map<string, string> }>();
+  for (const page of known) {
+    for (const [target, text] of page.anchors as [string, string][]) {
+      const url = comparableUrl(target);
+      if (url === comparableUrl(page.url)) continue;
+      const entry = targets.get(url) ?? { from: new Set<string>(), texts: new Map<string, string>() };
+      entry.from.add(page.url);
+      if (!entry.texts.has(text.toLowerCase())) entry.texts.set(text.toLowerCase(), text);
+      targets.set(url, entry);
+    }
+  }
+  const linked = [...targets].filter(([, t]) => t.from.size >= ANCHOR_MIN_PAGES).sort((a, b) => b[1].from.size - a[1].from.size || a[0].localeCompare(b[0]));
+  return [
+    `- Pages linked from content on ${ANCHOR_MIN_PAGES} or more pages: ${linked.length}, of which with a single anchor text: ${linked.filter(([, t]) => t.texts.size === 1).length}.`,
+    ...linked.slice(0, ANCHOR_LISTED).map(([url, t]) => `- ${url} — linked from ${t.from.size} page(s) with ${t.texts.size} text(s): ${[...t.texts.values()].slice(0, 5).map((v) => `"${v}"`).join(", ")}`),
+  ];
+}
 
 function listLines(items: Problem[]): string[] {
   const shown = items.slice(0, LIST_CAP).map((p) => `- ${p.url} — ${p.detail} [row ${p.rowId}]`);
@@ -271,6 +299,15 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     return issues.length > 0 ? [{ url: r.url, rowId: r.id, detail: issues.join(", ") }] : [];
   });
   const unsignalled = ok.length - signalled.length;
+  const anchors = anchorLines(signalled.map(({ r, s }) => ({ url: r.url, anchors: s.anchors })));
+  const images = imageFacts(store, input.siteId, signalled.map(({ r, s }) => ({ id: r.id, url: r.url, images: s.images?.list ?? [] })));
+  const unlisted = signalled.filter((x) => x.s.images?.list === undefined).length;
+  const imageProblems = (items: ImageProblem[]): Problem[] => items.map((p) => ({ url: p.url, rowId: p.rowIds[0] as string, detail: p.detail }));
+  // Evidence of an image fact: the pages that show the image, and the check that measured it.
+  const imageFact = (items: ImageProblem[], measured = true) => ({
+    count: items.length,
+    evidenceIds: [...new Set(items.flatMap((p) => p.rowIds)), ...(measured && items.length > 0 && images.observationId ? [images.observationId] : [])],
+  });
   const compared = signalled.filter((x) => x.s.static);
   const renderDiffers = where(({ r, s }) => {
     const raw = s.static;
@@ -448,12 +485,23 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...block("First image in the main content is lazy-loaded", firstImageLazy),
     ...block("Links without text", linksNoText),
     "",
+    "## Images",
+    ...images.lines,
+    ...block(`Images over ${LARGE_IMAGE_BYTES.toLocaleString("en-US")} bytes`, imageProblems(images.large)),
+    ...block(`JPEG, PNG or GIF over ${LEGACY_IMAGE_BYTES.toLocaleString("en-US")} bytes with no AVIF or WebP`, imageProblems(images.legacy)),
+    ...block("Image URLs that answer 404 or 410", imageProblems(images.broken)),
+    ...block("Alt text that is a file name", imageProblems(images.altFileName)),
+    "",
     "## Internal links",
     `- Links read from ${graph.sources} page(s).`,
     ...block("Linked URLs that return an error", brokenLinks),
+    ...anchors,
     ...(graph.judged
       ? [...block("Orphan pages", orphans), ...block("Pages more than 3 clicks from the home page (project-defined)", deep)]
       : ["- Orphan pages and click depth: not judged (links or the home page are missing, or link targets were not crawled)."]),
+    "",
+    "## Inbound links",
+    ...inboundLinkLines(store, input.siteId, input.origin),
     "",
     "## Transport and security",
     ...(transport ? transport.lines : ["- not checked (no transport result given)."]),
@@ -484,6 +532,8 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
       ? [`- The stored sitemap list has exactly ${urlCap} URL(s), the URL cap. The sitemap may list more; raise urlCap and discover it again.`]
       : []),
     ...templates.missing.map((m) => `- ${m}`),
+    ...images.missing.map((m) => `- ${m}`),
+    ...(unlisted > 0 ? [`- ${unlisted} page(s) were crawled by an older crawler: their images are not listed.`] : []),
     ...(olderSignals > 0 ? [`- ${olderSignals} page(s) were crawled by an older crawler: lazy first images and links without text are unknown for them.`] : []),
     ...(olderDocuments > 0 ? [`- ${olderDocuments} page(s) were crawled by an older crawler: the document and link checks under "Page checks" did not run on them.`] : []),
     ...(transport && transport.unknown.length > 0 ? [`- Transport check: unknown for ${transport.unknown.join(", ")}.`] : []),
@@ -514,6 +564,10 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     { id: "technical-viewport-missing", title: "page(s) have no viewport meta tag", ...counted(viewportMissing), severity: "medium" as const },
     { id: "technical-img-alt-missing", title: "page(s) have images without alt", ...counted(altMissing), severity: "low" as const },
     { id: "technical-img-dimensions-missing", title: "page(s) have images without width or height", ...counted(dimensionsMissing), severity: "info" as const },
+    { id: "technical-img-large", title: "image(s) are larger than 200,000 bytes", ...imageFact(images.large), severity: "low" as const },
+    { id: "technical-img-legacy", title: "image(s) are served only as JPEG, PNG or GIF", ...imageFact(images.legacy), severity: "info" as const },
+    { id: "technical-img-broken", title: "image URL(s) answer 404 or 410", ...imageFact(images.broken), severity: "medium" as const },
+    { id: "technical-img-alt-filename", title: "image(s) have a file name as alt text", ...imageFact(images.altFileName, false), severity: "info" as const },
     { id: "technical-og-missing", title: "page(s) lack Open Graph tags", ...counted(ogMissing), severity: "info" as const },
     { id: "technical-description-missing", title: "page(s) have no meta description", ...counted(descriptionMissing), severity: "low" as const },
     { id: "technical-description-long", title: "page(s) have a long meta description", ...counted(descriptionLong), severity: "info" as const },

@@ -18,6 +18,7 @@ Report technical facts about the crawled URLs: status, redirects, robots access,
 - `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo technical-audit --origin <origin> [--run <run_id>]` (the report, from the stored run; the default is the run with the most URLs).
 - `crawl_check_access` (AI crawler rules; separate skill).
 - `crawl_extract_structured_data` for a single URL to inspect.
+- `crawl_check_images` (size and type of the images in a crawl snapshot; pass the saved result with `--images`).
 
 ## Method
 1. Counts: URLs fetched, status 200, robots-blocked, errors by code.

@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { doctorReport } from "./doctor.js";
+import { ingestImageReport } from "./images.js";
+import { ingestBingLinks, ingestCommonCrawlRank } from "./inbound.js";
 import {
   ACTION_TYPES,
   buildCrawlDiff,
@@ -202,8 +204,8 @@ function cmdSeoAudit(args: string[]): void {
 }
 
 function cmdTechnicalAudit(args: string[]): void {
-  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, gsc: { type: "string", multiple: true }, transport: { type: "string" } } }, args);
-  if (!values.origin) fail("Usage: awesome-seo technical-audit --origin https://example.com [--run <run_id> ...] [--gsc <file.jsonl> ...] [--transport file.json]");
+  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, gsc: { type: "string", multiple: true }, transport: { type: "string" }, images: { type: "string" }, "bing-links": { type: "string" }, "cc-rank": { type: "string" } } }, args);
+  if (!values.origin) fail("Usage: awesome-seo technical-audit --origin https://example.com [--run <run_id> ...] [--gsc <file.jsonl> ...] [--transport file.json] [--images file.json] [--bing-links file.jsonl] [--cc-rank file.json]");
   const origin = originOf(values.origin as string);
   const store = openStore(dbPath());
   try {
@@ -218,6 +220,9 @@ function cmdTechnicalAudit(args: string[]): void {
       : defaultRun(store, siteId);
     if (!main) fail("No crawl run found for this site. Run /crawl-run first.");
     if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
+    if (values.images) ingestImageReport(store, siteId, readFileSync(values.images as string, "utf8"));
+    if (values["bing-links"]) ingestBingLinks(store, siteId, readFileSync(values["bing-links"] as string, "utf8"));
+    if (values["cc-rank"]) ingestCommonCrawlRank(store, siteId, readFileSync(values["cc-rank"] as string, "utf8"));
     // Search Console page URLs from the given JSONL files (the gsc tool output); used for the coverage check.
     const searchPages = values.gsc ? readSearchPages((values.gsc as string[]).map((file) => readFileSync(file, "utf8"))) : undefined;
     console.log(buildTechnicalReport(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), searchPages, ...projectSettings(origin) }));
@@ -232,7 +237,7 @@ function cmdAudit(args: string[]): void {
     {
       options: {
         origin: { type: "string" }, mode: { type: "string" }, start: { type: "string" }, end: { type: "string" },
-        run: { type: "string", multiple: true }, access: { type: "string" }, transport: { type: "string" },
+        run: { type: "string", multiple: true }, access: { type: "string" }, transport: { type: "string" }, images: { type: "string" }, "bing-links": { type: "string" }, "cc-rank": { type: "string" },
         gsc: { type: "string", multiple: true }, ga4: { type: "string", multiple: true }, metrica: { type: "string", multiple: true },
         bing: { type: "string", multiple: true }, yandex: { type: "string", multiple: true },
         performance: { type: "string", multiple: true }, merchant: { type: "string" }, "diff-from": { type: "string" }, json: { type: "string" }, format: { type: "string" },
@@ -240,7 +245,7 @@ function cmdAudit(args: string[]): void {
     },
     args,
   );
-  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>] [--json <file>] [--format md|html]");
+  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--images file.json] [--bing-links file.jsonl] [--cc-rank file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>] [--json <file>] [--format md|html]");
   const mode = (values.mode as string | undefined) ?? "deep";
   if (mode !== "quick" && mode !== "deep") fail("--mode must be quick or deep");
   const format = (values.format as string | undefined) ?? "md";
@@ -266,6 +271,9 @@ function cmdAudit(args: string[]): void {
     const merchant = values.merchant ? readFileSync(values.merchant as string, "utf8") : undefined;
     if (values.access) ingestAccessReport(store, siteId, readFileSync(values.access as string, "utf8"));
     if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
+    if (values.images) ingestImageReport(store, siteId, readFileSync(values.images as string, "utf8"));
+    if (values["bing-links"]) ingestBingLinks(store, siteId, readFileSync(values["bing-links"] as string, "utf8"));
+    if (values["cc-rank"]) ingestCommonCrawlRank(store, siteId, readFileSync(values["cc-rank"] as string, "utf8"));
     deriveCrawlObservations(store, siteId, main.id);
     feedSearchInputs(store, siteId, origin, values as FeedValues);
     const gsc = (values.gsc as string[] | undefined) ?? [];

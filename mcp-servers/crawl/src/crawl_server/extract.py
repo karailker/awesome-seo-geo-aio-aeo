@@ -20,6 +20,10 @@ from crawl_server.readability import prose_counts
 
 _WHITESPACE = re.compile(r"\s+")
 MAX_LINKS = 1000  # per page, keeps one record bounded
+MAX_IMAGES = 100
+MAX_ANCHORS = 300
+MAX_ANCHOR_TEXT = 100
+_MODERN_IMAGE = re.compile(r"image/(avif|webp)|\.(avif|webp)(\?|\s|,|$)", re.IGNORECASE)
 _HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 _NON_CONTENT = "script, style, noscript, template"
 # Cut from the source text, not the parsed tree: a <div> inside <noscript> in <head> (a common tracking pixel) makes
@@ -62,8 +66,11 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
             headings.append({"level": int(node.tag[1]), "text": text})
 
     jsonld_errors = jsonld_syntax_errors(tree)  # before scripts are removed below
-    signals = page_signals(tree, HTMLParser(_NOSCRIPT.sub("", html)).css("img"))
+    images = HTMLParser(_NOSCRIPT.sub("", html)).css("img")
+    signals = page_signals(tree, images)
+    signals["images"]["list"] = image_list(images, _base_url(tree, url))
     signals["links"] = internal_links(tree, url)
+    signals["anchors"] = content_anchors(tree, url)
     signals["doc"] = document_facts(html, tree, url)
     # Lengths in characters, measured here so reports never estimate them by eye.
     signals["title_length"] = len(title) if title else None
@@ -149,20 +156,70 @@ def page_signals(tree: HTMLParser, images: list[Any]) -> dict[str, Any]:
     }
 
 
+def _base_url(tree: HTMLParser, url: str) -> str:
+    return urljoin(url, _attr(tree.css_first("base[href]"), "href") or "")
+
+
+def image_list(images: list[Any], base: str) -> list[dict[str, Any]]:
+    """Each image as written: resolved address, size attributes, loading, alt (null when absent) and whether a
+    <picture> offers it as AVIF or WebP. A placeholder data: URL gives way to data-src."""
+    listed = []
+    for node in images:
+        src = next((v for v in (_attr(node, "src"), _attr(node, "data-src")) if v and not v.startswith("data:")), None)
+        if src is None:
+            continue
+        parent = node.parent
+        sources = parent.css("source") if parent is not None and parent.tag == "picture" else []
+        attributes = node.attributes
+        try:
+            absolute = urljoin(base, src)
+        except ValueError:
+            continue
+        listed.append(
+            {
+                "src": absolute,
+                "width": _attr(node, "width"),
+                "height": _attr(node, "height"),
+                "loading": _attr(node, "loading"),
+                "alt": (attributes.get("alt") or "").strip() if "alt" in attributes else None,
+                "modern": any(_MODERN_IMAGE.search(f'{_attr(s, "type") or ""} {_attr(s, "srcset") or ""}') for s in sources),
+            }
+        )
+    return listed[:MAX_IMAGES]
+
+
+def _same_host_target(node: Any, base: str, host: str) -> str | None:
+    """The link's address without its fragment when it stays on this host (www ignored), else None."""
+    try:
+        target = urlsplit(urljoin(base, _attr(node, "href") or ""))
+        same = target.scheme in ("http", "https") and (target.hostname or "").removeprefix("www.") == host
+    except ValueError:  # malformed href, for example a broken IPv6 host
+        return None
+    return urlunsplit(target._replace(path=target.path or "/", fragment="")) if same else None
+
+
 def internal_links(tree: HTMLParser, url: str) -> list[str]:
     """Unique same-host links (www ignored), fragments removed, in document order."""
-    base = urljoin(url, _attr(tree.css_first("base[href]"), "href") or "")
+    base = _base_url(tree, url)
     host = (urlsplit(url).hostname or "").removeprefix("www.")
-    found: dict[str, None] = {}
+    found = dict.fromkeys(_same_host_target(node, base, host) for node in tree.css("a[href]"))
+    return [link for link in found if link][:MAX_LINKS]
+
+
+def content_anchors(tree: HTMLParser, url: str) -> list[list[str]]:
+    """Unique [target, text] pairs of the same-host links outside header, navigation, footer and aside."""
+    base = _base_url(tree, url)
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    found: dict[tuple[str, str], None] = {}
     for node in tree.css("a[href]"):
-        try:
-            target = urlsplit(urljoin(base, _attr(node, "href") or ""))
-            same = target.scheme in ("http", "https") and (target.hostname or "").removeprefix("www.") == host
-        except ValueError:  # malformed href, for example a broken IPv6 host
+        if in_chrome(node):
             continue
-        if same:
-            found[urlunsplit(target._replace(path=target.path or "/", fragment=""))] = None
-    return list(found)[:MAX_LINKS]
+        image = node.css_first("img")
+        text = _WHITESPACE.sub(" ", node.text()).strip() or _attr(node, "aria-label") or _attr(image, "alt") or ""
+        target = _same_host_target(node, base, host)
+        if target and text:
+            found[(target, text[:MAX_ANCHOR_TEXT])] = None
+    return [list(pair) for pair in found][:MAX_ANCHORS]
 
 
 def jsonld_syntax_errors(tree: HTMLParser) -> int:

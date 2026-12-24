@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { bingDate } from "./bing.js";
-import { pageStats, searchStats, submitUrl, urlInfo } from "./tools.js";
+import { inboundLinks, pageStats, searchStats, submitUrl, urlInfo } from "./tools.js";
 
 const live = JSON.parse(readFileSync(new URL("../tests/fixtures/bing-live.json", import.meta.url), "utf8"));
 const KEY = "bing-test-key-value-0001";
@@ -136,5 +136,38 @@ describe("Bing tools", () => {
     const r = await submitUrl({ site: "https://example.com/", url: "https://example.com/a" }, env, impl);
 
     expect(r).toMatchObject({ ok: true, data: { submitted: true } });
+  });
+});
+
+describe("Bing inbound links", () => {
+  const site = "https://example.com/";
+
+  it("reads the linked pages and the sources of the most linked ones into one JSONL line", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "bing-links-"));
+    const { impl, calls } = fake({
+      GetLinkCounts: { Links: [{ Url: `${site}a`, Count: 2 }, { Url: `${site}b`, Count: 9 }], TotalPages: 3 },
+      GetUrlLinks: { Details: [{ Url: "https://other.example/x", AnchorText: "widgets" }], TotalPages: 1 },
+    });
+
+    const r = await inboundLinks({ site, output_path: "bing/links.jsonl", max_targets: 1 }, { ...env, AWESOME_SEO_DATA_DIR: dir }, impl);
+
+    const line = JSON.parse(readFileSync(join(dir, "bing/links.jsonl"), "utf8").trim()) as Record<string, unknown>;
+    expect(line).toMatchObject({ site, total_pages: 3, targets: [{ url: `${site}b`, count: 9, sources: [{ url: "https://other.example/x", anchor: "widgets" }] }, { url: `${site}a`, count: 2, sources: null }] });
+    expect(calls.filter((c) => c.includes("GetUrlLinks"))).toHaveLength(1);
+    expect(r.ok).toBe(true);
+    expect(r.warnings.join(" ")).toContain("1 of 3");
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("writes an empty result when Bing knows no links, and needs the key", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "bing-links-"));
+    const { impl } = fake({ GetLinkCounts: { Links: [], TotalPages: 0 } });
+
+    await inboundLinks({ site, output_path: "bing/links.jsonl" }, { ...env, AWESOME_SEO_DATA_DIR: dir }, impl);
+    const missing = await inboundLinks({ site }, {} as NodeJS.ProcessEnv, impl);
+
+    expect(JSON.parse(readFileSync(join(dir, "bing/links.jsonl"), "utf8").trim())).toMatchObject({ total_pages: 0, targets: [] });
+    expect(missing.errors[0]?.code).toBe("AUTH_MISSING");
+    rmSync(dir, { recursive: true, force: true });
   });
 });

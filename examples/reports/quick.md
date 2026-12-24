@@ -65,6 +65,7 @@
 
 ## Missing data
 - (technical) No page was rendered in a browser, so content added only by scripts is not checked.
+- (technical) Image sizes, formats and broken images were not checked (no image result given).
 - (technical) 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.
 - (geo) Readability was not judged on 8 page(s): no Turkish or English language declared, or under 100 words of paragraph text.
 - (seo) Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date.
@@ -220,14 +221,31 @@
 - Links without text: 0.
 - none
 
+## Images
+- Sizes and formats: not checked.
+- Images over 200,000 bytes: 0.
+- none
+- JPEG, PNG or GIF over 50,000 bytes with no AVIF or WebP: 0.
+- none
+- Image URLs that answer 404 or 410: 0.
+- none
+- Alt text that is a file name: 0.
+- none
+
 ## Internal links
 - Links read from 8 page(s).
 - Linked URLs that return an error: 1.
 - http://demo.local/pages/not-found.html — 404, linked from http://demo.local/pages/broken-link.html [row]
+- Pages linked from content on 3 or more pages: 0, of which with a single anchor text: 0.
 - Orphan pages: 0.
 - none
 - Pages more than 3 clicks from the home page (project-defined): 0.
 - none
+
+## Inbound links
+- Partial views of the web: a link missing here can still exist.
+- Bing inbound links: not checked.
+- Common Crawl rank: not checked (opt-in).
 
 ## Transport and security
 - not checked (no transport result given).
@@ -242,6 +260,7 @@
 
 ## Missing data
 - No page was rendered in a browser, so content added only by scripts is not checked.
+- Image sizes, formats and broken images were not checked (no image result given).
 - 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.
 
 ---

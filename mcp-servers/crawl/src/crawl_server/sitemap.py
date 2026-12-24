@@ -78,7 +78,7 @@ class Fetcher:
     def slow_down(self, host: str, step: float) -> None:
         self.extra_delay[host] = min(self.extra_delay.get(host, 0.0) + step, MAX_EXTRA_DELAY_SECONDS)
 
-    def get(self, url: str, follow_redirects: bool = True, accept: str | None = None) -> httpx.Response:
+    def get(self, url: str, follow_redirects: bool = True, accept: str | None = None, method: str = "GET") -> httpx.Response:
         host = urlsplit(url).netloc
         last = self._last_request.get(host)
         if last is not None:
@@ -86,9 +86,11 @@ class Fetcher:
             if wait > 0:
                 time.sleep(wait)
         self._last_request[host] = time.monotonic()
-        return self._client.get(
+        return self._client.request(
+            method,
             url,
-            headers={"User-Agent": user_agent(), **({"Accept": accept} if accept else {})},
+            # HEAD asks for the size of the file itself, so no transfer compression.
+            headers={"User-Agent": user_agent(), **({"Accept": accept} if accept else {}), **({"Accept-Encoding": "identity"} if method == "HEAD" else {})},
             timeout=REQUEST_TIMEOUT_SECONDS,
             follow_redirects=follow_redirects,
         )

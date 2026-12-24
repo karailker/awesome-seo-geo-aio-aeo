@@ -58,6 +58,24 @@ score together with Missing data. A quick check scores a sample only.
 
 Judged for pages that list alternates, on crawled targets only: invalid codes, a page that does not list itself, missing return links, alternates that fail or redirect, and canonical conflicts (the page or an alternate names another URL as canonical; a query variant pointing at the page without the query is not counted). A page listing two or more languages without `x-default` is reported at information level, because `x-default` is optional.
 
+## Images
+
+All project-defined. An image is counted once, however many pages show it; tracking pixels (1 by 1 or 0 by 0) are left out. Sizes and types come from one HEAD request per image (`crawl_check_images`, up to `image_cap`, default 100), so images past the cap are unknown and the report says so.
+
+- `technical-img-broken` (medium): the URL answers 404 or 410.
+- `technical-img-large` (low): over 200,000 bytes.
+- `technical-img-legacy` (information): JPEG, PNG or GIF over 50,000 bytes that no `<picture>` offers as AVIF or WebP. The request accepts AVIF and WebP, so a server that negotiates the format is not reported.
+- `technical-img-alt-filename` (information): alt text that is a file name, or a camera or screenshot default. An empty `alt` marks decoration and is not reported.
+
+## Links and query clusters
+
+All project-defined.
+
+- Anchor texts are listed for pages that 3 or more crawled pages link from their content (header, navigation, footer and aside left out). One repeated wording is not reported as a problem.
+- Query clusters: words of a query without question and filler words, a final "s" dropped, cut to five letters (enough for Turkish endings). A query joins a cluster when the Jaccard overlap with its first query is at least 0.6.
+- `gsc-query-cannibalisation` (inferred): a cluster with at least 10 clicks in which two or more pages each have 20% or more of them. Brand queries are left out.
+- Inbound links (Bing Webmaster) and the Common Crawl web graph position are listed, not judged.
+
 ## Content and intent
 
 All of these are project-defined and none is a ranking factor.

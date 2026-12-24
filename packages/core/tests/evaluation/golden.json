@@ -46,6 +46,10 @@
       { "key": "https://golden.example/e", "clicks": 0, "impressions": 80, "ctr": 0, "position": 4 }
     ],
     "pageQueries": [
+      {"page": "https://golden.example/blog/guide-a", "query": "blue gadget guide", "clicks": 8, "impressions": 90, "ctr": 0.08888888888888889, "position": 5},
+      {"page": "https://golden.example/blog/guide-b", "query": "blue gadgets guide", "clicks": 6, "impressions": 70, "ctr": 0.08571428571428572, "position": 5},
+      {"page": "https://golden.example/blog/lamp-a", "query": "green lamp guide", "clicks": 90, "impressions": 400, "ctr": 0.225, "position": 5},
+      {"page": "https://golden.example/blog/lamp-b", "query": "green lamp guide", "clicks": 5, "impressions": 60, "ctr": 0.08333333333333333, "position": 5},
       {"page": "https://golden.example/blog/no-date", "query": "widget", "note": "true negative: a page-and-query row is not a page total, so it is no zero-click page", "clicks": 0, "impressions": 200, "ctr": 0, "position": 30},
       {"page": "https://golden.example/blog/complete", "query": "buy widget", "note": "an article that mostly gets buying queries", "clicks": 0, "impressions": 80, "ctr": 0, "position": 5},
       {"page": "https://golden.example/blog/complete", "query": "how to use a widget", "clicks": 1, "impressions": 20, "ctr": 0.05, "position": 5},
@@ -63,6 +67,7 @@
   },
   "technical": {
     "pages": [
+      {"path": "/gallery", "note": "images: one large JPEG, one old PNG, one PNG offered as WebP too (true negative), a small PNG (true negative), a tracking pixel (ignored), one gone, one with a file name as alt text", "signals": {"images": {"total": 7, "missing_alt": 0, "missing_dimensions": 0, "list": [{"src": "https://golden.example/img/big.jpg", "width": "800", "height": "600", "loading": null, "alt": "A boat", "modern": false}, {"src": "https://golden.example/img/old.png", "width": "800", "height": "600", "loading": null, "alt": "A boat", "modern": false}, {"src": "https://golden.example/img/both.png", "width": "800", "height": "600", "loading": null, "alt": "A boat", "modern": true}, {"src": "https://golden.example/img/small.png", "width": "800", "height": "600", "loading": null, "alt": "logo", "modern": false}, {"src": "https://golden.example/img/pixel.gif", "width": "1", "height": "1", "loading": null, "alt": "pixel.gif", "modern": false}, {"src": "https://golden.example/img/gone.jpg", "width": "800", "height": "600", "loading": null, "alt": "A boat", "modern": false}, {"src": "https://golden.example/img/DSC_0042.jpg", "width": "800", "height": "600", "loading": null, "alt": "DSC_0042.jpg", "modern": false}]}}},
       { "path": "/ileti%C5%9Fim", "note": "true negative: canonical differs only in percent-escape case; uppercase hex in an escape is not uppercase in the path", "canonical": "/ileti%c5%9fim" },
       { "path": "/p", "note": "the page its variants point to", "title": "Product page with a long enough title" },
       { "path": "/p?variant=1", "note": "true negative: query variant whose canonical is the page without the query", "canonical": "/p", "title": "Product page with a long enough title" },
@@ -109,7 +114,8 @@
       {"path": "/hl/pt/page", "note": "lists alternates and points the canonical at another page", "canonical": "/p", "hreflang": [["it", "/hl/it/page"], ["pt", "/hl/pt/page"], ["x-default", "/hl/it/page"]]},
       {"path": "/p?variant=2", "note": "true negative: a query variant with alternates is expected to point at the page without the query", "canonical": "/p", "title": "Product page with a long enough title", "hreflang": [["de", "/p?variant=2"]]}
     ],
-    "expected": {
+    "images": [{"url": "https://golden.example/img/big.jpg", "status": 200, "bytes": 350000, "contentType": "image/jpeg"}, {"url": "https://golden.example/img/old.png", "status": 200, "bytes": 80000, "contentType": "image/png"}, {"url": "https://golden.example/img/both.png", "status": 200, "bytes": 90000, "contentType": "image/png"}, {"url": "https://golden.example/img/small.png", "status": 200, "bytes": 4000, "contentType": "image/png"}, {"url": "https://golden.example/img/pixel.gif", "status": 200, "bytes": 90000, "contentType": "image/gif"}, {"url": "https://golden.example/img/gone.jpg", "status": 404, "bytes": null, "contentType": "text/html"}, {"url": "https://golden.example/img/DSC_0042.jpg", "status": 200, "bytes": 30000, "contentType": "image/webp"}],
+    "expected": {"technical-img-large": 1, "technical-img-legacy": 2, "technical-img-broken": 1, "technical-img-alt-filename": 1, 
       "technical-ai-directive": 1,
       "technical-anchor-generic": 1,
       "technical-canonical-differs": 3,
@@ -160,6 +166,7 @@
       "aio-llms-txt": ["SITE"]
     },
     "seo": {
+      "gsc-query-cannibalisation": ["https://golden.example/blog/guide-a", "https://golden.example/blog/guide-b"],
       "gsc-intent-mismatch": ["https://golden.example/blog/complete"],
       "gsc-zero-click-pages": ["https://golden.example/a", "https://golden.example/b", "https://golden.example/e"],
       "gsc-striking-distance-queries": ["q one", "q two", "q five"]

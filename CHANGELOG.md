@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Query clusters from Search Console and a finding for clusters whose clicks several pages share; anchor texts of much linked pages in the technical report.
+- Inbound links: `bing_inbound_links` and, only on request, `crawl_common_crawl_rank` (Common Crawl web graph position).
+- Image checks: a new `crawl_check_images` tool asks each image for its size and type, and the technical report lists large, gone and old-format images and alt text that is a file name. Needs a new crawl and `--images`.
+
 ## [0.2.18] - 2026-12-24
 
 ### Added

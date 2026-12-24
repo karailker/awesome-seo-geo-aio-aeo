@@ -393,3 +393,23 @@ describe("template groups", () => {
     expect(section(report, "Missing data")).toContain("Template groups: the crawl covers only part");
   });
 });
+
+describe("anchor texts", () => {
+  const linking = (path: string, anchors: [string, string][]) => record(`${ORIGIN}${path}`, { run_id: "anchor-run", signals: { anchors } });
+
+  it("lists how many texts the content links of a much linked page use, without a finding", () => {
+    ingestCrawlJsonl(store, SITE_ID, [
+      linking("/1", [[`${ORIGIN}/x`, "Widgets"], [`${ORIGIN}/y`, "Prices"]]),
+      linking("/2", [[`${ORIGIN}/x`, "widgets"], [`${ORIGIN}/y`, "Price list"]]),
+      linking("/3", [[`${ORIGIN}/x`, "Widgets"], [`${ORIGIN}/y`, "Prices"], [`${ORIGIN}/z`, "Once"]]),
+    ].join("\n"), null);
+
+    const { report, facts } = buildTechnicalAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "anchor-run" });
+
+    expect(report).toContain("- Pages linked from content on 3 or more pages: 2, of which with a single anchor text: 1.");
+    expect(report).toContain(`- ${ORIGIN}/x — linked from 3 page(s) with 1 text(s): "Widgets"`);
+    expect(report).toContain(`- ${ORIGIN}/y — linked from 3 page(s) with 2 text(s): "Prices", "Price list"`);
+    expect(report).not.toContain(`${ORIGIN}/z —`);
+    expect(facts.some((f) => f.id.includes("anchor-text"))).toBe(false);
+  });
+});

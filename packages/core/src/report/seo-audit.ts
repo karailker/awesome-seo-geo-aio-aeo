@@ -1,5 +1,6 @@
 // SEO audit report for one period, Search Console only (ROADMAP P3). English output.
 // Every finding cites observation ids; findings that fail the evidence gate are dropped and listed.
+import { cannibalisation, CLUSTER_MIN_CLICKS, clusterQueries, PAGE_SHARE } from "../analysis/clusters.js";
 import { validateFindings, type Finding } from "../analysis/evidence.js";
 import type { AuditResult } from "./geo-audit.js";
 import { reconcileSitemapWith, SOURCE_LABEL, type Reconciliation, type SearchSource } from "../analysis/reconcile.js";
@@ -29,7 +30,7 @@ type Cell = { id: string; value: number };
 type Entity = Partial<Record<"clicks" | "impressions" | "ctr" | "position", Cell>>;
 
 // A page-and-query row: what one query brought to one page. It is not a page total.
-type PageQuery = { id: string; page: string; query: string; impressions: number };
+type PageQuery = { id: string; page: string; query: string; impressions: number; clicks: number };
 
 function loadEntities(store: Store, input: ReportInput): { pages: Map<string, Entity>; queries: Map<string, Entity>; pageQueries: PageQuery[]; rowCount: number; lastCollected: string | null } {
   const rows = store.sqlite
@@ -51,11 +52,13 @@ function loadEntities(store: Store, input: ReportInput): { pages: Map<string, En
   const pages = new Map<string, Entity>();
   const queries = new Map<string, Entity>();
   const pageQueries: PageQuery[] = [];
+  const pageQueryClicks = new Map<string, number>();
   let lastCollected: string | null = null;
   for (const row of rows) {
     if (lastCollected === null || row.collectedAt > lastCollected) lastCollected = row.collectedAt;
     if (row.entityType === "page" && row.query !== null) {
-      if (row.metric === "impressions") pageQueries.push({ id: row.id, page: row.entityId, query: row.query, impressions: row.value });
+      if (row.metric === "impressions") pageQueries.push({ id: row.id, page: row.entityId, query: row.query, impressions: row.value, clicks: 0 });
+      if (row.metric === "clicks") pageQueryClicks.set(`${row.entityId}\n${row.query}`, row.value);
       continue;
     }
     const target = row.entityType === "page" ? pages : row.entityType === "query" ? queries : null;
@@ -64,6 +67,7 @@ function loadEntities(store: Store, input: ReportInput): { pages: Map<string, En
     entity[row.metric] = { id: row.id, value: row.value };
     target.set(row.entityId, entity);
   }
+  for (const row of pageQueries) row.clicks = pageQueryClicks.get(`${row.page}\n${row.query}`) ?? 0;
   return { pages, queries, pageQueries, rowCount: rows.length, lastCollected };
 }
 
@@ -121,6 +125,36 @@ function schemaTypes(store: Store, siteId: string): Map<string, string[]> {
 }
 
 // Query classes come from keyword lists (inferred); a page's class from its schema type or path. Project-defined.
+function clusterSection(input: ReportInput, pageQueries: PageQuery[]): { lines: string[]; finding: Finding | null } {
+  if (pageQueries.length === 0) return { lines: [], finding: null };
+  const brand = input.brandTerms?.length ? input.brandTerms : [brandOf(input.origin)];
+  const clusters = clusterQueries(pageQueries.map((r) => ({ query: r.query, impressions: r.impressions })));
+  const shared = cannibalisation(pageQueries, brand);
+  const lines = [
+    "## Query clusters",
+    `- Queries with page data grouped by the words they share: ${clusters.length} cluster(s) from ${new Set(pageQueries.map((r) => r.query)).size} queries, ${clusters.filter((c) => c.length > 1).length} with more than one wording.`,
+    `- Clusters whose clicks two or more pages share (at least ${CLUSTER_MIN_CLICKS} clicks, ${PAGE_SHARE * 100}% or more each; brand queries left out): ${shared.length}.`,
+    ...shared.slice(0, LIST_CAP).map((c) => `- "${c.head}" (${c.queries.length} wording(s), ${c.clicks} clicks): ${c.pages.map((p) => `${p.page} ${p.clicks}`).join("; ")}`),
+    "",
+  ];
+  const ids = shared.flatMap((c) => {
+    const queries = new Set(c.queries);
+    const pages = new Set(c.pages.map((p) => p.page));
+    return pageQueries.filter((r) => queries.has(r.query) && pages.has(comparableUrl(r.page))).map((r) => r.id);
+  });
+  const finding: Finding | null = shared.length === 0 ? null : {
+    id: "gsc-query-cannibalisation",
+    title: `${shared.length} query cluster(s) whose clicks several pages share`,
+    severity: "low",
+    confidence: "low",
+    basis: "inferred",
+    description: "Two or more pages answer the same question and split its clicks. This can be intended (different languages or products); check each cluster by hand.",
+    affectedCount: shared.length,
+    evidenceIds: ids.slice(0, 400),
+  };
+  return { lines, finding };
+}
+
 function intentSection(store: Store, input: ReportInput, queries: Map<string, Entity>, pageQueries: PageQuery[]): { lines: string[]; finding: Finding | null; missing: string[] } {
   if (queries.size === 0 && pageQueries.length === 0) return { lines: [], finding: null, missing: [] };
   const brand = input.brandTerms?.length ? input.brandTerms : [brandOf(input.origin)];
@@ -207,7 +241,8 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
 
   const traffic = ga4TrafficSection(store, input);
   const intent = intentSection(store, input, queries, pageQueries);
-  const candidates = [...(gscAvailable ? findingsFrom(pages, queries) : []), ...(intent.finding ? [intent.finding] : []), ...(traffic.aiFinding ? [traffic.aiFinding] : [])];
+  const clustered = clusterSection(input, pageQueries);
+  const candidates = [...(gscAvailable ? findingsFrom(pages, queries) : []), ...(intent.finding ? [intent.finding] : []), ...(clustered.finding ? [clustered.finding] : []), ...(traffic.aiFinding ? [traffic.aiFinding] : [])];
   const { valid, problems } = validateFindings(store, input.siteId, candidates);
   const recons: Reconciliation[] = (["gsc", "bing", "yandex"] as SearchSource[]).map((src) => reconcileSitemapWith(store, input.siteId, src, input.periodStart, input.periodEnd));
   const recon = recons[0]!;
@@ -265,7 +300,7 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
   }
 
   sections.push(
-    ...intent.lines,
+    ...intent.lines, ...clustered.lines,
     ...traffic.lines,
     "",
     "## Sitemap and search reconciliation",
