@@ -261,3 +261,15 @@ def test_home_page_links_stop_at_the_url_cap(tmp_path):
 
     assert result["data"]["urlCount"] == 1
     assert len(read_jsonl(out)) == 1
+
+
+def test_a_list_that_cannot_show_removals_is_marked_partial(tmp_path):
+    client = serve({f"{BASE}/plain.xml": (200, fixture_bytes("plain.xml")), f"{BASE}/": (200, HOME_HTML)})
+
+    discover_sitemap(f"{BASE}/plain.xml", tmp_path / "full.jsonl", client=client)
+    discover_sitemap(f"{BASE}/plain.xml", tmp_path / "capped.jsonl", url_cap=1, client=client)
+    discover_origin(ROOT_URL, tmp_path / "home.jsonl", client=serve({f"{BASE}/": (200, HOME_HTML)}))
+
+    assert not any("partial" in row for row in read_jsonl(tmp_path / "full.jsonl"))
+    assert all(row["partial"] is True for row in read_jsonl(tmp_path / "capped.jsonl"))
+    assert all(row["partial"] is True for row in read_jsonl(tmp_path / "home.jsonl"))

@@ -25,6 +25,7 @@ from crawl_server.render import RENDER_WARNING
 from crawl_server.sitemap import (
     DATA_DIR_ENV,
     DEFAULT_URL_CAP,
+    MAX_DISCOVERY_CAP,
     MAX_URL_CAP,
     discover_origin,
     discover_sitemap,
@@ -100,13 +101,14 @@ def crawl_discover_sitemap(
     sitemap_url: str, output_path: str, url_cap: int = DEFAULT_URL_CAP
 ) -> dict[str, Any]:
     """Resolve a sitemap or sitemap index (gzip ok). Writes one JSONL line per URL to output_path,
-    a path relative to the data directory (AWESOME_SEO_DATA_DIR, default ./data). Max 500 URLs by default.
+    a path relative to the data directory (AWESOME_SEO_DATA_DIR, default ./data). Max 500 URLs by default,
+    up to 50000.
     Pass the site root (https://host/) to read robots.txt Sitemap lines first, then /sitemap.xml, then same-origin home page links.
     """
     if urlsplit(sitemap_url).scheme not in ("http", "https"):
         return _invalid("sitemap_url must be an http(s) URL")
-    if not 1 <= url_cap <= MAX_URL_CAP:
-        return _invalid(f"url_cap must be between 1 and {MAX_URL_CAP}")
+    if not 1 <= url_cap <= MAX_DISCOVERY_CAP:
+        return _invalid(f"url_cap must be between 1 and {MAX_DISCOVERY_CAP}")
     try:
         target = resolve_output_path(output_path)
     except ValueError as exc:
@@ -139,6 +141,7 @@ def crawl_fetch_pages(
     url_cap: int = DEFAULT_URL_CAP,
     store_raw_html: bool = False,
     render: bool = False,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Fetch the URLs in a discovery JSONL (field `url`), one at a time. Follows and records redirects;
     checks robots.txt at every hop; 1 request per second per host; identifiable User-Agent.
@@ -146,6 +149,8 @@ def crawl_fetch_pages(
     Both paths are relative to the data directory. render=true loads each page in headless Chrome so
     JavaScript-added markup (for example FAQPage JSON-LD) is extracted; Chrome also fetches the page's
     scripts and styles, which the per-host rate limit does not cover. Requires Chrome (CHROME_PATH).
+    One call runs at most 30 minutes. data.remaining says how many URLs are left (time limit, rate limit or a
+    cut-off call): call again with the same paths, url_cap and render, and resume=true. The run keeps its runId.
     """
     if not 1 <= url_cap <= MAX_URL_CAP:
         return _invalid(f"url_cap must be between 1 and {MAX_URL_CAP}")
@@ -158,7 +163,7 @@ def crawl_fetch_pages(
         return _invalid("input_path has no http(s) URLs")
     data_dir = Path(os.environ.get(DATA_DIR_ENV, "data")).resolve()
     with httpx.Client() as client:
-        result = crawl_pages(source_urls, target, data_dir, client, want_raw=store_raw_html, render=render)
+        result = crawl_pages(source_urls, target, data_dir, client, want_raw=store_raw_html, render=render, resume=resume)
     if render:
         result["warnings"] = [*result["warnings"], RENDER_WARNING]
     return result

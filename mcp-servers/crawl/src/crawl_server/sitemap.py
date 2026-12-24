@@ -28,7 +28,8 @@ from crawl_server import __version__
 from crawl_server import signature
 
 DEFAULT_URL_CAP = 500
-MAX_URL_CAP = 10_000
+MAX_URL_CAP = 10_000  # pages fetched in one run
+MAX_DISCOVERY_CAP = 50_000  # URLs listed from the sitemaps; a large site is then sampled (awesome-seo sample-urls)
 MAX_DEPTH = 3
 MAX_SITEMAP_BYTES = 50 * 1024 * 1024  # decompressed size limit (zip-bomb guard)
 REQUEST_TIMEOUT_SECONDS = 20.0
@@ -288,8 +289,10 @@ def discover_sitemap(
     if root_ok:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with output_path.open("w", encoding="utf-8") as handle:
+            # A list cut by the cap or by a failed child sitemap cannot show that a URL was removed (awesome-seo monitor).
+            partial = {"partial": True} if errors or counters["capped"] else {}
             for entry in entries:
-                line = {"run_id": run_id, "collected_at": collected_at, **entry}
+                line = {"run_id": run_id, "collected_at": collected_at, **entry, **partial}
                 handle.write(json.dumps(line, ensure_ascii=False) + "\n")
 
     return {
@@ -363,7 +366,7 @@ def discover_home_links(
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with output_path.open("w", encoding="utf-8") as handle:
             for url in found:
-                line = {"run_id": run_id, "collected_at": collected_at, "url": url, "lastmod": None, "sitemap_url": home}
+                line = {"run_id": run_id, "collected_at": collected_at, "url": url, "lastmod": None, "sitemap_url": home, "partial": True}
                 handle.write(json.dumps(line, ensure_ascii=False) + "\n")
     return {
         "ok": ok,

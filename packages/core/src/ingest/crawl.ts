@@ -1,6 +1,8 @@
 // Ingests crawl_fetch_pages JSONL into crawl_runs and crawl_results (ROADMAP P4).
-// One transaction per run. A run_id that is already stored is skipped, so re-running is safe.
+// One transaction per run. A run_id that is already stored only gains what is new (a resumed crawl): URLs it did
+// not hold, and rows that were rate limited or not requested. So re-running is safe.
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { crawlResults, crawlRuns } from "../db/schema.js";
 import { assertNotAnotherSite, upsertPage, withTransaction, type Store } from "../db/store.js";
@@ -8,6 +10,7 @@ import { normalizeUrl } from "../domain.js";
 import { parseJsonl } from "./jsonl.js";
 
 const INFORMATIONAL_CODES = ["NOT_HTML"];
+const UNFINISHED_CODES = ["RATE_LIMITED", "NOT_REQUESTED"]; // same list as the crawler's resume
 
 const CrawlLineSchema = z.object({
   run_id: z.string().min(1),
@@ -54,7 +57,10 @@ export function ingestCrawlJsonl(store: Store, siteId: string, jsonl: string, js
   assertNotAnotherSite(store, siteId, rows.map((r) => r.url));
 
   const existing = store.sqlite.prepare("SELECT 1 FROM crawl_runs WHERE id = ?").get(runId);
-  if (existing !== undefined) return { ...base, alreadyIngested: true };
+  if (existing !== undefined) {
+    const added = addResumed(store, siteId, runId, rows);
+    return { ...base, ingested: added, alreadyIngested: added === 0 };
+  }
 
   const fetchedTimes = rows.map((r) => r.fetched_at).sort();
   // NOT_HTML is informational: the URL was fetched, so it does not make the run partial.
@@ -82,6 +88,38 @@ export function ingestCrawlJsonl(store: Store, siteId: string, jsonl: string, js
   });
 
   return { ...base, ingested: rows.length, alreadyIngested: false };
+}
+
+function addResumed(store: Store, siteId: string, runId: string, rows: CrawlLine[]): number {
+  const stored = new Map(
+    (store.sqlite
+      .prepare("SELECT p.url AS url, r.id AS id, r.errors_json AS errors FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ?")
+      .all(runId) as { url: string; id: string; errors: string | null }[]).map((r) => [r.url, r]),
+  );
+  const unfinished = (errors: { code: string }[]) => errors.some((e) => UNFINISHED_CODES.includes(e.code));
+  let added = 0;
+  withTransaction(store, () => {
+    for (const row of rows) {
+      const url = normalizeUrl(row.url);
+      const old = stored.get(url);
+      if (old && (unfinished(row.errors) || !unfinished(JSON.parse(old.errors ?? "[]")))) continue;
+      const result = toResult(row, runId, pageFor(store, siteId, url, row.fetched_at));
+      if (old) store.db.update(crawlResults).set({ ...result, id: old.id }).where(eq(crawlResults.id, old.id)).run();
+      else store.db.insert(crawlResults).values(result).run();
+      added++;
+    }
+    if (added === 0) return;
+    const all = store.sqlite.prepare("SELECT fetched_at AS at, errors_json AS errors FROM crawl_results WHERE run_id = ?").all(runId) as {
+      at: string; errors: string | null;
+    }[];
+    const failed = all.some((r) => (JSON.parse(r.errors ?? "[]") as { code: string }[]).some((e) => !INFORMATIONAL_CODES.includes(e.code)));
+    store.db
+      .update(crawlRuns)
+      .set({ urlCount: all.length, status: failed ? "partial" : "completed", finishedAt: all.map((r) => r.at).sort().at(-1) as string })
+      .where(eq(crawlRuns.id, runId))
+      .run();
+  });
+  return added;
 }
 
 // Existing pages keep their source and lastmod (the sitemap owns lastmod); crawl only bumps lastSeenAt.

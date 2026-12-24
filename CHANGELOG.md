@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `/seo-monitor` and `awesome-seo monitor`: alerts for a new noindex, status and canonical changes, URLs dropped from the sitemap, lost Search Console impressions and CrUX field regressions, compared with the last run. Thresholds in the `monitor` block of `awesome-seo.json`; scheduling is documented in `docs/MONITORING.md`, not installed.
+- `awesome-seo sample-urls`: for a sitemap larger than the URL cap, a crawl sample that takes URLs from every template group.
+- `crawl_fetch_pages` takes `resume: true`: a cut-off run keeps its id and requests only what is left, and ingesting it again adds only what is new. `data.remaining` says how many URLs are left.
+
+### Changed
+- The crawler lists up to 50,000 sitemap URLs (a run still fetches at most 10,000), and the commands list the whole sitemap.
+- A sitemap list cut short and a truncated Search Console result are now marked in the saved file.
+
 ## [0.2.21] - 2026-12-24
 
 ### Added

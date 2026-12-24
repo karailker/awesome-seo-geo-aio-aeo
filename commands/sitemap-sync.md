@@ -13,7 +13,7 @@ If `awesome-seo.json` lists several sites, follow "Several sites" in `${CLAUDE_P
 4. Call the MCP tool `mcp__plugin_awesome-seo_crawl__crawl_discover_sitemap` with:
    - `sitemap_url`: the sitemap URL
    - `output_path`: `snapshots/sitemap-<UTC timestamp, e.g. 20261105T100000Z>.jsonl` (take it from `date -u +%Y%m%dT%H%M%SZ`; never write one from memory)
-   - `url_cap`: the site's `url_cap` (default 500)
+   - `url_cap`: 50000 (the whole list; the site's `url_cap` limits how many pages are fetched, not listed)
 5. If the result has `ok: false`, report the errors and stop. Do not ingest.
 6. Otherwise run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo sitemap-ingest --origin <origin> data/<output_path>`. The JSONL path is under the data directory (`data/`).
 7. Report what the tool and the ingest actually returned: URL count, sitemap count, skipped lines, every error and warning code. Do not infer values for sitemaps that failed. If a child sitemap failed, say which one.

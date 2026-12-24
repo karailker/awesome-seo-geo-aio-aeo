@@ -148,7 +148,155 @@
       "technical-url-params": 3
     }
   },
+  "monitor": {
+    "note": "Positives and true negatives for `awesome-seo monitor` with the default thresholds: values exactly on a threshold, a page not seen this time, and a value that was not observed.",
+    "before": {
+      "pages": {
+        "https://golden.example/steady": {
+          "runId": "m1",
+          "status": 200,
+          "noindex": false,
+          "canonical": "self"
+        },
+        "https://golden.example/gone": {
+          "runId": "m1",
+          "status": 200,
+          "noindex": false,
+          "canonical": "self"
+        },
+        "https://golden.example/hidden": {
+          "runId": "m1",
+          "status": 200,
+          "noindex": false,
+          "canonical": "self"
+        },
+        "https://golden.example/moved": {
+          "runId": "m1",
+          "status": 200,
+          "noindex": false,
+          "canonical": "self"
+        },
+        "https://golden.example/skipped": {
+          "runId": "m1",
+          "status": 200,
+          "noindex": false,
+          "canonical": "self"
+        }
+      },
+      "sitemap": [
+        "https://golden.example/steady",
+        "https://golden.example/gone"
+      ],
+      "gsc": {
+        "start": "2026-09-01",
+        "end": "2026-09-28",
+        "impressions": {
+          "https://golden.example/exact": 100,
+          "https://golden.example/just-under": 100,
+          "https://golden.example/at-minimum": 20,
+          "https://golden.example/below-minimum": 19
+        },
+        "complete": true
+      },
+      "crux": {
+        "https://golden.example/good-rise|PHONE": {
+          "field_lcp_p75_ms": 2000
+        },
+        "https://golden.example/on-limit|PHONE": {
+          "field_lcp_p75_ms": 2500
+        },
+        "https://golden.example/rose|PHONE": {
+          "field_inp_p75_ms": 300
+        },
+        "https://golden.example/rose-less|PHONE": {
+          "field_inp_p75_ms": 300
+        },
+        "https://golden.example/worse|PHONE": {
+          "field_cls_p75": 0.1
+        }
+      }
+    },
+    "now": {
+      "pages": {
+        "https://golden.example/steady": {
+          "runId": "m2",
+          "status": 200,
+          "noindex": false,
+          "canonical": "self"
+        },
+        "https://golden.example/gone": {
+          "runId": "m2",
+          "status": 404,
+          "noindex": null
+        },
+        "https://golden.example/hidden": {
+          "runId": "m2",
+          "status": 200,
+          "noindex": true,
+          "canonical": "self"
+        },
+        "https://golden.example/moved": {
+          "runId": "m2",
+          "status": 200,
+          "noindex": false,
+          "canonical": "other"
+        }
+      },
+      "sitemap": [
+        "https://golden.example/steady"
+      ],
+      "gsc": {
+        "start": "2026-10-01",
+        "end": "2026-10-28",
+        "impressions": {
+          "https://golden.example/exact": 20,
+          "https://golden.example/just-under": 21,
+          "https://golden.example/at-minimum": 4
+        },
+        "complete": true
+      },
+      "crux": {
+        "https://golden.example/good-rise|PHONE": {
+          "field_lcp_p75_ms": 2400
+        },
+        "https://golden.example/on-limit|PHONE": {
+          "field_lcp_p75_ms": 2500
+        },
+        "https://golden.example/rose|PHONE": {
+          "field_inp_p75_ms": 360
+        },
+        "https://golden.example/rose-less|PHONE": {
+          "field_inp_p75_ms": 359
+        },
+        "https://golden.example/worse|PHONE": {
+          "field_cls_p75": 0.11
+        }
+      }
+    }
+  },
   "expected": {
+    "monitor": {
+      "monitor-status": [
+        "https://golden.example/gone"
+      ],
+      "monitor-noindex": [
+        "https://golden.example/hidden"
+      ],
+      "monitor-canonical": [
+        "https://golden.example/moved"
+      ],
+      "monitor-sitemap": [
+        "https://golden.example/gone"
+      ],
+      "monitor-impressions": [
+        "https://golden.example/exact",
+        "https://golden.example/at-minimum"
+      ],
+      "monitor-crux": [
+        "https://golden.example/rose|PHONE",
+        "https://golden.example/worse|PHONE"
+      ]
+    },
     "geo": {
       "geo-soft-404": ["SITE"],
       "geo-entity-conflict": ["/", "/sube"],

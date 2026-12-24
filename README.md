@@ -12,6 +12,8 @@ An evidence-backed audit of one site at a time (a project can list several). Eve
 
 Needs Claude Code, Node.js 22.18 or newer, and uv. No settings file and no API keys are required for the crawl, the technical score, and the Missing data list. Search Console, GA4, Bing, Yandex, PageSpeed, CrUX, and Merchant Center turn on later: run `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth setup` in your own terminal (details in `docs/CREDENTIALS.md`).
 
+`/seo-monitor` compares a site with the last check and writes an alert file when something got worse (`docs/MONITORING.md`).
+
 A sample report from the local demo site: [`examples/reports/quick.md`](examples/reports/quick.md).
 
 ## Why evidence-first
