@@ -187,6 +187,8 @@ Done when:
 
 ## Competitive plan: VERIFY list
 
+- `VERIFY:` Bing `GetLinkCounts` and `GetUrlLinks` (`mcp-servers/bing/src/tools.ts`): method and field names. Only the empty `{Links, TotalPages}` answer was seen live (2026-12-24). Phase 3 item 3.7.
+- `VERIFY:` Common Crawl domain ranks file location and columns (`mcp-servers/crawl/src/crawl_server/commoncrawl.py`); checked against release cc-main-2026-oct-nov-dec on 2026-12-24. Phase 3 item 3.7.
 - `VERIFY:` agent readiness conventions checked by `crawl_check_access` (`mcp-servers/crawl/src/crawl_server/access.py`): `Content-Signal`, `llms-full.txt`, `Accept: text/markdown`, `rel="alternate" type="text/markdown"` and the `/.well-known` paths. Phase 3 item 3.6.
 
 - Decision (2026-12-16, owner): keep `better-sqlite3`. Revisit `node:sqlite` at Phase 4 at the earliest, as its own change with a storage migration plan.

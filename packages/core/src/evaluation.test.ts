@@ -13,6 +13,7 @@ import { buildGeoAudit } from "./report/geo-audit.js";
 import { buildSeoAudit } from "./report/seo-audit.js";
 import { buildTechnicalAudit } from "./report/technical-audit.js";
 import type { Finding } from "./analysis/evidence.js";
+import { ingestImageReport } from "./images.js";
 
 type GoldenPage = {
   path: string;
@@ -39,7 +40,7 @@ type Golden = {
   pages: GoldenPage[];
   access: { agents: unknown[]; sampleSize: number; llmsTxt: { present: boolean; valid: boolean }; agentReadiness: unknown };
   gsc: { period: [string, string]; pages: GscRow[]; queries: GscRow[]; pageQueries: (Omit<GscRow, "key"> & { page: string; query: string })[] };
-  technical: { pages: TechnicalPage[]; expected: Record<string, number> };
+  technical: { pages: TechnicalPage[]; images: { url: string; status: number; bytes: number | null; contentType: string }[]; expected: Record<string, number> };
   expected: { geo: Record<string, string[]>; seo: Record<string, string[]> };
 };
 
@@ -124,6 +125,7 @@ function technicalFacts(): Record<string, number> {
   try {
     upsertSite(store, { id: SITE_ID, name: "Golden", canonicalOrigin: GOLDEN.origin, sitemapUrl: null, urlCap: 500, createdAt: "2026-11-05T09:00:00.000Z" });
     ingestCrawlJsonl(store, SITE_ID, GOLDEN.technical.pages.map(technicalRecord).join("\n"), null);
+    ingestImageReport(store, SITE_ID, JSON.stringify({ collectedAt: "2026-11-05T10:05:00.000Z", data: { found: GOLDEN.technical.images.length, images: GOLDEN.technical.images, skipped: [] } }));
     const { facts } = buildTechnicalAudit(store, { siteId: SITE_ID, origin: GOLDEN.origin, runId: RUN });
     return Object.fromEntries(facts.map((f) => [f.id, f.count]));
   } finally {

@@ -110,6 +110,37 @@ export async function urlInfo(input: { site: string; url: string }, env: Env = p
   }
 }
 
+const LINK_TARGETS = 10;
+
+// Inbound links Bing knows: the site's linked pages (first result page) and, for the most linked ones, the linking pages.
+// VERIFY: GetLinkCounts and GetUrlLinks and their field names (Links/Url/Count, Details/Url/AnchorText). Only the
+// envelope {Links, TotalPages} was seen live, on a site with no links (2026-12-24).
+export async function inboundLinks(input: { site: string; output_path?: string; max_targets?: number }, env: Env = process.env, fetchImpl: typeof fetch = fetch) {
+  try {
+    const site = siteUrl(input.site);
+    const apiKey = key(env);
+    const counts = (await bingCall(fetchImpl, apiKey, "GetLinkCounts", { siteUrl: site, page: "0" })) as { Links?: { Url: string; Count: number }[]; TotalPages?: number };
+    const ordered = [...(counts.Links ?? [])].sort((a, b) => b.Count - a.Count);
+    const limit = input.max_targets ?? LINK_TARGETS;
+    const targets: { url: string; count: number; sources: { url: string; anchor: string }[] | null }[] = [];
+    for (const [i, link] of ordered.entries()) {
+      let sources: { url: string; anchor: string }[] | null = null; // null: not asked
+      if (i < limit) {
+        const detail = (await bingCall(fetchImpl, apiKey, "GetUrlLinks", { siteUrl: site, link: link.Url, page: "0" })) as { Details?: { Url: string; AnchorText?: string }[] };
+        sources = (detail.Details ?? []).map((d) => ({ url: d.Url, anchor: d.AnchorText ?? "" }));
+      }
+      targets.push({ url: link.Url, count: link.Count, sources });
+    }
+    const totalPages = counts.TotalPages ?? 0;
+    const data = { site, total_pages: totalPages, targets };
+    const outputPath = input.output_path ? writeJsonl(input.output_path, env, [{ collected_at: new Date().toISOString(), ...data }]) : null;
+    const warnings = totalPages > 1 ? [`Only result page 1 of ${totalPages} of linked pages was read.`] : [];
+    return ok({ ...data, outputPath }, warnings);
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 // Write (P10). Runs only after the approval gate passed. Bing's SubmitUrl is subject to a daily quota (VERIFY).
 export async function submitUrl(input: { site: string; url: string }, env: Env = process.env, fetchImpl: typeof fetch = fetch) {
   const startedAt = new Date().toISOString();

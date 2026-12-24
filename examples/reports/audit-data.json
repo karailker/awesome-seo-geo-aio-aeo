@@ -497,6 +497,10 @@
     },
     {
       "source": "technical",
+      "text": "Image sizes, formats and broken images were not checked (no image result given)."
+    },
+    {
+      "source": "technical",
       "text": "1 URL(s) were robots-blocked and not fetched. They are not counted as missing."
     },
     {

@@ -2,7 +2,7 @@
 // bing MCP server (P8): Bing Webmaster search stats, page stats, and URL info. Read-only.
 import { createRequire } from "node:module";
 import { capabilitiesPayload, gatedWrite, healthPayload, loadProjectEnv, serveMcp, z, type StubServerConfig } from "@karailker/awesome-seo-core";
-import { BING_KEY_VAR, pageStats, searchStats, submitUrl, urlInfo } from "./tools.js";
+import { BING_KEY_VAR, inboundLinks, pageStats, searchStats, submitUrl, urlInfo } from "./tools.js";
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);
@@ -20,6 +20,7 @@ const CONFIG: StubServerConfig = {
     { name: "bing_search_stats", access: "read", credentials: [BING_KEY_VAR] },
     { name: "bing_page_stats", access: "read", credentials: [BING_KEY_VAR] },
     { name: "bing_url_info", access: "read", credentials: [BING_KEY_VAR] },
+    { name: "bing_inbound_links", access: "read", credentials: [BING_KEY_VAR] },
     { name: "bing_submit_url", access: "write", credentials: [BING_KEY_VAR] },
   ],
 };
@@ -63,6 +64,18 @@ serveMcp(CONFIG.name, CONFIG.version, (server) => {
     "bing_url_info",
     { description: "Crawl and index information for one URL: HTTP status, last crawl, discovery date.", inputSchema: { site, url: z.string().url() } },
     async (args) => asText(await urlInfo(args)),
+  );
+  server.registerTool(
+    "bing_inbound_links",
+    {
+      description: "Inbound links Bing knows for the site: linked pages with their counts, and the linking pages and anchor texts of the most linked ones.",
+      inputSchema: {
+        site,
+        output_path: z.string().optional().describe("Relative to the data directory, ends in .jsonl"),
+        max_targets: z.number().int().min(0).max(50).optional().describe("Linked pages to read the sources of (default 10)"),
+      },
+    },
+    async (args) => asText(await inboundLinks(args)),
   );
   server.registerTool(
     "bing_submit_url",

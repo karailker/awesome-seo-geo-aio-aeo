@@ -71,6 +71,7 @@ Data tools that write files take `output_path`, relative to the data directory (
 | `bing_search_stats` | `site`, `start_date?`, `end_date?`, `output_path?` | Daily impressions and clicks (Rank and Traffic). |
 | `bing_page_stats` | `site`, `output_path?` | Per-page, per-day stats. Page URLs are `www`, as in the sitemap. |
 | `bing_url_info` | `site`, `url` | Crawl and discovery dates, HTTP status. |
+| `bing_inbound_links` | `site`, `output_path?` (.jsonl), `max_targets?` (default 10) | Linked pages with counts, and the linking pages and anchor texts of the most linked ones. VERIFY: GetLinkCounts, GetUrlLinks. |
 | `bing_submit_url` *(write)* | `site`, `url` | POST SubmitUrl with a JSON body. Daily quota (VERIFY). Acceptance is only confirmed when the response is an explicit `true` or a later check shows it. |
 
 ## Performance server
@@ -92,6 +93,8 @@ Data tools that write files take `output_path`, relative to the data directory (
 | `crawl_fetch_pages` | `input_path` (discovery JSONL), `output_path`, `url_cap`, `store_raw_html` (default false), `render` (default false) | Redirect chain, robots check on each hop, 1 request per second per host, retries on 5xx and timeouts. `render=true` loads each page in headless Chrome (system binary, `CHROME_PATH`) and extracts the DOM after scripts ran. Images are not loaded. Chrome still requests the page's scripts, styles and fonts; the per-host limit does not cover those, and the result carries a warning saying so. |
 | `crawl_check_transport` | `site_root`, `output_path?` (.json) | Certificate expiry, security headers, http to https redirect, www / non-www host. Three requests plus robots.txt; unknown values are null. Nothing written. |
 | `crawl_extract_structured_data` | `url`, `render` (default false) | One page: on-page fields, headings, content hash, JSON-LD, microdata, RDFa, invalid JSON-LD count. `render=true` extracts the rendered DOM. Nothing written. |
+| `crawl_check_images` | `pages_path` (crawl .jsonl), `output_path` (.json), `image_cap?` (default 100, max 500) | HEAD per image found by the crawl: status, size, content type. Robots and the per-host rate limit apply; other hosts must resolve to public addresses. Nothing else is written. |
+| `crawl_common_crawl_rank` | `domain`, `output_path?` (.json), `release?`, `max_mb?` (default 500, max 3000) | Opt-in and slow: streams the Common Crawl domain ranks file (about 2.4 GB) and returns the domain's positions, or how far it read. VERIFY: file format. |
 | `crawl_check_access` | `site_root`, `sample_urls` (up to 200), `output_path?` (.json) | Robots rules for AI user agents on the samples, and llms.txt. Unknown when robots is unreadable. VERIFY: agent tokens. |
 
 Crawl signature: when `AWESOME_SEO_CRAWL_SIGNATURE_*` are set, requests over https to that exact host carry the store's signature headers (see `SECURITY-AND-APPROVAL.md`). Unusable values (missing, swapped, expired) are not sent and the crawl tools say why in `warnings`. A rate-limit page answered to headless Chrome is recorded as `RENDER_FAILED`.

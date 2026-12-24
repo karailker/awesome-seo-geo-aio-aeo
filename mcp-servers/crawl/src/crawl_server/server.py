@@ -17,8 +17,10 @@ from mcp.server.fastmcp import FastMCP
 
 from crawl_server import __version__, signature
 from crawl_server.access import check_access
+from crawl_server.commoncrawl import DEFAULT_MAX_MB, domain_rank
 from crawl_server.env import load_project_env
 from crawl_server.fetch import crawl_pages, fetch_single
+from crawl_server.images import DEFAULT_IMAGE_CAP, MAX_IMAGE_CAP, check_images
 from crawl_server.render import RENDER_WARNING
 from crawl_server.sitemap import (
     DATA_DIR_ENV,
@@ -44,6 +46,8 @@ TOOLS = [
     {"name": "crawl_extract_structured_data", "access": "read", "credentials": []},
     {"name": "crawl_check_access", "access": "read", "credentials": []},
     {"name": "crawl_check_transport", "access": "read", "credentials": []},
+    {"name": "crawl_check_images", "access": "read", "credentials": []},
+    {"name": "crawl_common_crawl_rank", "access": "read", "credentials": []},
 ]
 
 MAX_SAMPLE_URLS = 200
@@ -218,6 +222,34 @@ def crawl_check_transport(site_root: str, output_path: str | None = None) -> dic
         return _invalid("site_root must be an http(s) URL")
     with httpx.Client() as client:
         return _save(check_transport(site_root, client), output_path)
+
+
+@mcp.tool(name="crawl_check_images")
+def crawl_check_images(pages_path: str, output_path: str, image_cap: int = DEFAULT_IMAGE_CAP) -> dict[str, Any]:
+    """Size and type of the images listed in a crawl snapshot (pages_path, the .jsonl written by
+    crawl_fetch_pages), one HEAD request each under robots.txt, at most one per second per host, up to
+    image_cap. The result is also saved to output_path (.json). Both paths are under the data directory.
+    """
+    if not 1 <= image_cap <= MAX_IMAGE_CAP:
+        return _invalid(f"image_cap must be 1 to {MAX_IMAGE_CAP}")
+    try:
+        pages = resolve_output_path(pages_path, ".jsonl")
+        resolve_output_path(output_path, ".json")
+    except ValueError as exc:
+        return _invalid(str(exc).replace("output_path", "path"))
+    if not pages.is_file():
+        return _invalid("pages_path does not exist")
+    with httpx.Client() as client:
+        return _save(check_images(pages, client, image_cap), output_path)
+
+
+@mcp.tool(name="crawl_common_crawl_rank")
+def crawl_common_crawl_rank(domain: str, output_path: str | None = None, release: str | None = None, max_mb: int = DEFAULT_MAX_MB) -> dict[str, Any]:
+    """Harmonic centrality and PageRank positions of a domain in the Common Crawl web graph. Slow and opt-in:
+    it downloads up to max_mb (default 500, at most 3000) of a 2.4 GB file. Run it only when the user asks.
+    """
+    with httpx.Client() as client:
+        return _save(domain_rank(domain, client, release, max_mb), output_path)
 
 
 def main() -> None:

@@ -30,7 +30,7 @@ def test_reads_robots_viewport_social_and_image_signals():
     assert signals["og"] == {"title": True, "description": False, "image": False}
     assert signals["twitter_card"] is True
     # alt="" is a valid decorative image, so only c.png lacks alt
-    assert signals["images"] == {"total": 3, "missing_alt": 1, "missing_dimensions": 2, "lazy": 1}
+    assert {k: v for k, v in signals["images"].items() if k != "list"} == {"total": 3, "missing_alt": 1, "missing_dimensions": 2, "lazy": 1}
 
 
 def test_reports_absent_signals_as_absent():
@@ -148,4 +148,21 @@ def test_images_inside_noscript_are_not_page_images():
 
     images = extract_page(html, "https://example.com/")["signals"]["images"]
 
+    assert images.pop("list")[0]["src"].startswith("https://example.com/")
     assert images == {"total": 1, "missing_alt": 0, "missing_dimensions": 0, "lazy": 0}
+
+
+def test_collects_anchor_texts_of_content_links_only():
+    html = """<body><nav><a href="/menu">Menu</a></nav><main>
+      <a href="/a#top">Blue  widgets</a><a href="/a">Blue widgets</a><a href="/a">read more</a>
+      <a href="/b"><img src="x.png" alt="Widget photo"></a><a href="/c" aria-label="Contact us"></a>
+      <a href="https://other.example/x">elsewhere</a><a href="/d"></a></main></body>"""
+
+    anchors = extract_page(html, "https://example.com/")["signals"]["anchors"]
+
+    assert anchors == [
+        ["https://example.com/a", "Blue widgets"],
+        ["https://example.com/a", "read more"],
+        ["https://example.com/b", "Widget photo"],
+        ["https://example.com/c", "Contact us"],
+    ]
