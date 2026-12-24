@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Opportunities section in the SEO audit: pages and queries ranked by the clicks missing against the site's own median click rate at the same position, each with its observation ids. Zero-click pages and queries at positions 8-20 are now named, with the reason when they are not scored. New finding `gsc-click-gap` and skill `opportunity-scoring` (`docs/SCORING.md`).
+- Skills `geo/entity-consistency` and `aeo/faq-quality`. The GEO report now checks the questions in FAQPage JSON-LD: without a question or answer text (`aeo-faq-incomplete`), answers under 5 words (`aeo-faq-short-answer`), and the same question on two or more pages (`aeo-faq-shared-question`).
+- `corepack pnpm metrics`, a script the owner runs by hand: one dated row with stars, npm downloads, issues by other people and benchmark precision in a local file. The plugin still has no telemetry (`docs/DEVELOPMENT.md`).
+- A false-positive issue becomes a failing test case before the rule is fixed (`docs/EVALUATION.md`); the issue form asks for the version and an anonymised record.
+
+### Fixed
+
+- The GEO report no longer says that entity consistency is not checked.
+- `docs/BENCHMARK.md` states what the clean parity page and `pnpm benchmark` really show.
+- `SECURITY.md` names the approval hook by its current file name.
+
 ## [0.2.23] - 2026-12-24
 
 ### Added

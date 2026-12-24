@@ -3,6 +3,7 @@
 import { cannibalisation, CLUSTER_MIN_CLICKS, clusterQueries, PAGE_SHARE } from "../analysis/clusters.js";
 import { validateFindings, type Finding } from "../analysis/evidence.js";
 import type { AuditResult } from "./geo-audit.js";
+import { opportunitySection, type SearchRow } from "./opportunities.js";
 import { reconcileSitemapWith, SOURCE_LABEL, type Reconciliation, type SearchSource } from "../analysis/reconcile.js";
 import { isAiReferrer } from "../analysis/ai-referrers.js";
 import { brandOf, classifyQuery, intentMismatch, isBranded, pageClass } from "../analysis/content.js";
@@ -71,25 +72,33 @@ function loadEntities(store: Store, input: ReportInput): { pages: Map<string, En
   return { pages, queries, pageQueries, rowCount: rows.length, lastCollected };
 }
 
-function findingsFrom(pages: Map<string, Entity>, queries: Map<string, Entity>): Finding[] {
-  const zeroClick: { url: string; ids: string[] }[] = [];
+type Listed = { key: string; ids: string[] };
+
+function zeroClickPages(pages: Map<string, Entity>): Listed[] {
+  const zeroClick: Listed[] = [];
   for (const [url, e] of pages) {
     if (e.impressions && e.clicks && e.impressions.value >= ZERO_CLICK_MIN_IMPRESSIONS && e.clicks.value === 0) {
-      zeroClick.push({ url, ids: [e.impressions.id, e.clicks.id] });
+      zeroClick.push({ key: url, ids: [e.impressions.id, e.clicks.id] });
     }
   }
+  return zeroClick;
+}
 
-  const striking: { q: string; ids: string[] }[] = [];
+function strikingQueries(queries: Map<string, Entity>): Listed[] {
+  const striking: Listed[] = [];
   for (const [q, e] of queries) {
     if (
       e.position && e.impressions &&
       e.position.value >= STRIKING_MIN_POSITION && e.position.value <= STRIKING_MAX_POSITION &&
       e.impressions.value >= STRIKING_MIN_IMPRESSIONS
     ) {
-      striking.push({ q, ids: [e.position.id, e.impressions.id] });
+      striking.push({ key: q, ids: [e.position.id, e.impressions.id] });
     }
   }
+  return striking;
+}
 
+function findingsFrom(zeroClick: Listed[], striking: Listed[]): Finding[] {
   const findings: Finding[] = [];
   if (zeroClick.length > 0) {
     findings.push({
@@ -115,6 +124,11 @@ function findingsFrom(pages: Map<string, Entity>, queries: Map<string, Entity>):
   }
   return findings;
 }
+
+const searchRows = (entities: Map<string, Entity>): SearchRow[] =>
+  [...entities].flatMap(([key, { clicks, impressions, position }]) =>
+    clicks && impressions && position ? [{ key, clicks: clicks.value, impressions: impressions.value, position: position.value, ids: [clicks.id, impressions.id, position.id] }] : [],
+  );
 
 // Schema types of each crawled page, from its newest crawl record.
 function schemaTypes(store: Store, siteId: string): Map<string, string[]> {
@@ -242,7 +256,14 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
   const traffic = ga4TrafficSection(store, input);
   const intent = intentSection(store, input, queries, pageQueries);
   const clustered = clusterSection(input, pageQueries);
-  const candidates = [...(gscAvailable ? findingsFrom(pages, queries) : []), ...(intent.finding ? [intent.finding] : []), ...(clustered.finding ? [clustered.finding] : []), ...(traffic.aiFinding ? [traffic.aiFinding] : [])];
+  const zeroClick = zeroClickPages(pages);
+  const striking = strikingQueries(queries);
+  const brand = input.brandTerms?.length ? input.brandTerms : [brandOf(input.origin)];
+  const opportunities = opportunitySection([
+    { heading: "Pages", noun: "pages", rows: searchRows(pages), minImpressions: ZERO_CLICK_MIN_IMPRESSIONS, isBrand: () => false, show: (url) => url, also: { heading: "Pages with zero clicks", keys: new Set(zeroClick.map((p) => p.key)) } },
+    { heading: "Queries", noun: "queries", rows: searchRows(queries), minImpressions: STRIKING_MIN_IMPRESSIONS, isBrand: (q) => isBranded(q, brand), show: (q) => `"${q}"`, also: { heading: `Queries at positions ${STRIKING_MIN_POSITION}-${STRIKING_MAX_POSITION}`, keys: new Set(striking.map((q) => q.key)) } },
+  ]);
+  const candidates = [...findingsFrom(zeroClick, striking), ...(opportunities.finding ? [opportunities.finding] : []), ...(intent.finding ? [intent.finding] : []), ...(clustered.finding ? [clustered.finding] : []), ...(traffic.aiFinding ? [traffic.aiFinding] : [])];
   const { valid, problems } = validateFindings(store, input.siteId, candidates);
   const recons: Reconciliation[] = (["gsc", "bing", "yandex"] as SearchSource[]).map((src) => reconcileSitemapWith(store, input.siteId, src, input.periodStart, input.periodEnd));
   const recon = recons[0]!;
@@ -300,7 +321,7 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
   }
 
   sections.push(
-    ...intent.lines, ...clustered.lines,
+    ...opportunities.lines, ...intent.lines, ...clustered.lines,
     ...traffic.lines,
     "",
     "## Sitemap and search reconciliation",

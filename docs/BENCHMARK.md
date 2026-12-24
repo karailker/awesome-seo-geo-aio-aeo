@@ -27,6 +27,8 @@ The demo label file has positive labels only. Every demo label is therefore a tr
 
 `scripts/benchmark/score.mjs` matches on the exact (finding id, URL) pair. A finding on one page never counts for a label on another. File mode (`labels.json audit-data.json`) scores per URL. `audit-data.json` lists each finding's `urls`, taken from its evidence observations (page URLs, or the origin for site-level evidence). Technical facts stay site-level (`SITE`).
 
+`pnpm benchmark` (`score.mjs --demo`) is looser than file mode: a page label counts when its finding id is in the audit data and its URL appears anywhere in the quick report. It can show a missed label but not a false positive.
+
 `examples/demo-site/expected.json` is the label file for the fixture. The harness may score that fixture on `127.0.0.1` only.
 
 ## Rule-based labels from crawl rows
@@ -40,6 +42,8 @@ These labels apply the same definitions the audit uses. They check that the pipe
 Done on 2026-12-24 for the demo site and the IANA sample. On every id measured here, our precision and recall are the same as claude-seo's or higher.
 
 ## IANA run (public, 19 pages, quick mode)
+
+The pages were crawled on 2026-12-15 (UTC); the technical facts further down come from a second crawl on 2026-12-24.
 
 Files: `docs/benchmark/iana/audit.json` (audit data, with per-URL findings), `docs/benchmark/iana/labels.json` (labels). Score with `node scripts/benchmark/score.mjs docs/benchmark/iana/labels.json docs/benchmark/iana/audit.json`.
 
@@ -85,13 +89,13 @@ On the three ids, against the same labels:
 |---|---|---|---|
 | aio-h1-count | `/numbers/allocations/` has two H1s | 1 positive, that URL | TP 1 |
 | aio-heading-skip | `/news` goes from H1 to H3 | 1 positive, `/news` | TP 1 |
-| geo-thin-content | no page flagged; `/contact` (129 words) and `/about/organization` (216) called "not flagged as thin" | 10 positives | TP 0 of 10 that the report addresses. Its own judgment is that short hub pages suit their purpose. |
+| geo-thin-content | no page flagged; `/contact` (129 words) and `/about/organization` (216) called "not flagged as thin". Those are whole-page counts; the main content our rule uses is 44 and 131 words | 10 positives | TP 0 of 10 that the report addresses. Its own judgment is that short hub pages suit their purpose. |
 
 The thin result is a product judgment, not a crash: claude-seo reads short navigation pages as fine. Our rule treats main-content under 300 words as thin. Both views are recorded; neither is scored as a bug.
 
 Compared with our tool on the same labels: the same three ids, with 10 of 10 thin pages found by ours and 7 of 10 by claude-seo.
 
-Limits: 19 pages, three ids. These numbers say the tool matches the rules in `docs/SCORING.md` on this sample. They do not show what the tool misses on other issues, and they do not compare with another tool.
+Limits: 19 pages, three ids. The labels apply this project's own rules, so our 1.00 shows that the tool matches `docs/SCORING.md` on this sample; the gap to claude-seo on thin content comes from the two thresholds. These numbers do not show what either tool misses on other issues.
 
 ## IANA sample: technical facts per page
 
@@ -128,7 +132,7 @@ For each of the 50 check ids in claude-seo's `page_checks.py` there is one defec
 pnpm -r build && node scripts/benchmark/parity.mjs <claude-seo checkout> <python>
 ```
 
-Result on claude-seo `f599db7`: 94 of 100 runs are reported by both tools, none by claude-seo only, 4 by ours only (`ai-directive-text`, `decorative-images-missing-alt`), and 2 are `url-non-ascii`, which we leave out on purpose: a Turkish slug is valid. Neither tool reports anything on the clean page. These pages were written for this comparison, so the result shows coverage of the listed conditions, not accuracy on real sites.
+Result on claude-seo `f599db7`: 94 of 100 runs are reported by both tools, none by claude-seo only, 4 by ours only (`ai-directive-text`, `decorative-images-missing-alt`), and 2 are `url-non-ascii`, which we leave out on purpose: a Turkish slug is valid. claude-seo reports nothing on the clean page. Ours reports `geo-hard-to-read` and `geo-no-sameas`, two content checks added later that have no claude-seo counterpart, so `parity.mjs` currently exits with status 1. These pages were written for this comparison, so the result shows coverage of the listed conditions, not accuracy on real sites.
 
 ## Demo site: claude-seo deterministic checks
 

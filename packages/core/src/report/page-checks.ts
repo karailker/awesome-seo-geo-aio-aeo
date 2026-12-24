@@ -13,7 +13,7 @@ const TITLE_SHARE_MIN = 0.3;
 const DESCRIPTION_SHARE_MIN = 0.2;
 const TRACKING = /^(utm_.*|fbclid|gclid|mc_cid|mc_eid|_ga|ref)$/i;
 // Thirty characters is a few English words but a full title in Chinese, Japanese or Thai.
-const UNSPACED = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/;
+export const UNSPACED = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/;
 
 export type PageSignals = {
   meta_robots?: string | null;

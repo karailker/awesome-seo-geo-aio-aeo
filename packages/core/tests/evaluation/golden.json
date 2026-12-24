@@ -17,8 +17,12 @@
     { "path": "/two-h1", "note": "two h1", "words": 500, "headings": [1, 1, 2] },
     { "path": "/skip", "note": "h1 then h3", "words": 500, "headings": [1, 3] },
     { "path": "/bad-jsonld", "note": "a JSON-LD block that does not parse", "words": 500, "headings": [1], "jsonldErrors": 1 },
-    { "path": "/faq", "note": "true negative: FAQPage with mainEntity", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "Q" }] } }] },
+    { "path": "/faq", "note": "true negative for missing properties: FAQPage with mainEntity; its question has no answer", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "Q" }] } }] },
     { "path": "/faq-empty", "note": "FAQPage without mainEntity", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage" } }] },
+    { "path": "/faq-short", "note": "an answer of four words", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "Do you ship abroad?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, within the EU." } }] } }] },
+    { "path": "/faq-five-words", "note": "true negative: an answer of exactly five words, and a question on one page only", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "Do you ship on Sundays?", "acceptedAnswer": { "@type": "Answer", "text": "<p>Yes, everywhere within the EU.</p>" } }] } }] },
+    { "path": "/faq-delivery-a", "note": "shares a question with /faq-delivery-b: exactly two pages, the minimum", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "How long is delivery?", "acceptedAnswer": { "@type": "Answer", "text": "Delivery takes two working days." } }] } }] },
+    { "path": "/faq-delivery-b", "note": "the same question in another case and without the question mark", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "how long is delivery", "acceptedAnswer": { "@type": "Answer", "text": "Delivery takes about five working days." } }] } }] },
     { "path": "/notes.txt", "note": "true negative: text file, not HTML", "contentType": "text/plain", "words": null, "headings": [], "errors": [{ "code": "NOT_HTML", "message": "not HTML", "retryable": false }] },
     { "path": "/missing", "note": "true negative: 404 page", "status": 404, "words": null, "headings": [], "errors": [{ "code": "NOT_FOUND", "message": "HTTP 404", "retryable": false }] },
     { "path": "/blocked", "note": "true negative: blocked by robots, never fetched", "status": null, "words": null, "headings": [], "robots": false, "errors": [{ "code": "ROBOTS_DISALLOWED", "message": "blocked", "retryable": false }] },
@@ -43,7 +47,18 @@
       { "key": "https://golden.example/b", "note": "50 impressions: the boundary is included", "clicks": 0, "impressions": 50, "ctr": 0, "position": 4 },
       { "key": "https://golden.example/c", "note": "49 impressions: below the threshold", "clicks": 0, "impressions": 49, "ctr": 0, "position": 4 },
       { "key": "https://golden.example/d", "clicks": 12, "impressions": 500, "ctr": 0.024, "position": 4 },
-      { "key": "https://golden.example/e", "clicks": 0, "impressions": 80, "ctr": 0, "position": 4 }
+      { "key": "https://golden.example/e", "clicks": 0, "impressions": 80, "ctr": 0, "position": 4 },
+      { "key": "https://golden.example/gap/exact", "note": "click gap: 50 impressions at a usual rate of 8% is 4 clicks, and 4 missing is exactly 2 x sqrt(4); ten pages at position 2, the fewest that are scored", "clicks": 0, "impressions": 50, "ctr": 0, "position": 2 },
+      { "key": "https://golden.example/gap/under", "note": "true negative: 5 of 8 usual clicks missing, under 2 x sqrt(8)", "clicks": 3, "impressions": 100, "ctr": 0.03, "position": 2 },
+      { "key": "https://golden.example/gap/small", "note": "true negative: 49 impressions, neither scored nor counted in the median", "clicks": 0, "impressions": 49, "ctr": 0, "position": 2 },
+      { "key": "https://golden.example/gap/usual-1", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-2", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-3", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-4", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-5", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-6", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-7", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 },
+      { "key": "https://golden.example/gap/usual-8", "clicks": 8, "impressions": 100, "ctr": 0.08, "position": 2 }
     ],
     "pageQueries": [
       {"page": "https://golden.example/blog/guide-a", "query": "blue gadget guide", "clicks": 8, "impressions": 90, "ctr": 0.08888888888888889, "position": 5},
@@ -62,7 +77,20 @@
       { "key": "q three", "note": "99 impressions", "clicks": 1, "impressions": 99, "ctr": 0.01, "position": 10 },
       { "key": "q four", "note": "position 7.9", "clicks": 1, "impressions": 500, "ctr": 0.002, "position": 7.9 },
       { "key": "q five", "note": "position 20: included", "clicks": 1, "impressions": 500, "ctr": 0.002, "position": 20 },
-      { "key": "q six", "note": "position 20.1", "clicks": 1, "impressions": 500, "ctr": 0.002, "position": 20.1 }
+      { "key": "q six", "note": "position 20.1", "clicks": 1, "impressions": 500, "ctr": 0.002, "position": 20.1 },
+      { "key": "gap limit", "note": "click gap: 4 of 4 usual clicks missing, exactly 2 x sqrt(4); 100 impressions is the minimum", "clicks": 0, "impressions": 100, "ctr": 0, "position": 3 },
+      { "key": "gap large", "note": "click gap: 13 of 40 usual clicks missing, over 2 x sqrt(40) = 12.6", "clicks": 27, "impressions": 1000, "ctr": 0.027, "position": 3 },
+      { "key": "gap large under", "note": "true negative: 12 of 40 missing, under 12.6", "clicks": 28, "impressions": 1000, "ctr": 0.028, "position": 3 },
+      { "key": "gap small", "note": "true negative: 99 impressions", "clicks": 0, "impressions": 99, "ctr": 0, "position": 3 },
+      { "key": "golden login", "note": "true negative: brand query", "clicks": 0, "impressions": 1000, "ctr": 0, "position": 3 },
+      { "key": "usual 1", "note": "2.5 rounds to position 3; without it only nine queries are left and none is scored", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 2.5 },
+      { "key": "usual 2", "note": "3.4 rounds to position 3", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 3.4 },
+      { "key": "usual 3", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 3 },
+      { "key": "usual 4", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 3 },
+      { "key": "usual 5", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 3 },
+      { "key": "usual 6", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 3 },
+      { "key": "usual 7", "clicks": 4, "impressions": 100, "ctr": 0.04, "position": 3 },
+      { "key": "gap elsewhere", "note": "true negative: the only query at position 4, so not scored", "clicks": 0, "impressions": 5000, "ctr": 0, "position": 4 }
     ]
   },
   "technical": {
@@ -372,13 +400,17 @@
       "aio-heading-skip": ["/skip"],
       "aeo-jsonld-syntax": ["/bad-jsonld"],
       "aeo-missing-recommended": ["/blog/no-author", "/blog/no-date", "/products/no-image", "/faq-empty"],
+      "aeo-faq-incomplete": ["/faq"],
+      "aeo-faq-short-answer": ["/faq-short"],
+      "aeo-faq-shared-question": ["/faq-delivery-a", "/faq-delivery-b"],
       "aio-ai-blocked-GPTBot": ["SITE"],
       "aio-llms-txt": ["SITE"]
     },
     "seo": {
       "gsc-query-cannibalisation": ["https://golden.example/blog/guide-a", "https://golden.example/blog/guide-b"],
       "gsc-intent-mismatch": ["https://golden.example/blog/complete"],
-      "gsc-zero-click-pages": ["https://golden.example/a", "https://golden.example/b", "https://golden.example/e"],
+      "gsc-zero-click-pages": ["https://golden.example/a", "https://golden.example/b", "https://golden.example/e", "https://golden.example/gap/exact"],
+      "gsc-click-gap": ["https://golden.example/gap/exact", "gap limit", "gap large"],
       "gsc-striking-distance-queries": ["q one", "q two", "q five"]
     }
   }

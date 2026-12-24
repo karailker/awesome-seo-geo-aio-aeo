@@ -40,6 +40,8 @@ All unit and integration tests must run offline using recorded fixtures in `test
 2. If a rule must flag it, add its identifier to the matching category under `expected` in the same file.
 3. Run `corepack pnpm evaluate` and confirm precision 1.00 and recall 1.00 across all categories. See `docs/EVALUATION.md` for details.
 
+For a false-positive issue, add the failing case before the fix: `docs/EVALUATION.md`, "From a false-positive issue to a golden case".
+
 ## Release cadence
 
 Fixes are batched into one release a week, so users take one update instead of several. Before a release, run `corepack pnpm verify`, `corepack pnpm evaluate`, and `node scripts/release-check.mjs`. The release check fails when `CHANGELOG.md` has no entry for the plugin version.

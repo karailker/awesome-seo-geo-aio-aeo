@@ -41,6 +41,20 @@ Load a local checkout in Claude Code with `claude --plugin-dir .`.
 - `examples/demo-site`: fixture with known defects. `examples/reports/`: generated samples.
 - `docs/`: design and method.
 
+## Weekly metrics
+
+The owner runs `corepack pnpm metrics` by hand once a week. It needs a signed-in `gh`, prints one row and appends it to `data/metrics.csv` (gitignored). The plugin has no telemetry; the script only reads public numbers from GitHub and npm.
+
+| Column | Meaning |
+|---|---|
+| `date` | Day of the run (UTC) |
+| `stars` | GitHub stars, total |
+| `npm_downloads_7d`, `npm_week_end` | Downloads of `@karailker/awesome-seo-core` in the last 7 days npm has data for, and the last of those days. Includes CI and mirrors, so it is not a user count |
+| `issues_by_others` | Issues opened so far, open or closed, without the owner, bots and pull requests |
+| `benchmark_precision` | True positives / all flagged, over our ids in the recorded IANA sample (`docs/BENCHMARK.md`). It changes only when that sample is recorded again |
+
+A source that fails is written as `missing`, with the reason on stderr. `missing` is not 0.
+
 ## Publishing
 
 Packages publish under `@karailker`. From a package directory: `corepack pnpm publish --access public --no-git-checks --otp=<code>`. Do not commit an OTP. Plugin updates go through the marketplace, then a reinstall and a Claude Code restart.

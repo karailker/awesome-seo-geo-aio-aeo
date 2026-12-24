@@ -76,6 +76,9 @@ const FINDING_ACTIONS: Record<string, Action> = {
   "aio-heading-skip": act("do not skip heading levels"),
   "aeo-jsonld-syntax": act("fix the JSON syntax of the JSON-LD blocks"),
   "aeo-missing-recommended": act("add the recommended properties where the page has the data"),
+  "aeo-faq-incomplete": act("give each question a name and an acceptedAnswer with text, or remove it from the markup"),
+  "aeo-faq-short-answer": act("read the listed answers; extend the ones that do not answer the question on their own"),
+  "aeo-faq-shared-question": act("make the answers agree, or make the question specific to its page; keep it where the repetition is intended"),
   "gsc-query-cannibalisation": act("decide which page should answer each cluster; merge, differentiate or link the others to it", "pull Search Console again after four weeks and compare clicks per page"),
   "geo-soft-404": act("return 404 or 410 for URLs that do not exist"),
   "geo-entity-conflict": act("give the same value for this property in every block of the entity, or give separate entities their own @id"),
@@ -85,6 +88,7 @@ const FINDING_ACTIONS: Record<string, Action> = {
   "geo-no-sameas": act("add Organization JSON-LD with sameAs links to the official profiles"),
   "gsc-intent-mismatch": act("decide what the page is for; adjust its content to the queries, or give those queries their own page", "compare the query classes of the page after four weeks"),
   "gsc-zero-click-pages": act("rewrite title and description to match what searchers of these pages look for", "compare clicks for the same pages after four weeks"),
+  "gsc-click-gap": act("search for the query, or the page's main queries, compare your title and description with the results around it, and rewrite them where they do not say what the page answers", "pull Search Console again after four weeks and compare the click rate at the same position"),
   "gsc-striking-distance-queries": act("strengthen the page that answers each query and link to it from related pages", "compare positions for the same queries after four weeks"),
 };
 

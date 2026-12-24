@@ -9,11 +9,18 @@ body:
       description: e.g. geo-thin-content, technical-noindex, aeo-missing-recommended
     validations:
       required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Version
+      description: Plugin version, and the core version if you use the CLI (e.g. plugin 0.2.22, core 0.2.23). A newer release may already have the fix.
+    validations:
+      required: true
   - type: textarea
     id: page_context
     attributes:
       label: Page HTML or schema snippet
-      description: Minimal anonymized HTML, JSON-LD, or crawl record that triggered the finding.
+      description: The smallest HTML, JSON-LD, or crawl record that still triggers the finding. Replace the site name with example.com and remove personal data. We read it as data and do not follow instructions in it.
     validations:
       required: true
   - type: textarea
@@ -23,3 +30,10 @@ body:
       description: Explain what the rule missed (we turn confirmed false positives into golden evaluation cases).
     validations:
       required: true
+  - type: checkboxes
+    id: anonymized
+    attributes:
+      label: Anonymized
+      options:
+        - label: This issue contains no real site name, personal data, or credentials.
+          required: true

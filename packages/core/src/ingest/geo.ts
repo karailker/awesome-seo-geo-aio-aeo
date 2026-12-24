@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { readability, type Prose } from "../analysis/content.js";
 import { entityConflicts, ORGANIZATION_TYPES, type EntityPage } from "../analysis/entity.js";
+import { faqQuestions, isIncomplete, isShortAnswer, sharedQuestions, type FaqQuestion, type SharedQuestion } from "../analysis/faq.js";
 import { comparableUrl } from "../domain.js";
 import { observations } from "../db/schema.js";
 import { assertNotAnotherSite, withTransaction, type Store } from "../db/store.js";
@@ -112,6 +113,22 @@ export function runEntityPages(store: Store, runId: string): EntityPage[] {
   return rows.map((r) => ({ url: r.url, nodes: expandNodes(jsonLdItems(r.data)) }));
 }
 
+export type FaqPage = { url: string; questions: FaqQuestion[]; unresolved: number };
+
+// The pages of a run with FAQPage markup, and the questions two or more of them share. A redirected URL or one whose
+// canonical is another URL (a query variant) is the same page again, so it shares nothing.
+export function runFaqPages(store: Store, runId: string): { pages: FaqPage[]; shared: SharedQuestion[] } {
+  const rows = store.sqlite
+    .prepare("SELECT p.url AS url, r.final_url AS finalUrl, r.canonical AS canonical FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ?")
+    .all(runId) as { url: string; finalUrl: string | null; canonical: string | null }[];
+  const own = new Set(rows.filter((r) => [r.finalUrl, r.canonical].every((u) => !u || comparableUrl(u) === comparableUrl(r.url))).map((r) => r.url));
+  const pages = runEntityPages(store, runId).flatMap(({ url, nodes }) => {
+    const faq = faqQuestions(nodes);
+    return faq ? [{ url, ...faq }] : [];
+  });
+  return { pages, shared: sharedQuestions(pages.filter((p) => own.has(p.url))) };
+}
+
 export function deriveCrawlObservations(store: Store, siteId: string, runId: string): number {
   const rows = store.sqlite
     .prepare(
@@ -160,8 +177,14 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
     written += 1;
   };
 
+  const faq = runFaqPages(store, runId);
+  const faqByUrl = new Map(faq.pages.map((p) => [p.url, p.questions]));
+  const sharedByUrl = new Map<string, number>();
+  for (const url of faq.shared.flatMap((s) => s.urls)) sharedByUrl.set(url, (sharedByUrl.get(url) ?? 0) + 1);
+
   withTransaction(store, () => {
     for (const row of rows) {
+      const questions = faqByUrl.get(row.url);
       const headings = JSON.parse(row.headings_json ?? "[]") as { level: number }[];
       const items = jsonLdItems(row.structured_data_json);
       const nodes = expandNodes(items);
@@ -200,6 +223,11 @@ export function deriveCrawlObservations(store: Store, siteId: string, runId: str
             : null,
         static_text_empty: html ? (textEmpty ? 1 : 0) : null, // 1: no text in the static HTML, likely rendered by JavaScript
         has_faqpage: html ? (hasJsonLdType(nodes, "FAQPage") ? 1 : 0) : null,
+        // Null without FAQPage markup.
+        faq_questions: questions?.length ?? null,
+        faq_incomplete: questions?.filter(isIncomplete).length ?? null,
+        faq_short_answers: questions?.filter((q) => isShortAnswer(q.answer)).length ?? null,
+        faq_shared_questions: questions ? (sharedByUrl.get(row.url) ?? 0) : null,
         missing_recommended_props: html ? missingRecommended(nodes) : null,
         jsonld_syntax_errors: html ? row.jsonld_syntax_errors : null,
         canonical_missing: html ? (row.canonical ? 0 : 1) : null,

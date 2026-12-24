@@ -203,6 +203,44 @@ describe("buildGeoReport", () => {
     expect(value("structured_items")).toBe(1); // the count stays the number of top-level blocks
   });
 
+  it("judges FAQ questions, cites the pages, and leaves a query variant out of the shared questions", () => {
+    // Given: two pages and a query variant of the first with the same question, one question without an answer, and one reference that leads nowhere
+    const question = (name: string, text?: string) => ({ "@type": "Question", name, ...(text ? { acceptedAnswer: { "@type": "Answer", text } } : {}) });
+    const page = (path: string, canonical: string, mainEntity: unknown[]) => JSON.stringify({
+      run_id: "faq-run", fetched_at: "2026-11-05T10:00:00.000Z", url: ORIGIN + path, status: 200, final_url: ORIGIN + path, redirect_chain: [],
+      content_type: "text/html", title: "T", meta_description: null, canonical: ORIGIN + canonical, lang: "en", hreflang: [], headings: [{ level: 1, text: "T" }],
+      word_count: 400, content_hash: `sha256:${path}`, structured_data: [{ syntax: "json-ld", type: "FAQPage", item: { "@type": "FAQPage", mainEntity } }],
+      jsonld_syntax_errors: 0, robots_allowed: true, raw_html_path: null, errors: [],
+    });
+    const only = question("Only here?", "Yes, on this page and its variant.");
+    const delivery = question("How long is delivery?", "It takes two working days.");
+    ingestCrawlJsonl(store, SITE_ID, [
+      page("/a", "/a", [delivery, only]), page("/a?variant=1", "/a", [delivery, only]),
+      page("/b", "/b", [delivery, question("Open?"), { "@id": "#elsewhere" }]),
+    ].join("\n"), null);
+    deriveCrawlObservations(store, SITE_ID, "faq-run");
+
+    // When
+    const { report, findings } = buildGeoAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "faq-run" });
+
+    // Then
+    const cited = (id: string) => findings.find((f) => f.id === id)?.evidenceIds
+      .map((e) => (store.sqlite.prepare("SELECT entity_id AS url FROM observations WHERE id = ?").get(e) as { url: string }).url).sort();
+    expect(cited("aeo-faq-shared-question")).toEqual([`${ORIGIN}/a`, `${ORIGIN}/b`]);
+    expect(cited("aeo-faq-incomplete")).toEqual([`${ORIGIN}/b`]);
+    expect(cited("aeo-faq-short-answer")).toBeUndefined();
+    expect(report).toContain("- Questions read from that markup: 6. Without question or answer text: 1. With an answer under 5 words: 0. Marked up on two or more pages: 1.");
+    expect(report).toContain(`- "How long is delivery?" is on 2 pages with the same answer, e.g. ${ORIGIN}/a, ${ORIGIN}/b`);
+    expect(report).toContain(`- ${ORIGIN}/b: "Open?" has no answer text`);
+    expect(report).toContain("- 1 FAQ question(s) point to an @id that is not on the page. They are not judged.");
+  });
+
+  it("says there is no FAQPage markup to judge", () => {
+    deriveCrawlObservations(store, SITE_ID, runId);
+
+    expect(buildGeoReport(store, { siteId: SITE_ID, origin: ORIGIN, runId })).toContain("- FAQ questions: none to judge, no page has FAQPage markup in JSON-LD.");
+  });
+
   it("reports the measured page counts from the run", () => {
     deriveCrawlObservations(store, SITE_ID, runId);
 
