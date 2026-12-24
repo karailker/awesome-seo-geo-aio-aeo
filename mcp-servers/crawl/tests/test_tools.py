@@ -96,3 +96,14 @@ def test_a_refused_save_path_keeps_the_result(tmp_path, monkeypatch, bad):
     assert result["ok"] is True and "savedTo" not in result
     assert any("Result not saved" in w for w in result["warnings"])
     assert not (tmp_path.parent / "escape.json").exists()
+
+
+def test_discovery_accepts_a_higher_url_cap_than_fetching(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(tools, "discover_sitemap", lambda url, path, cap: seen.setdefault("cap", cap) and {"ok": True})
+
+    assert tools.crawl_discover_sitemap("https://example.com/sitemap.xml", "out.jsonl", url_cap=50_000) == {"ok": True}
+    assert seen["cap"] == 50_000
+    too_high = tools.crawl_discover_sitemap("https://example.com/sitemap.xml", "out.jsonl", url_cap=50_001)
+    assert too_high["errors"][0]["code"] == "INVALID_INPUT"
+    assert tools.crawl_fetch_pages("in.jsonl", "out.jsonl", url_cap=10_001)["errors"][0]["code"] == "INVALID_INPUT"

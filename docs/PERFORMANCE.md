@@ -32,3 +32,18 @@ Decided 2026-12-16 by the owner: `better-sqlite3` stays; `node:sqlite` is deferr
 `better-sqlite3` stays. Node 22.18 includes `node:sqlite`, which would drop the native build, but Drizzle here is wired to `better-sqlite3`. Switching is a storage change and needs a separate decision. A warm core start is 0.76 s, so the native module is not what makes the first run slow.
 
 Do not treat these timings as a CI gate.
+
+## Parallel collection in `/site-audit` (measured 2026-12-24)
+
+One real site, the built MCP servers called over stdio, 18 independent source calls (3 Search Console, 2 Bing, 2 Yandex Webmaster, 5 PageSpeed, 6 CrUX):
+
+| Run | Wall time | PageSpeed, sum of 5 calls | Failed calls |
+|---|---|---|---|
+| One after another | 94.4 s | 88.9 s | 0 |
+| All at once, uncached URLs | 41.3 s | 154.4 s | 1 PageSpeed |
+
+A third run over the same URLs as the first took 10.8 s, but PageSpeed had cached them, so it is not counted.
+
+Claude Code did not run our MCP calls at the same time when they were requested in one turn (a slow PageSpeed call finished before two fast calls requested after it). The servers declare no `readOnlyHint`; `VERIFY:` whether that annotation makes the client run them concurrently.
+
+The best case saves under one minute of an audit that takes about 27 minutes for 1,270 pages, almost all of it crawling at one request per second. Collection stays sequential.

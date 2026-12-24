@@ -2,7 +2,7 @@
 // `awesome-seo` CLI: database, ingest, reports, and the approval gate. Used by the plugin's commands and hook
 // (via npx) and by the repo's pnpm scripts. The database path defaults to ./data/awesome-seo.sqlite
 // (override with AWESOME_SEO_DB), so run it from the project directory.
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -12,6 +12,7 @@ import { hasTerminal, terminalPrompter } from "./auth/tty.js";
 import { doctorReport } from "./doctor.js";
 import { ingestImageReport } from "./images.js";
 import { ingestBingLinks, ingestCommonCrawlRank } from "./inbound.js";
+import { DEFAULT_THRESHOLDS, monitor, readCrawlPages, readCrux, readGscPages, readSitemapList, renderAlerts, type MonitorState } from "./monitor.js";
 import {
   ACTION_TYPES,
   buildCrawlDiff,
@@ -49,6 +50,7 @@ import {
   resolveConfig,
   renderSitemapDiff,
   uncrawledUrls,
+  sampleByTemplate,
   urlsNeedingRender,
   normalizeUrl,
   openStore,
@@ -500,6 +502,68 @@ function cmdDiff(args: string[]): void {
 }
 
 // Search Console pages that no crawl run fetched, written as crawl input (one {"url": ...} line each).
+// A large sitemap does not fit one crawl: pick the URLs to fetch, some from every template group.
+function cmdSampleUrls(args: string[]): void {
+  const { values } = parse({ options: { origin: { type: "string" }, limit: { type: "string" }, out: { type: "string" } } }, args);
+  const limit = Number((values.limit as string | undefined) ?? 500);
+  if (!values.origin || !Number.isInteger(limit) || limit < 1 || limit > 10000) fail("Usage: awesome-seo sample-urls --origin https://example.com [--limit 500, at most 10000] [--out data/snapshots/sample-urls.jsonl]");
+  const origin = originOf(values.origin as string);
+  const outFile = (values.out as string | undefined) ?? "data/snapshots/sample-urls.jsonl";
+  const store = openStore(dbPath());
+  try {
+    const rows = store.sqlite.prepare("SELECT url FROM pages WHERE site_id = ? AND source = 'sitemap'").all(siteIdFor(store, origin)) as { url: string }[];
+    if (rows.length === 0) fail("No sitemap URL is stored for this site. Run /sitemap-sync first.");
+    const sample = sampleByTemplate(rows.map((r) => r.url), limit);
+    mkdirSync(dirname(outFile), { recursive: true });
+    writeFileSync(outFile, sample.urls.map((url) => `${JSON.stringify({ url, source: "sample" })}\n`).join(""), "utf8");
+    out({ ok: true, origin, file: outFile, sitemapUrls: rows.length, sampled: sample.urls.length, groups: sample.groups, notSampled: sample.notSampled });
+  } finally {
+    store.close();
+  }
+}
+
+// Compare what was just collected with the last known values; write an alert file when something got worse.
+function cmdMonitor(args: string[]): void {
+  const { values } = parse({ options: { origin: { type: "string" }, run: { type: "string", multiple: true }, sitemap: { type: "string" }, gsc: { type: "string" }, crux: { type: "string", multiple: true }, dir: { type: "string" } } }, args);
+  if (!values.origin) fail("Usage: awesome-seo monitor --origin https://example.com [--run <crawl_run_id>] [--sitemap <discovery.jsonl>] [--gsc <pages.jsonl>] [--crux <result.json>] [--dir data/alerts]");
+  const origin = originOf(values.origin as string);
+  const raw = readConfigFile();
+  const own = raw === undefined ? undefined : configuredSites(raw).find((s) => originOf(s.origin) === origin);
+  const limits = { ...DEFAULT_THRESHOLDS, ...own?.monitor };
+  const folder = join((values.dir as string | undefined) ?? "data/alerts", new URL(origin).hostname);
+  const stateFile = join(folder, "baseline.json");
+  const previous = existsSync(stateFile) ? (JSON.parse(readFileSync(stateFile, "utf8")) as MonitorState) : null;
+  if (previous && (previous.version !== 1 || previous.origin !== origin)) fail(`${stateFile} is not a baseline of ${origin}. Move it away to start a new one.`);
+  const read = (file: string | undefined) => (file ? readFileSync(file, "utf8") : "");
+
+  const store = openStore(dbPath());
+  let pages;
+  try {
+    const siteId = siteIdFor(store, origin);
+    const latest = store.sqlite.prepare("SELECT id FROM crawl_runs WHERE site_id = ? ORDER BY started_at DESC LIMIT 1").get(siteId) as { id: string } | undefined;
+    pages = readCrawlPages(store, siteId, (values.run as string[] | undefined) ?? (latest ? [latest.id] : []));
+  } finally {
+    store.close();
+  }
+
+  const at = new Date().toISOString();
+  const now = {
+    pages,
+    sitemap: values.sitemap ? readSitemapList(read(values.sitemap as string)) : null,
+    gsc: values.gsc ? readGscPages(read(values.gsc as string)) : null,
+    crux: readCrux(((values.crux as string[] | undefined) ?? []).map((f) => read(f))),
+  };
+  const result = monitor(origin, previous, now, limits, at);
+  const report = renderAlerts(origin, at, result);
+  mkdirSync(folder, { recursive: true });
+  // Alert file first: if it cannot be written, the baseline must not move past the change.
+  const alertFile = result.alerts.length > 0 ? join(folder, `${at.replace(/[-:]|\.\d+/g, "")}.md`) : null;
+  if (alertFile) writeFileSync(alertFile, report, "utf8");
+  writeFileSync(`${stateFile}.tmp`, JSON.stringify(result.state), "utf8");
+  renameSync(`${stateFile}.tmp`, stateFile);
+  out(alertFile ? `${report}\nAlert file: ${alertFile}` : report);
+}
+
 function cmdGscUrls(args: string[]): void {
   const { values } = parse({ options: { origin: { type: "string" }, gsc: { type: "string", multiple: true }, out: { type: "string" } } }, args);
   const files = (values.gsc as string[] | undefined) ?? [];
@@ -726,6 +790,8 @@ try {
     case "geo-audit": cmdGeoAudit(rest); break;
     case "technical-audit": cmdTechnicalAudit(rest); break;
     case "gsc-urls": cmdGscUrls(rest); break;
+    case "monitor": cmdMonitor(rest); break;
+    case "sample-urls": cmdSampleUrls(rest); break;
     case "diff": cmdDiff(rest); break;
     case "config": cmdConfig(rest); break;
     case "audit": cmdAudit(rest); break;
@@ -739,7 +805,7 @@ try {
     case "approval": cmdApproval(rest); break;
     case "auth": await cmdAuth(rest); break;
     default:
-      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|plan|fixes|seo-audit|geo-audit|technical-audit|approval|auth> [options]");
+      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sample-urls|monitor|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|plan|fixes|seo-audit|geo-audit|technical-audit|approval|auth> [options]");
   }
 } catch (err) {
   console.error(`Error: ${(err as Error).message}`);

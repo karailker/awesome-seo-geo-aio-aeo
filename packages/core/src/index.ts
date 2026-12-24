@@ -23,6 +23,7 @@ export * from "./analysis/reconcile.js";
 export * from "./report/seo-audit.js";
 export * from "./report/technical-audit.js";
 export * from "./report/diff.js";
+export { sampleByTemplate } from "./report/template-groups.js";
 export * from "./report/full-audit.js";
 export * from "./report/audit-data.js";
 export * from "./report/plan.js";

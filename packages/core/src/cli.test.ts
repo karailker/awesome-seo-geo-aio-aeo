@@ -1,6 +1,7 @@
 // Runs the built CLI (dist/cli.js) against a temp database, the same way the plugin's commands invoke it. Requires a built core.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { ingestSitemapJsonl } from "./ingest/sitemap.js";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -99,6 +100,37 @@ describe("awesome-seo CLI", () => {
     expect(JSON.parse(r.stdout)).toMatchObject({ ok: true, searchPages: 3, alreadyCrawled: 1, toCrawl: 2 });
     const lines = readFileSync(out, "utf8").trim().split("\n").map((l) => JSON.parse(l) as { url: string });
     expect(lines.map((l) => l.url)).toEqual(["https://example.com/gone", "https://www.example.com/x"]);
+  });
+
+  it("sample-urls writes a sample of the sitemap URLs that covers every template group", () => {
+    const listed = [...Array.from({ length: 30 }, (_, i) => `${ORIGIN}/products/p${i}`), ...Array.from({ length: 5 }, (_, i) => `${ORIGIN}/blogs/b${i}`)];
+    ingestSitemapJsonl(store, "s1", listed.map((url) => JSON.stringify({ run_id: "d", collected_at: "2026-12-24T00:00:00Z", url, lastmod: null, sitemap_url: `${ORIGIN}/sitemap.xml` })).join("\n"));
+    const out = join(dir, "out", "sample.jsonl");
+
+    const r = cli(["sample-urls", "--origin", ORIGIN, "--limit", "10", "--out", out]);
+
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ ok: true, sitemapUrls: 35, sampled: 10, groups: 2, notSampled: [] });
+    const urls = readFileSync(out, "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { url: string }).url);
+    expect(urls.filter((u) => u.includes("/blogs/"))).toHaveLength(5);
+  });
+
+  it("monitor records a baseline, then writes an alert file for what got worse", () => {
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+    const run = () => spawnSync("node", [CLI, "monitor", "--origin", ORIGIN], { cwd: dir, env: { ...process.env, AWESOME_SEO_DB: dbPath }, encoding: "utf8" });
+
+    const first = run();
+    const row = CRAWL_FIXTURE.split("\n").map((l) => (l ? (JSON.parse(l) as { url: string; status: number }) : null)).find((r) => r?.status === 200);
+    ingestCrawlJsonl(store, "s1", JSON.stringify({ ...row, run_id: "later", fetched_at: "2099-01-01T00:00:00.000Z", status: 404, redirect_chain: [], errors: [{ code: "NOT_FOUND", message: "HTTP 404", retryable: false }] }), null);
+    const second = run();
+
+    expect(first.status).toBe(0);
+    expect(first.stdout).toContain("Baseline recorded");
+    expect(second.status).toBe(0);
+    expect(second.stdout).toContain(`${row?.url} — 200 → 404`);
+    const written = readdirSync(join(dir, "data", "alerts", "example.com")).sort();
+    expect(written.filter((f) => f.endsWith(".md"))).toHaveLength(1);
+    expect(written).toContain("baseline.json");
   });
 
   it("gsc-urls prints usage when no Search Console file is given", () => {

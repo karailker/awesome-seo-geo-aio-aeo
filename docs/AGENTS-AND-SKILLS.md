@@ -64,6 +64,7 @@ Claude Code loads skills one folder deep, so every `skills/<domain>/` is listed 
 | `/seo-setup` | `awesome-seo config`, `migrate`, `seed`, connection check | built |
 | `/seo-doctor` | tool versions and connection check | built |
 | `/connections-check` | status check for every connection | built |
+| `/seo-monitor` | sitemap, crawl, GSC, CrUX, then `awesome-seo monitor`: alerts for what got worse | built |
 | `/site-check` | quick general check: all sources, 50-URL sample, `awesome-seo audit --mode quick` | built |
 | `/site-audit` | full general audit: all sources, full crawl, render, GSC URLs, diff, `awesome-seo audit --mode deep`, then `evidence-auditor` | built |
 

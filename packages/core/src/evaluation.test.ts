@@ -14,6 +14,7 @@ import { buildSeoAudit } from "./report/seo-audit.js";
 import { buildTechnicalAudit } from "./report/technical-audit.js";
 import type { Finding } from "./analysis/evidence.js";
 import { ingestImageReport } from "./images.js";
+import { DEFAULT_THRESHOLDS, monitor, type Observed } from "./monitor.js";
 
 type GoldenPage = {
   path: string;
@@ -37,6 +38,7 @@ const CLEAN_DOC = {
 };
 type Golden = {
   origin: string;
+  monitor: { before: Observed; now: Observed };
   pages: GoldenPage[];
   access: { agents: unknown[]; sampleSize: number; llmsTxt: { present: boolean; valid: boolean }; agentReadiness: unknown };
   gsc: { period: [string, string]; pages: GscRow[]; queries: GscRow[]; pageQueries: (Omit<GscRow, "key"> & { page: string; query: string })[] };
@@ -156,8 +158,16 @@ function scoreCounts(expected: Record<string, number>, actual: Record<string, nu
   });
 }
 
+function monitorAlerts(): Record<string, string[]> {
+  const { before, now } = GOLDEN.monitor;
+  const baseline = monitor(GOLDEN.origin, null, before, DEFAULT_THRESHOLDS, "2026-10-01T00:00:00Z").state;
+  const out: Record<string, string[]> = {};
+  for (const a of monitor(GOLDEN.origin, baseline, now, DEFAULT_THRESHOLDS, "2026-11-01T00:00:00Z").alerts) (out[`monitor-${a.kind}`] ??= []).push(a.target);
+  return out;
+}
+
 const first = runOnce();
-const scores = [...score(GOLDEN.expected.geo, first.geo), ...score(GOLDEN.expected.seo, first.seo), ...scoreCounts(GOLDEN.technical.expected, technicalFacts())];
+const scores = [...score(GOLDEN.expected.geo, first.geo), ...score(GOLDEN.expected.seo, first.seo), ...scoreCounts(GOLDEN.technical.expected, technicalFacts()), ...score(GOLDEN.expected.monitor, monitorAlerts())];
 
 describe("evaluation on the golden dataset", () => {
   it("prints precision and recall per finding category", () => {

@@ -194,6 +194,8 @@ describe("searchAnalytics tool", () => {
     const result = await searchAnalytics(provider, { ...input, dimensions: ["page"], row_limit: 1 }, dataEnv());
 
     expect(result.warnings.some((w) => w.includes("Row limit reached"))).toBe(true);
+    // the file says it too, so a later reader does not take a missing page for a page with no impressions
+    expect(JSON.parse(readFileSync(join(dir, "snapshots/gsc.jsonl"), "utf8").split("\n")[0] as string).truncated).toBe(true);
   });
 
   it("rejects an output path that leaves the data directory without calling the API", async () => {

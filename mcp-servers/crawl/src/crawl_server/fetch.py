@@ -9,6 +9,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
 import time
 import uuid
 from collections import deque
@@ -29,6 +30,7 @@ MAX_REDIRECTS = 5
 RETRY_ATTEMPTS = 2  # retries after the first attempt, for 5xx and transport timeouts
 RETRY_BACKOFF_SECONDS = (2.0, 4.0)
 INFORMATIONAL_CODES = {"NOT_HTML"}  # recorded on the URL, but the URL still counts as fetched
+UNFINISHED_CODES = {"RATE_LIMITED", "NOT_REQUESTED"}  # nothing is known about the page: a resumed run asks again
 MAX_RETRY_AFTER_SECONDS = 60.0  # a server asking for longer is not waited for; the URL is recorded as RATE_LIMITED
 SLOWDOWN_STEP_SECONDS = 2.0
 # The run stops requesting when this many of the last RATE_LIMIT_WINDOW URLs ended rate-limited. A window, not a
@@ -200,6 +202,40 @@ def _store_raw(record: dict[str, Any], run_id: str, data_dir: Path) -> None:
     record["raw_html_path"] = str(target)
 
 
+def _unfinished(record: dict[str, Any]) -> bool:
+    return any(e["code"] in UNFINISHED_CODES for e in record["errors"])
+
+
+def _count(counts: dict[str, int], record: dict[str, Any]) -> None:
+    # NOT_HTML is informational: the URL was fetched (for example a text file). It is not a failure.
+    failures = [e for e in record["errors"] if e["code"] not in INFORMATIONAL_CODES]
+    if any(e["code"] == "NOT_REQUESTED" for e in failures):
+        counts["not_requested"] += 1
+    elif any(e["code"] == "ROBOTS_DISALLOWED" for e in failures):
+        counts["robots_blocked"] += 1
+    elif failures:
+        counts["errors"] += 1
+    else:
+        counts["ok"] += 1
+        if any(e["code"] == "NOT_HTML" for e in record["errors"]):
+            counts["not_html"] += 1
+
+
+def _finished_records(path: Path) -> list[dict[str, Any]]:
+    """Records of an earlier, cut-off run that need no second request. A half-written line is dropped."""
+    records: list[dict[str, Any]] = []
+    if not path.is_file():
+        return records
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if not _unfinished(record):
+            records.append(record)
+    return records
+
+
 def crawl_pages(
     urls: list[str],
     output_path: Path,
@@ -207,25 +243,41 @@ def crawl_pages(
     client: httpx.Client,
     want_raw: bool = False,
     render: bool = False,
+    resume: bool = False,
 ) -> dict[str, Any]:
-    """Fetch URLs in order, write one JSONL record per URL, return the ToolResult envelope."""
+    """Fetch URLs in order, write one JSONL record per URL, return the ToolResult envelope.
+
+    With resume=True the finished records already in output_path are kept, the run keeps its run_id and only
+    the other URLs are requested.
+    """
     started = _now()
-    run_id = f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H%M%SZ')}-{uuid.uuid4().hex[:4]}"
+    kept = _finished_records(output_path) if resume else []
+    run_id = kept[0]["run_id"] if kept else f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H%M%SZ')}-{uuid.uuid4().hex[:4]}"
     fetcher = Fetcher(client)
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    # Replace the file in one step, so a run cut off right here loses none of the finished records.
+    partial_file = output_path.with_name(output_path.name + ".tmp")
+    partial_file.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept), encoding="utf-8")
+    os.replace(partial_file, output_path)
+    done = {r["url"] for r in kept}
+    pending = [u for u in urls if u not in done]
 
     counts = {"ok": 0, "robots_blocked": 0, "errors": 0, "not_html": 0, "not_requested": 0}
     deadline = time.monotonic() + MAX_RUN_SECONDS
     recent_limited: deque[bool] = deque(maxlen=RATE_LIMIT_WINDOW)
     stopped: str | None = None
-    with output_path.open("w", encoding="utf-8") as handle:
-        for url in urls:
+    remaining = 0
+    for record in kept:
+        _count(counts, record)
+    with output_path.open("a", encoding="utf-8") as handle:
+        for url in pending:
             if stopped is None and time.monotonic() >= deadline:
                 stopped = f"time limit of {int(MAX_RUN_SECONDS)} s reached"
             if stopped is not None:
                 skipped = _empty_record(url) | {"robots_allowed": None}
                 skipped["errors"] = [{"code": "NOT_REQUESTED", "message": stopped, "retryable": True}]
-                counts["not_requested"] += 1
+                _count(counts, skipped)
+                remaining += 1
                 handle.write(json.dumps({"run_id": run_id, **skipped}, ensure_ascii=False) + "\n")
                 continue
             record = fetch_page(fetcher, url, want_raw=want_raw, render=render)
@@ -234,16 +286,8 @@ def crawl_pages(
                 stopped = f"the host kept answering with a rate limit ({sum(recent_limited)} of the last {len(recent_limited)} URLs)"
             _store_raw(record, run_id, data_dir)
             record = {"run_id": run_id, **record}
-            # NOT_HTML is informational: the URL was fetched (for example a text file). It is not a failure.
-            failures = [e for e in record["errors"] if e["code"] not in INFORMATIONAL_CODES]
-            if any(e["code"] == "ROBOTS_DISALLOWED" for e in failures):
-                counts["robots_blocked"] += 1
-            elif failures:
-                counts["errors"] += 1
-            else:
-                counts["ok"] += 1
-                if any(e["code"] == "NOT_HTML" for e in record["errors"]):
-                    counts["not_html"] += 1
+            _count(counts, record)
+            remaining += _unfinished(record)
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             handle.flush()  # an interrupted run keeps what it fetched
 
@@ -255,12 +299,14 @@ def crawl_pages(
         "data": {
             "runId": run_id,
             "outputPath": str(output_path),
-            "urlCount": len(urls),
+            "urlCount": len(kept) + len(pending),
             "status": status,
+            "remaining": remaining,
             **counts,
         },
         "warnings": [
             *([f"Stopped early, {counts['not_requested']} URL(s) not requested: {stopped}."] if stopped else []),
+            *([f"{remaining} URL(s) remain. Call again with the same paths and resume=true to fetch them."] if remaining else []),
             *([note] if (note := signature.problem()) else []),
         ],
         "errors": [],

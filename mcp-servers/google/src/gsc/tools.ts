@@ -93,6 +93,7 @@ export function searchAnalytics(
 
     const runId = `${new Date().toISOString().replace(/[-:.]/g, "")}-${randomUUID().slice(0, 4)}`;
     const collectedAt = new Date().toISOString();
+    const truncated = rows.length >= input.row_limit;
     const lines = rows.map((row) => {
       const dimensions = Object.fromEntries(input.dimensions.map((name, i) => [name, row.keys[i] ?? ""]));
       return JSON.stringify({
@@ -106,13 +107,14 @@ export function searchAnalytics(
         impressions: row.impressions,
         ctr: row.ctr,
         position: row.position,
+        ...(truncated ? { truncated } : {}),
       });
     });
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, lines.map((l) => `${l}\n`).join(""), "utf8");
 
     const warnings = [DELAY_WARNING];
-    if (rows.length >= input.row_limit) warnings.push(`Row limit reached (${input.row_limit}); results are truncated.`);
+    if (truncated) warnings.push(`Row limit reached (${input.row_limit}); results are truncated.`);
     return ok({ runId, outputPath: target, rowCount: rows.length }, warnings);
   });
 }

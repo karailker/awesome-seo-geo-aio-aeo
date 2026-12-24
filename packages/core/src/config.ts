@@ -20,6 +20,14 @@ export const ProjectConfigSchema = z
     bing: z.object({ site: z.string().url() }).strict().optional(),
     yandex: z.object({ hostId: z.string().min(1).optional(), counterId: digits.optional() }).strict().optional(),
     merchant: z.object({ accountId: digits }).strict().optional(),
+    monitor: z // alert thresholds of `awesome-seo monitor`; project-defined
+      .object({
+        gscMinImpressions: z.number().int().min(1).optional(),
+        gscDropPercent: z.number().int().min(1).max(100).optional(),
+        cruxRisePercent: z.number().int().min(1).max(1000).optional(),
+      })
+      .strict()
+      .optional(),
     performance: z.object({ urls: z.array(z.string().url()).max(10).optional() }).strict().optional(),
   })
   .strict();

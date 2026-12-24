@@ -25,6 +25,33 @@ export function templateKey(url: string): string | null {
   return `/${segs.slice(0, n).join("/")}/*`;
 }
 
+// A sample of a large site for crawling. The groups take turns, so small ones are taken whole and large ones share the
+// rest; inside a group the picks are spread over the sorted list. The same input always gives the same sample.
+export function sampleByTemplate(urls: string[], limit: number): { urls: string[]; groups: number; notSampled: string[] } {
+  const buckets = new Map<string, string[]>(); // "" holds the pages with one path segment or none
+  for (const url of [...new Set(urls)].sort()) {
+    const key = templateKey(url) ?? "";
+    const list = buckets.get(key);
+    if (list) list.push(url);
+    else buckets.set(key, [url]);
+  }
+  const order = [...buckets]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .map(([key, list]) => ({ key, list, take: 0 }));
+  let left = Math.min(limit, order.reduce((n, b) => n + b.list.length, 0));
+  while (left > 0) {
+    for (const b of order) {
+      if (left === 0) break;
+      if (b.take < b.list.length) { b.take++; left--; }
+    }
+  }
+  return {
+    urls: order.flatMap((b) => Array.from({ length: b.take }, (_, i) => b.list[Math.floor((i * b.list.length) / b.take)] as string)),
+    groups: order.filter((b) => b.key !== "").length,
+    notSampled: order.filter((b) => b.take === 0).map((b) => b.key || "top-level pages"),
+  };
+}
+
 const median = (xs: number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;

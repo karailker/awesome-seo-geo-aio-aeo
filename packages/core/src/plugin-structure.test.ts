@@ -208,7 +208,7 @@ describe("documentation consistency", () => {
 });
 
 describe("several sites", () => {
-  const SITE_COMMANDS = ["aeo-audit", "aio-audit", "crawl-run", "geo-audit", "hreflang-audit", "perf-audit", "seo-audit", "site-audit", "site-check", "sitemap-generate", "sitemap-sync", "technical-audit"];
+  const SITE_COMMANDS = ["aeo-audit", "aio-audit", "crawl-run", "geo-audit", "hreflang-audit", "perf-audit", "seo-audit", "seo-monitor", "site-audit", "site-check", "sitemap-generate", "sitemap-sync", "technical-audit"];
 
   it("has every command that works on a site point to the one rule", () => {
     expect(read("docs/AGENTS-AND-SKILLS.md")).toContain("## Several sites");
