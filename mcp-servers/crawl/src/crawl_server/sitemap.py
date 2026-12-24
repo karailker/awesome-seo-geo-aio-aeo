@@ -82,10 +82,11 @@ class Fetcher:
         host = urlsplit(url).netloc
         last = self._last_request.get(host)
         if last is not None:
-            wait = MIN_INTERVAL_SECONDS + self.extra_delay.get(host, 0.0) - (time.monotonic() - last)
+            # perf_counter, not monotonic: on Windows monotonic steps in 15.6 ms and the next request left early.
+            wait = MIN_INTERVAL_SECONDS + self.extra_delay.get(host, 0.0) - (time.perf_counter() - last)
             if wait > 0:
                 time.sleep(wait)
-        self._last_request[host] = time.monotonic()
+        self._last_request[host] = time.perf_counter()
         return self._client.request(
             method,
             url,

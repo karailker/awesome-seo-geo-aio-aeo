@@ -30,7 +30,7 @@ class _Handler(BaseHTTPRequestHandler):
         server = self.server
         path = urlsplit(self.path).path
         with server.lock:
-            server.hits.append((path, time.monotonic()))
+            server.hits.append((path, time.perf_counter()))
 
         if path == "/redirect/start":
             return self._send(301, b"", "text/plain", {"Location": "/redirect/middle"})

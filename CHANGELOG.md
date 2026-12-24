@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-24
+
 ### Added
 - Several sites in one project: `awesome-seo.json` takes a `sites` list and `--origin` picks one. Snapshot files of another listed site are refused.
 - CI on Windows and macOS (Intel) as well as Linux.
@@ -15,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - With two sites in one database, the GEO report of one could drop its crawler access results because the other was checked later.
 - No false "readable by others" warning for `.env` on Windows.
+- On Windows the crawler could send a request a few milliseconds before the one-second per-host interval ended.
 
 ## [0.2.19] - 2026-12-24
 

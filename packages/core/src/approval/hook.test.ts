@@ -3,9 +3,12 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStore, upsertSite, type Store } from "../db/store.js";
 import { approveProposal, createProposal } from "./engine.js";
+
+// Each case starts the hook and, inside it, the CLI: several seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 60_000 });
 
 const HOOK = resolve(__dirname, "../../../../hooks/scripts/validate-approval.mjs");
 const CLI = `node "${resolve(__dirname, "../../dist/cli.js")}"`; // the built CLI, instead of the npm package
