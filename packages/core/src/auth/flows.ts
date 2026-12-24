@@ -11,7 +11,7 @@ import { gcloudSetup, runGcloud, type Gcloud } from "./gcloud.js";
 import { GOOGLE_LOGIN_SCOPES, GoogleError, SEARCH_CONSOLE_READONLY_SCOPE, SEARCH_CONSOLE_WRITE_SCOPE, googleOAuthLogin, googleTokens, readTokenFile, revokeGoogleToken } from "./google.js";
 import { yandexDeviceLogin } from "./yandex.js";
 
-export type Check = { state: "ok" | "missing" | "rejected" | "expired" | "unreachable" | "unverified" | "invalid"; detail: string };
+export type Check = { state: "ok" | "missing" | "rejected" | "expired" | "unreachable" | "unverified" | "invalid"; detail: string; properties?: number };
 export type Prompter = { ask(question: string): Promise<string>; secret(question: string): Promise<string>; say(line: string): void };
 export type AuthContext = {
   envFile: string;
@@ -130,7 +130,7 @@ async function checkGoogle(values: Values, ctx: AuthContext): Promise<Check> {
     const count = (sites.body as { siteEntry?: unknown[] } | null)?.siteEntry?.length ?? 0;
     const expires = file ? readTokenFile(file).refresh_token_expires_at : undefined;
     const method = file ? "signed in with OAuth" : impersonated ? "service account through gcloud" : "service account";
-    return { state: "ok", detail: `${method}, ${count} Search Console properties${expires ? `, sign-in ends ${expires.slice(0, 10)}` : ""}` };
+    return { state: "ok", properties: count, detail: `${method}, ${count} Search Console properties${expires ? `, sign-in ends ${expires.slice(0, 10)}` : ""}` };
   } catch (err) {
     if (!(err instanceof GoogleError)) return { state: "unreachable", detail: "Google could not be reached" };
     const state = err.code === "AUTH_EXPIRED" ? "expired" : err.code === "AUTH_MISSING" ? "invalid" : err.retryable ? "unreachable" : "rejected";

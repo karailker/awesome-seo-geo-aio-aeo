@@ -51,6 +51,8 @@ Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install), run `auth l
 4. Create a key file for it in `~/.config/awesome-seo/` (mode 600). If your organization forbids key files, you are instead given `roles/iam.serviceAccountTokenCreator` on the account, and the plugin acts as it through `gcloud auth application-default login`. That sign-in can reach everything your account can in Google Cloud, so prefer the key file where it is allowed.
 5. Create one API key restricted to PageSpeed and CrUX, unless both are already set.
 
+If a key you already use can see your properties, you are offered to keep it, and no new account is made. This matters because a newly made service account is sometimes not accepted as a user for some hours ("cannot be found", "doesn't match a Google Account"); in that case wait, or keep using an account that already works.
+
 One thing stays manual, because Google has no command for it: add the service account's email as a user in Search Console, GA4 and Merchant Center (step 3 of the next section). `auth logout google` offers to delete the key in Google Cloud. A key does not expire by itself, so delete it when you stop using it.
 
 ## Google: sign in with your own account (OAuth)

@@ -196,6 +196,7 @@ describe("Google through gcloud", () => {
     expect(env()).toContain("PAGESPEED_API_KEY=api-key-secret\nCRUX_API_KEY=api-key-secret\n");
     expect(said.join("\n")).not.toContain("api-key-secret");
     expect(said.join("\n")).toContain(EMAIL);
+    expect(said.join("\n")).toMatch(/cannot be found/); // Google sometimes does not take a new account at once
     expect(ran.some((r) => r.startsWith("services enable") && r.includes("searchconsole.googleapis.com"))).toBe(true);
   });
 
@@ -261,6 +262,22 @@ describe("Google through gcloud", () => {
     // Once .env exists the servers ignore the shell, so the file has to hold everything this setup relies on.
     expect(env()).toContain(`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${key}\n`);
     expect(env()).toContain("PAGESPEED_API_KEY=api-key-secret\nCRUX_API_KEY=api-key-secret\n");
+  });
+
+  it("offers to keep a working key of another account instead of making a new account", async () => {
+    const other = join(dir, "other.json");
+    writeFileSync(other, keyJson().replace(EMAIL, "older@my-project.iam.gserviceaccount.com"));
+    writeFileSync(envFile, `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${other}\n`);
+    const withProperty = respond((url) => (url.includes("/token") ? [200, { access_token: "a", expires_in: 3600 }] : [200, { siteEntry: [{ siteUrl: "sc-domain:example.com" }] }]));
+    const ran: string[] = [];
+    // method, project, keep (the default), enable APIs, API key, merchant ID
+    const ctx = { ...context(["1", "", "", "y", "y", ""], withProperty), gcloud: gcloud(ran) };
+
+    await expect(authLogin(ctx, "google")).resolves.toBe(true);
+
+    expect(ran.some((r) => r.startsWith("iam "))).toBe(false);
+    expect(env()).toContain(`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${other}\n`);
+    expect(said.join("\n")).not.toMatch(/as a user/);
   });
 
   it("changes nothing in the cloud when a step is declined", async () => {

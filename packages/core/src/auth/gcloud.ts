@@ -72,14 +72,22 @@ export async function gcloudSetup(
     const inProject = `--project=${project}`;
     const email = `${ACCOUNT_ID}@${project}.iam.gserviceaccount.com`;
 
+    // Running this again must not pile up keys or accounts. A working key of this account is kept, and one of
+    // another account that already sees properties is offered: new accounts are not always accepted as users.
+    const inUse = values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE;
+    const owner = accountOf(inUse);
+    const working = owner ? await check({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: inUse! }) : null;
+    let keep = working?.state === "ok" && owner === email;
+    if (working?.state === "ok" && !keep && working.properties) {
+      const answer = await ctx.prompt.ask(`The key in use (${owner}) already sees ${working.properties} Search Console properties. Keep it instead of making a new account? [Y/n] `);
+      keep = answer.trim().toLowerCase() !== "n";
+    }
+
     must(await step("Enable the APIs", ["services", "enable", ...APIS, inProject]));
-    if (run(["iam", "service-accounts", "describe", email, inProject]).status !== 0) {
+    if (!keep && run(["iam", "service-accounts", "describe", email, inProject]).status !== 0) {
       must(await step("Create the service account", ["iam", "service-accounts", "create", ACCOUNT_ID, `--display-name=${ACCOUNT_ID}`, inProject]));
     }
 
-    // Running this again must not pile up keys: a key of this account that works is kept.
-    const inUse = values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE;
-    const keep = accountOf(inUse) === email && (await check({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: inUse! })).state === "ok";
     let credential: Changes = {};
     let keyFile = "";
     if (keep) {
@@ -119,7 +127,10 @@ export async function gcloudSetup(
       const kept = credential.GOOGLE_SERVICE_ACCOUNT_KEY_FILE ? ` The key file is ${keyFile}; try option 2 with it in a few minutes.` : " Try again in a few minutes.";
       return stop(`${result.detail}.${kept}`);
     }
-    ctx.prompt.say(`\nStill to do by hand, so it can see your data: add ${email} as a user in Search Console (Settings, Users and permissions), in GA4 (Property access management, Viewer) and in Merchant Center (Users).`);
+    if (!(keep && working?.properties)) {
+      ctx.prompt.say(`\nStill to do by hand, so it can see your data: add ${email} as a user in Search Console (Settings, Users and permissions), in GA4 (Property access management, Viewer) and in Merchant Center (Users).`);
+      ctx.prompt.say("If Google says the address cannot be found, a new account may not be accepted yet: try again in a few hours, or use an account that already works (option 2) or your own sign-in (option 3).");
+    }
     return { changes: { ...credential, ...apiKeys }, problems: [] };
   } catch (err) {
     if (err instanceof Declined) {
