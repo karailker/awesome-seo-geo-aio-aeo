@@ -1,6 +1,6 @@
 # Precision benchmark method
 
-This is the labelling method for Phase 2 item 2.4. `pnpm benchmark` scores the local demo labels in `examples/demo-site/expected.json` against `examples/reports/`. The one public run so far is the IANA sample below.
+This is the labelling method for Phase 2 item 2.4. `pnpm benchmark` scores the local demo labels in `examples/demo-site/expected.json` against `examples/reports/`. The public runs are the IANA sample and the second round (rfc-editor.org and bulmacalig.com) below.
 
 ## What is labelled
 
@@ -39,7 +39,7 @@ These labels apply the same definitions the audit uses. They check that the pipe
 
 ## Status (Phase 2 item 2.4)
 
-Done on 2026-12-24 for the demo site and the IANA sample. On every id measured here, our precision and recall are the same as claude-seo's or higher.
+Done on 2026-12-24 for the demo site and the IANA sample, where our precision and recall on every measured id are the same as claude-seo's or higher. The second round found pages our thin-content check misses and claude-seo reports (see below).
 
 ## IANA run (public, 19 pages, quick mode)
 
@@ -123,6 +123,63 @@ node scripts/benchmark/score.mjs --rows docs/benchmark/iana/technical-checks.jso
 Some ids are positive on every page, so this sample says little about false positives for them. The `audit.json` next to these rows is from the first run and lists only the facts that existed then.
 
 The first version of this table (2026-12-24, before the page checks were added) showed seven of these ids as missing from our tool. They were added because this run found them.
+
+## Second round: rfc-editor.org and bulmacalig.com (20 pages each)
+
+Measured on 2026-12-24 (UTC). The rules were frozen before the first request: this repository at `30d0a7f` (published core 0.2.25, plugin 0.2.24) and claude-seo at `f599db7`. Nothing was changed after seeing results; the gaps below are reported as found.
+
+Each sample was taken from every template group of the sitemap (`sample-urls --limit 20`) and fetched with our crawler (robots.txt, 1 request per second, all 200). Both tools judged the same stored HTML. An AI agent checked the raw HTML behind the positive labels; no person has labelled these pages. bulmacalig.com is the maintainer's own site, so it is not a neutral sample.
+
+Files per site under `docs/benchmark/<site>/`: `technical-checks.json`, `labels.json`, `audit.json`, `claude-seo-checks.json`.
+
+```bash
+node scripts/benchmark/score.mjs --rows docs/benchmark/rfc-editor/technical-checks.json
+node scripts/benchmark/score.mjs docs/benchmark/bulmacalig/labels.json docs/benchmark/bulmacalig/audit.json
+```
+
+### Technical facts
+
+Ids with no positive page on a site are left out; neither tool reported them there.
+
+| site | id | positive pages | ours precision / recall | claude-seo precision / recall |
+|---|---|---|---|---|
+| rfc-editor | technical-description-missing | 10 | 1.00 / 1.00 | 1.00 / 1.00 |
+| rfc-editor | technical-og-missing | 10 | 1.00 / 1.00 | - / 0.00 |
+| rfc-editor | technical-title-short | 5 | 1.00 / 1.00 | 1.00 / 1.00 |
+| rfc-editor | technical-links-http | 4 | 1.00 / 1.00 | 1.00 / 1.00 |
+| rfc-editor | technical-dom-wide | 3 | 1.00 / 1.00 | 1.00 / 1.00 |
+| rfc-editor | technical-img-dimensions-missing | 1 | 1.00 / 1.00 | 1.00 / 1.00 |
+| rfc-editor | technical-anchor-generic | 1 | 1.00 / 1.00 | 1.00 / 1.00 |
+| bulmacalig | technical-dom-wide | 2 | 1.00 / 1.00 | 1.00 / 1.00 |
+
+The `technical-og-missing` row is a difference in definition, not a miss. The ten pages have `og:title` and `og:image` and no `og:description`. Our rule wants all three; claude-seo asks for the title and the image.
+
+### Thin content and headings
+
+Labels come from `label-rows.mjs`, so they apply this project's rules and our own scores match them by construction.
+
+| site | id | positive pages | ours | claude-seo |
+|---|---|---|---|---|
+| rfc-editor | aio-heading-skip | 2 | 2 found, 0 false | 2 found, 0 false |
+| rfc-editor | geo-thin-content | 6 | 6 found, 0 false | 3 found, 0 false |
+| bulmacalig | geo-thin-content | 13 | 13 found, 0 false | 10 found, 3 outside the labels |
+
+No page on either site had zero or several H1 elements.
+
+On rfc-editor.org the three pages claude-seo leaves out come from the thresholds (claude-seo: under 200 words of visible text; ours: under 300 words of main content).
+
+On bulmacalig.com the labels are wrong in our favour. These pages have no `<main>` element, so our rule falls back to the whole-page word count, menus included. Counted again without `nav`, `header`, `footer` and `aside`, six more pages are under 300 words:
+
+| URL path | words with menus (ours) | words without | claude-seo |
+|---|---|---|---|
+| `/` | 325 | 169 | reports thin |
+| `/sozluk/harf-sayisi/3` | 302 | 147 | reports thin |
+| `/nasil-oynanir/sayi-dizisi-nasil-cozulur` | 302 | 147 | reports thin |
+| `/nasil-oynanir/sarmal-bulmaca-nasil-cozulur` | 390 | 235 | not reported |
+| `/nasil-oynanir/bilmece-nasil-cozulur` | 422 | 259 | not reported |
+| `/nasil-oynanir/cengel-bulmaca-nasil-cozulur` | 414 | 259 | not reported |
+
+So the "3 outside the labels" for claude-seo are correct reports, and our tool misses six thin pages of 19. Removing menus from the word count on pages without `<main>` is open work.
 
 ## Parity on made-up pages
 

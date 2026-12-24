@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "origin": "https://www.rfc-editor.org",
+    "runIds": [
+      "2026-12-24T221947Z-108c"
+    ],
+    "period": null,
+    "mode": "quick",
+    "generatedAt": "2026-12-24T22:20:37.871Z"
+  },
+  "technical": {
+    "score": 97,
+    "withheld": null,
+    "partialScope": "only 20 of 10281 sitemap URLs were checked",
+    "facts": [
+      {
+        "id": "technical-title-short",
+        "title": "page(s) have a short title",
+        "count": 5,
+        "evidenceIds": [
+          "bf12aba3-9188-4751-bbaf-60493de7fedc",
+          "853aad5e-045b-40be-81dd-4b714142152d",
+          "596c64e3-9f01-40ff-8148-f5a1f1b1e389",
+          "2020e255-49a5-48eb-8a44-4de3b42d7e43",
+          "4244262b-5abf-4417-8a2e-b63d0568412b"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-anchor-generic",
+        "title": "page(s) have links with generic text",
+        "count": 1,
+        "evidenceIds": [
+          "1fa474ec-02c4-41ab-a23a-a5c152c31c96"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-links-http",
+        "title": "page(s) link to http:// addresses",
+        "count": 4,
+        "evidenceIds": [
+          "bdcd75bc-915d-41f7-8179-15eec45aed77",
+          "16c2de65-64a1-4f37-8d30-dc70afd20581",
+          "282c71e9-fb44-44f5-8a3a-80e337ec5c9e",
+          "889ff7ff-88ca-4513-9687-6f34c8deedf1"
+        ],
+        "severity": "low"
+      },
+      {
+        "id": "technical-dom-wide",
+        "title": "page(s) have an element with very many children",
+        "count": 3,
+        "evidenceIds": [
+          "282c71e9-fb44-44f5-8a3a-80e337ec5c9e",
+          "f3d0a613-84e1-4b8e-bec1-6c3bb81ef392",
+          "889ff7ff-88ca-4513-9687-6f34c8deedf1"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-img-dimensions-missing",
+        "title": "page(s) have images without width or height",
+        "count": 1,
+        "evidenceIds": [
+          "1fa474ec-02c4-41ab-a23a-a5c152c31c96"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-og-missing",
+        "title": "page(s) lack Open Graph tags",
+        "count": 10,
+        "evidenceIds": [
+          "853aad5e-045b-40be-81dd-4b714142152d",
+          "596c64e3-9f01-40ff-8148-f5a1f1b1e389",
+          "7d8d9585-7f80-4feb-ad6e-d651b5dc0b4d",
+          "ef502edf-8180-49d1-aa01-3378b9fd9a31",
+          "38742acf-02b9-4e04-b069-4836bd3b049e",
+          "f3d0a613-84e1-4b8e-bec1-6c3bb81ef392",
+          "cb4b1dec-716a-40f8-b656-4b1bf9a01d68",
+          "dfb216ee-1758-4052-8d25-9c9c56e27c38",
+          "ad019105-2abf-4d1b-857b-6cf4a8a24c91",
+          "889ff7ff-88ca-4513-9687-6f34c8deedf1"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-description-missing",
+        "title": "page(s) have no meta description",
+        "count": 10,
+        "evidenceIds": [
+          "853aad5e-045b-40be-81dd-4b714142152d",
+          "596c64e3-9f01-40ff-8148-f5a1f1b1e389",
+          "7d8d9585-7f80-4feb-ad6e-d651b5dc0b4d",
+          "ef502edf-8180-49d1-aa01-3378b9fd9a31",
+          "38742acf-02b9-4e04-b069-4836bd3b049e",
+          "f3d0a613-84e1-4b8e-bec1-6c3bb81ef392",
+          "cb4b1dec-716a-40f8-b656-4b1bf9a01d68",
+          "dfb216ee-1758-4052-8d25-9c9c56e27c38",
+          "ad019105-2abf-4d1b-857b-6cf4a8a24c91",
+          "889ff7ff-88ca-4513-9687-6f34c8deedf1"
+        ],
+        "severity": "low"
+      },
+      {
+        "id": "technical-description-long",
+        "title": "page(s) have a long meta description",
+        "count": 3,
+        "evidenceIds": [
+          "bdcd75bc-915d-41f7-8179-15eec45aed77",
+          "16c2de65-64a1-4f37-8d30-dc70afd20581",
+          "282c71e9-fb44-44f5-8a3a-80e337ec5c9e"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "technical-title-long",
+        "title": "page(s) have a long title",
+        "count": 6,
+        "evidenceIds": [
+          "7d8d9585-7f80-4feb-ad6e-d651b5dc0b4d",
+          "203567f2-6f78-459c-a252-b6ff1dbe9246",
+          "38742acf-02b9-4e04-b069-4836bd3b049e",
+          "bdcd75bc-915d-41f7-8179-15eec45aed77",
+          "16c2de65-64a1-4f37-8d30-dc70afd20581",
+          "282c71e9-fb44-44f5-8a3a-80e337ec5c9e"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "source": "geo",
+      "id": "geo-thin-content",
+      "title": "6 page(s) under 300 words",
+      "severity": "low",
+      "confidence": "low",
+      "basis": "inferred",
+      "affectedCount": 6,
+      "evidenceIds": [
+        "38a5083ec746a62b84db2e2a4d0e7d5782bad39b698fb6b55de8d27288f893ae",
+        "2166f1bdeb8de8c48b9672ff250090163f17c686aeef8cdeda05d8f103d02030",
+        "ac3eb97506679b5e490e730a81c2a6d0ad953f79e4154c8077ecaf9fecebdb33",
+        "c71954d157ad6743d0f4663b3463a92ed49fd922e4ce6374b197409f84aaf297",
+        "53c9f6bddc679f51f30546f952bd90401d3abc6fe8547b3695412541499dbaf0",
+        "f65155e3e4cce9f3997d09587211d5e9e8ad38c1378acbb72e75cf4fbcb2f17e"
+      ],
+      "urls": [
+        "https://www.rfc-editor.org/",
+        "https://www.rfc-editor.org/about/rpc-reports/",
+        "https://www.rfc-editor.org/never-issued/",
+        "https://www.rfc-editor.org/search/",
+        "https://www.rfc-editor.org/series/rfc-download/",
+        "https://www.rfc-editor.org/series/rfc-use/"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aio-heading-skip",
+      "title": "2 page(s) skip heading levels",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 2,
+      "evidenceIds": [
+        "e0d7c837e3819dcd3f7195eb820f3b80a4a4180ae8f00a2721222e63b6f7aa3d",
+        "5206f20d6a065ea0718d8254e324a91a263773844c711368cb12e13d8d7d5fea"
+      ],
+      "urls": [
+        "https://www.rfc-editor.org/authors/rfc-independent-submissions/",
+        "https://www.rfc-editor.org/info/bcp10/"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "geo-hard-to-read",
+      "title": "9 page(s) with a readability score under 50",
+      "severity": "low",
+      "confidence": "low",
+      "basis": "inferred",
+      "affectedCount": 9,
+      "evidenceIds": [
+        "df9ea8aff6bef2112efbc9d6c6dfd5622cf95c31ca2bff644b7eca6e4d26f173",
+        "ac51683d3f7a1924a244f348db38eb9a16c0a723da590e28f269a26fe19faa84",
+        "f8569231372e1ba1a3d5096caac3785c0204325fb076bc036ffb2a11d21da537",
+        "460bec0c0ef8cc5b9c8bbafa0802b38d838f04d6a1fb52a128069870633fbaab",
+        "db74db9c9ce1bda8d493073a4e4d262e54e4a4fc4042a95049150c3b34be338c",
+        "26120ca90ef38d739db5d2cc826f8eee1ddae64a89624bec3d65c4277420491f",
+        "6b005464d1ead7927859b8954718ef36b4918a3f62c331de8d6d070e00a45a0d",
+        "3dabbc80b9bf7a675ec752f8bb8e98cff6c701e69e22970d6942a3cdd5096e41",
+        "d53aabe13020036f83836ac164c599ffaa9452f014f79910136b0eff7fa902c8"
+      ],
+      "urls": [
+        "https://www.rfc-editor.org/",
+        "https://www.rfc-editor.org/about/contact/",
+        "https://www.rfc-editor.org/authors/ise/ise-checklist/",
+        "https://www.rfc-editor.org/authors/ise/ise-reviewer-guidelines/",
+        "https://www.rfc-editor.org/authors/rfc-how-to/",
+        "https://www.rfc-editor.org/authors/rfc-independent-submissions/",
+        "https://www.rfc-editor.org/info/bcp10/",
+        "https://www.rfc-editor.org/series/rfc-use/",
+        "https://www.rfc-editor.org/status-changes/"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "geo-no-sameas",
+      "title": "No Organization schema with sameAs on the crawled pages",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "41b1e2380e14864840ce34cdb9fc1933832f06d278fb026c28f2d0140f21938e"
+      ],
+      "urls": [
+        "https://www.rfc-editor.org"
+      ]
+    }
+  ],
+  "attention": [
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "10 page(s) have no meta description (technical; counted from crawl rows)",
+      "affected": 10
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "9 page(s) with a readability score under 50 (geo; confidence low, inferred; 9 observation(s) as evidence)",
+      "affected": 9
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "6 page(s) under 300 words (geo; confidence low, inferred; 6 observation(s) as evidence)",
+      "affected": 6
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "4 page(s) link to http:// addresses (technical; counted from crawl rows)",
+      "affected": 4
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "2 page(s) skip heading levels (geo; confidence high, measured; 2 observation(s) as evidence)",
+      "affected": 2
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "No Organization schema with sameAs on the crawled pages (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "10 page(s) lack Open Graph tags (technical; counted from crawl rows)",
+      "affected": 10
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "6 page(s) have a long title (technical; counted from crawl rows)",
+      "affected": 6
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "5 page(s) have a short title (technical; counted from crawl rows)",
+      "affected": 5
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "3 page(s) have a long meta description (technical; counted from crawl rows)",
+      "affected": 3
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "3 page(s) have an element with very many children (technical; counted from crawl rows)",
+      "affected": 3
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "1 page(s) have images without width or height (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "1 page(s) have links with generic text (technical; counted from crawl rows)",
+      "affected": 1
+    }
+  ],
+  "actionPlan": [
+    {
+      "id": "technical-description-missing",
+      "severity": "low",
+      "count": 10,
+      "fix": "add a meta description",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-links-http",
+      "severity": "low",
+      "count": 4,
+      "fix": "link to the https:// address",
+      "verify": "crawl again and check that the count in this section falls"
+    }
+  ],
+  "missing": [
+    {
+      "source": "technical",
+      "text": "Only 20 of 10281 sitemap URL(s) were checked in this run (URL cap or crawl limits). Findings describe the checked pages only."
+    },
+    {
+      "source": "technical",
+      "text": "No page was rendered in a browser, so content added only by scripts is not checked."
+    },
+    {
+      "source": "technical",
+      "text": "Image sizes, formats and broken images were not checked (no image result given)."
+    },
+    {
+      "source": "technical",
+      "text": "500 internal link target(s) were not crawled, so orphan pages, click depth and their status are unknown. Run link-urls and crawl them."
+    },
+    {
+      "source": "geo",
+      "text": "Readability was not judged on 7 page(s): no Turkish or English language declared, or under 100 words of paragraph text."
+    },
+    {
+      "source": "geo",
+      "text": "Crawl covers 20 of 10281 sitemap URL(s) (URL cap 500). Findings describe the fetched pages only."
+    },
+    {
+      "source": "geo",
+      "text": "AI crawler access and llms.txt: not checked."
+    },
+    {
+      "source": "seo",
+      "text": "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date."
+    },
+    {
+      "source": "performance",
+      "text": "Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed."
+    },
+    {
+      "source": "merchant",
+      "text": "Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."
+    },
+    {
+      "source": "changes",
+      "text": "Changes: no earlier run given (--diff-from), so nothing is compared."
+    }
+  ]
+}
