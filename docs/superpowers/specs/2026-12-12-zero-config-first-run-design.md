@@ -6,7 +6,7 @@ Branch: `plan/phase-1`
 
 ## Intent
 
-A new user with Node and uv can run `/site-check <origin>` without creating `awesome-seo.json`, running `migrate`/`seed`, or providing provider credentials. The check should complete a useful local crawl and produce a report with a project-defined technical score and actionable, explicit Missing data entries. Validate product orchestration on two owner-authorized live sites, BulmacaLig and erolav.com, while keeping CI offline and deterministic.
+A new user with Node and uv can run `/site-check <origin>` without creating `awesome-seo.json`, running `migrate`/`seed`, or providing provider credentials. The check should complete a useful local crawl and produce a report with a project-defined technical score and actionable, explicit Missing data entries. Validate product orchestration on two owner-authorized live sites, site-b and site-a.example, while keeping CI offline and deterministic.
 
 ## Goals
 
@@ -16,7 +16,7 @@ A new user with Node and uv can run `/site-check <origin>` without creating `awe
 - `/site-check` and first-run commands do not require setup steps, and explain missing credentials with exact setup guidance.
 - Measure package startup before considering any architecture change. Present `node:sqlite` trade-offs for an owner decision; do not change SQLite engine in this phase without approval.
 - Add the doctor checks described in Phase 1.
-- Run actual `/site-check` orchestration against BulmacaLig and erolav.com as manual acceptance checks, with credentials unset in fresh temporary project directories. Record rate limits, missing sources, score and Missing data honestly.
+- Run actual `/site-check` orchestration against site-b and site-a.example as manual acceptance checks, with credentials unset in fresh temporary project directories. Record rate limits, missing sources, score and Missing data honestly.
 
 ## Non-goals / anti-goals
 
@@ -65,7 +65,7 @@ A new user with Node and uv can run `/site-check <origin>` without creating `awe
 
 ### Live command acceptance
 
-- Once the local smoke and implementation are ready, invoke actual `/site-check` against `https://www.bulmacalig.com` and `https://erolav.com` from separate fresh temporary project directories with provider credentials unset.
+- Once the local smoke and implementation are ready, invoke actual `/site-check` against `https://www.site-b.example` and `https://site-a.example` from separate fresh temporary project directories with provider credentials unset.
 - Use normal project URL caps, obey robots and crawler rate limits, and stop rather than retrying a rate-limited site. Do not put real live crawl outputs in the repo.
 - Record reports/limitations outside the committed fixture, summarize whether command reached a report, technical score, and complete Missing data list. Live check is evidence of orchestration, not a deterministic test or CI gate.
 
@@ -88,6 +88,6 @@ A new user with Node and uv can run `/site-check <origin>` without creating `awe
 
 ## Owner decisions
 
-- The live smoke targets are explicitly authorized: BulmacaLig and erolav.com.
+- The live smoke targets are explicitly authorized: site-b and site-a.example.
 - The approach is local deterministic CI plus real live manual `/site-check` acceptance.
 - `node:sqlite` remains undecided and out of implementation scope until measurements and owner approval.

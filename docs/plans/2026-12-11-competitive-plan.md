@@ -23,7 +23,7 @@ approval. A new top-level dependency needs the owner's approval first.
 |---|---|---|---|
 | 0 | Hygiene and trust (done 2026-12-12) | 2–3 days | CI green on every push; no operational data in the public repo |
 | 1 | Zero-config first run (done 2026-12-12, review fixes and close-out 2026-12-16; node:sqlite deferred to Phase 4 or later by owner decision, `better-sqlite3` stays) | 1 week | Fresh machine: install, then `/site-check <url>` gives a report in under 5 minutes with no env vars |
-| 2 | Positioning and showcase | 1 week | README is a product page with a demo, a sample report and a published benchmark |
+| 2 | Positioning and showcase (done 2026-12-24) | 1 week | README is a product page with a demo, a sample report and a published benchmark |
 | 3 | Measurable coverage gaps | 3–4 weeks | G2, G5, G6, G7, G8, G9 and G10-lite shipped, each with golden cases at precision and recall 1.00 |
 | 4 | Scale and continuity | 3 weeks | Multi-site, 5,000-URL crawls with resume, scheduled drift checks, Windows CI |
 | 5 | Distribution and interop | ongoing | Listed in plugin directories; claude-seo second-opinion mode |
@@ -62,11 +62,11 @@ in under 5 minutes, with no `awesome-seo.json`, no `migrate`/`seed` and no keys.
 
 | ID | Item | Technical detail | Done when |
 |---|---|---|---|
-| 2.1 | Name decision | The `awesome-` prefix reads as a link list. Propose 3 names, check npm and GitHub availability, and keep the plugin id stable or provide a migration note. GitHub redirects a renamed repo. **The owner decides.** | Decision recorded in `docs/ARCHITECTURE.md` key decisions |
-| 2.2 | README as a product page | Above the fold: one sentence on what it is, a 30-second GIF of `/site-check` on the demo site (record with `vhs` or `asciinema` outside the repo; commit only the GIF/WebP), a 3-step quick start, and a link to a sample report. Then: "Why evidence-first", a capability table, the data sources, security. Move the engineering content to `docs/DEVELOPMENT.md`. | The README fits in 2 screens before the first details block |
-| 2.3 | Sample reports | `examples/reports/`: the quick and deep report of the demo site, in Markdown and HTML (after 3.3), plus `audit-data.json`. Generate them with a script so they stay current: `pnpm examples`. | CI regenerates them and fails on a diff |
-| 2.4 | Precision benchmark | `docs/BENCHMARK.md` and `scripts/benchmark/`. Run both plugins on the demo site and on N public pages (with permission or within robots). Label every finding true or false positive by hand against `expected.json`, and publish precision and recall per category with the method and the raw data. Be fair: report where claude-seo finds true issues we miss. | The benchmark is reproducible from one command; the README links it |
-| 2.5 | Golden dataset growth | Extend `packages/core/tests/evaluation/golden.json` with every false positive found in the live checks (query variants, percent-encoding case, noscript pixels, prerender scripts, Turkish text). | `pnpm evaluate` reports the larger case count at 1.00/1.00 |
+| [x] 2.1 | Name decision. Owner decision 2026-12-16: keep `awesome-seo` for now; no rename | The `awesome-` prefix reads as a link list. Propose 3 names, check npm and GitHub availability, and keep the plugin id stable or provide a migration note. GitHub redirects a renamed repo. **The owner decides.** | Decision recorded in `docs/ARCHITECTURE.md` key decisions |
+| [x] 2.2 | README as a product page. Owner decision 2026-12-16: no GIF; the recording script (with its `bypassPermissions` flag) is deleted. A demo recording is part of 5.3 | Above the fold: one sentence on what it is, a 3-step quick start, and a link to a sample report. Then: "Why evidence-first", a capability table, the data sources, security. Move the engineering content to `docs/DEVELOPMENT.md`. | The README fits in 2 screens before the first details block |
+| [x] 2.3 | Sample reports | `examples/reports/`: the quick and deep report of the demo site, in Markdown and HTML (after 3.3), plus `audit-data.json`. Generate them with a script so they stay current: `pnpm examples`. | CI regenerates them and fails on a diff |
+| [x] 2.4 | Precision benchmark | `docs/BENCHMARK.md` and `scripts/benchmark/`. Run both plugins on the demo site and on N public pages (with permission or within robots). Label every finding true or false positive by hand against `expected.json`, and publish precision and recall per category with the method and the raw data. Be fair: report where claude-seo finds true issues we miss. | The benchmark is reproducible from one command; the README links it |
+| [x] 2.5 | Golden dataset growth. Technical cases are scored by count; noscript, prerender and Turkish word counting are crawler tests | Extend `packages/core/tests/evaluation/golden.json` with every false positive found in the live checks (query variants, percent-encoding case, noscript pixels, prerender scripts, Turkish text). | `pnpm evaluate` reports the larger case count at 1.00/1.00 |
 
 ## Phase 3: Measurable coverage gaps
 
@@ -101,7 +101,7 @@ Each item ships with fixtures, golden cases, a report section that separates **m
 |---|---|---|
 | 5.1 | Second-opinion mode | `awesome-seo verify-external --claude-seo <audit-data.json>`: read claude-seo's audit data and check each finding against our crawl evidence (confirmed, contradicted, not checkable). This turns the competitor's users into ours. |
 | 5.2 | Directories | Submit to Claude Code plugin directories and marketplaces, awesome lists for Claude Code and SEO, and skills directories. Add topics to the GitHub repo. |
-| 5.3 | Content | One write-up of the benchmark (English), one in Turkish for TR SEO communities, a 3-minute video on the demo site. |
+| 5.3 | Content | One write-up of the benchmark (English), one in Turkish for TR SEO communities, a 3-minute video on the demo site, and a short recording of `/site-check` for the README (moved from 2.2). |
 | 5.4 | Feedback loop | Every false-positive issue becomes a golden case before it is fixed. |
 | 5.5 | Metrics | Track weekly: stars, npm downloads of `@karailker/awesome-seo-core`, issues opened by people other than the owner, benchmark precision. No telemetry in the plugin. |
 

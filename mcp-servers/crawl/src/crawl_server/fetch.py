@@ -20,6 +20,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from crawl_server import signature
+from crawl_server.checks import charset_of
 from crawl_server.extract import extract_page
 from crawl_server.render import RenderError, render_html
 from crawl_server.sitemap import Fetcher
@@ -166,6 +167,8 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
         fields = extract_page(html, current)
         if record["rendered"]:  # keep what a client without JavaScript sees, for comparison
             static = extract_page(static_html, current)
+            # The dumped DOM may not keep the doctype; judge the file the server sent.
+            fields["signals"]["doc"] |= {k: static["signals"]["doc"][k] for k in ("doctype", "charset")}
             fields["signals"]["static"] = {
                 "title": static["title"],
                 "canonical": static["canonical"],
@@ -176,7 +179,11 @@ def fetch_page(fetcher: Fetcher, url: str, want_raw: bool = False, render: bool 
         record["errors"].append({"code": "EXTRACT_FAILED", "message": "HTML extraction failed", "retryable": False})
         return record
     record.update(fields)
-    record["signals"] |= {"x_robots_tag": resp.headers.get("x-robots-tag"), "html_bytes": len(resp.content)}
+    record["signals"] |= {
+        "x_robots_tag": resp.headers.get("x-robots-tag"),
+        "html_bytes": len(resp.content),
+        "header_charset": charset_of(record["content_type"] or ""),
+    }
     record["_html"] = html if want_raw else None
     return record
 

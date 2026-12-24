@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- README is a short product page. Sample reports regenerate with `pnpm examples`.
+- Precision benchmark with results on the demo site and a public sample, next to claude-seo (`docs/BENCHMARK.md`).
+- Golden cases for technical checks (canonical, redirects, titles, URLs).
+- 23 page checks in the technical audit: short or unreflected title and description, repeated tags, doctype, charset, `lang`, frames, obsolete tags, placeholder text, instructions to AI systems, generic and `http://` links, mixed content, query parameters, double slashes, HTML size and DOM shape. They need a new crawl.
+
+### Fixed
+- The URL check no longer reports percent-escapes as uppercase letters. Before, every URL with a Turkish or other non-ASCII slug was listed as "uppercase in path".
+- A stray line-number prefix at the start of one demo page.
+- A lazy first image is now found on pages without a `<main>` element.
+
 ## [0.2.15] - 2026-12-16
 
 ### Added

@@ -1,5 +1,6 @@
 // Project-defined technical score and action plan (docs/SCORING.md). Not a ranking factor of any search engine or
 // AI platform. Built only from the counted facts of the technical audit.
+import { PAGE_CHECKS } from "./report/page-checks.js";
 import type { TechnicalFact } from "./report/technical-audit.js";
 
 export const WEIGHTS = { high: 25, medium: 10, low: 4, info: 0 } as const;
@@ -31,6 +32,7 @@ const transport = "run the transport check again";
 const act = (fix: string, verify = recrawl): Action => ({ fix, verify });
 
 export const ACTIONS: Record<string, Action> = {
+  ...Object.fromEntries(PAGE_CHECKS.flatMap((c) => (c.fix ? [[c.id, act(c.fix)]] : []))),
   "technical-noindex": act("remove noindex from pages that should appear in search; keep it where intended"),
   "technical-status-problems": act("restore the page, or redirect it to its replacement and fix links to it"),
   "technical-search-pages-not-crawled": act("crawl these URLs (gsc-urls) to learn their status", "run technical-audit with the new run"),

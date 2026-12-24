@@ -128,7 +128,7 @@ def test_main_content_signals_are_null_without_a_main_element():
 
     assert signals["main_word_count"] is None
     assert signals["main_heading_levels"] is None
-    assert signals["first_image_lazy"] is None
+    assert signals["first_image_lazy"] is False  # still judged, on the images outside header and footer
 
 
 @pytest.mark.parametrize("main, expected", [

@@ -27,14 +27,14 @@ Each phase ends with tests, evaluation, documentation and a commit.
 | L | Matomo, PostHog, Shopify signed crawl | A server or account to test against |
 | M | DataForSEO, Ahrefs, SE Ranking, Profound, Firecrawl, image generation | Paid or metered keys |
 
-Progress: phase A done 2026-12-05 (checked on 3 live pages of bulmacalig.com; no noindex page seen there, so the
+Progress: phase A done 2026-12-05 (checked on 3 live pages of site-b.example; no noindex page seen there, so the
 noindex path is verified by tests only). Not included: golden dataset entries, because these are technical-report facts,
 not findings.
 Phase B done 2026-12-05: broken links, orphans, depth, `link-urls` (one link-following pass, not a recursive
-crawler). On bulmacalig.com 41 crawled pages pointed to 3373 uncrawled targets, so orphans and depth were not
+crawler). On site-b.example 41 crawled pages pointed to 3373 uncrawled targets, so orphans and depth were not
 judged there; those two paths are verified by tests only.
 Phase C done 2026-12-05: `crawl_check_transport` and raw versus rendered comparison (rendered pages only).
-Checked live on the home pages of bulmacalig.com and erolav.com.
+Checked live on the home pages of site-b.example and site-a.example.
 Phase D done 2026-12-05: hreflang and sitemap checks, `/sitemap-generate`, `/schema-generate`, retired rich-result
 types. hreflang in HTTP headers or in the sitemap file is not read (HTML link tags only). Verified by tests only.
 Phase E done 2026-12-05: `diff --list` and more diff fields, `performance_crux_history` with LCP image subparts.

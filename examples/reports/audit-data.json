@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "origin": "http://demo.local",
+    "runIds": [
+      "run-demo"
+    ],
+    "period": null,
+    "mode": "quick",
+    "generatedAt": "2026-12-12T00:00:00.000Z"
+  },
+  "technical": {
+    "score": 74,
+    "withheld": null,
+    "partialScope": null,
+    "facts": [
+      {
+        "id": "technical-title-short",
+        "title": "page(s) have a short title",
+        "count": 8,
+        "severity": "info"
+      },
+      {
+        "id": "technical-noindex",
+        "title": "page(s) are set to noindex and listed in the sitemap",
+        "count": 1,
+        "severity": "high"
+      },
+      {
+        "id": "technical-viewport-missing",
+        "title": "page(s) have no viewport meta tag",
+        "count": 7,
+        "severity": "medium"
+      },
+      {
+        "id": "technical-img-alt-missing",
+        "title": "page(s) have images without alt",
+        "count": 1,
+        "severity": "low"
+      },
+      {
+        "id": "technical-og-missing",
+        "title": "page(s) lack Open Graph tags",
+        "count": 8,
+        "severity": "info"
+      },
+      {
+        "id": "technical-description-missing",
+        "title": "page(s) have no meta description",
+        "count": 8,
+        "severity": "low"
+      },
+      {
+        "id": "technical-first-image-lazy",
+        "title": "page(s) lazy-load the first image of the main content",
+        "count": 1,
+        "severity": "low"
+      },
+      {
+        "id": "technical-links-broken",
+        "title": "linked URL(s) return an error",
+        "count": 1,
+        "severity": "medium"
+      },
+      {
+        "id": "technical-sitemap-not-indexable",
+        "title": "sitemap URL(s) should not be listed",
+        "count": 2,
+        "severity": "medium"
+      },
+      {
+        "id": "technical-status-problems",
+        "title": "URL(s) returned an error status",
+        "count": 1,
+        "severity": "medium"
+      },
+      {
+        "id": "technical-canonical-missing",
+        "title": "page(s) have no canonical",
+        "count": 8,
+        "severity": "low"
+      },
+      {
+        "id": "technical-titles-shared",
+        "title": "title(s) are shared by more than one URL",
+        "count": 1,
+        "severity": "low"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "source": "geo",
+      "id": "geo-thin-content",
+      "title": "8 page(s) under 300 words",
+      "severity": "low",
+      "confidence": "low",
+      "basis": "inferred",
+      "affectedCount": 8,
+      "evidenceIds": [
+        "evidence-1",
+        "evidence-2",
+        "evidence-3",
+        "evidence-4",
+        "evidence-5",
+        "evidence-6",
+        "evidence-7",
+        "evidence-8"
+      ],
+      "urls": [
+        "http://demo.local/",
+        "http://demo.local/pages/broken-link.html",
+        "http://demo.local/pages/duplicate-title-b.html",
+        "http://demo.local/pages/duplicate-title.html",
+        "http://demo.local/pages/invalid-jsonld.html",
+        "http://demo.local/pages/lazy-image.html",
+        "http://demo.local/pages/missing-alt.html",
+        "http://demo.local/pages/noindex.html"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aio-ai-blocked-GPTBot",
+      "title": "AI crawler GPTBot is blocked on 1 of 1 sampled URLs",
+      "severity": "medium",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-9"
+      ],
+      "urls": [
+        "http://demo.local"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aio-llms-txt",
+      "title": "llms.txt missing or not valid",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-10"
+      ],
+      "urls": [
+        "http://demo.local"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aeo-jsonld-syntax",
+      "title": "1 page(s) with invalid JSON-LD",
+      "severity": "medium",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-11"
+      ],
+      "urls": [
+        "http://demo.local/pages/invalid-jsonld.html"
+      ]
+    },
+    {
+      "source": "geo",
+      "id": "aeo-missing-recommended",
+      "title": "1 page(s) missing recommended schema properties",
+      "severity": "low",
+      "confidence": "high",
+      "basis": "measured",
+      "affectedCount": 1,
+      "evidenceIds": [
+        "evidence-12"
+      ],
+      "urls": [
+        "http://demo.local/pages/invalid-jsonld.html"
+      ]
+    }
+  ],
+  "attention": [
+    {
+      "severity": "high",
+      "source": "technical",
+      "text": "1 page(s) are set to noindex and listed in the sitemap (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "medium",
+      "source": "technical",
+      "text": "7 page(s) have no viewport meta tag (technical; counted from crawl rows)",
+      "affected": 7
+    },
+    {
+      "severity": "medium",
+      "source": "technical",
+      "text": "2 sitemap URL(s) should not be listed (technical; counted from crawl rows)",
+      "affected": 2
+    },
+    {
+      "severity": "medium",
+      "source": "technical",
+      "text": "1 linked URL(s) return an error (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "medium",
+      "source": "geo",
+      "text": "1 page(s) with invalid JSON-LD (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "medium",
+      "source": "technical",
+      "text": "1 URL(s) returned an error status (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "medium",
+      "source": "geo",
+      "text": "AI crawler GPTBot is blocked on 1 of 1 sampled URLs (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "8 page(s) have no canonical (technical; counted from crawl rows)",
+      "affected": 8
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "8 page(s) have no meta description (technical; counted from crawl rows)",
+      "affected": 8
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "8 page(s) under 300 words (geo; confidence low, inferred; 8 observation(s) as evidence)",
+      "affected": 8
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "1 page(s) have images without alt (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "1 page(s) lazy-load the first image of the main content (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "1 page(s) missing recommended schema properties (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "1 title(s) are shared by more than one URL (technical; counted from crawl rows)",
+      "affected": 1
+    },
+    {
+      "severity": "low",
+      "source": "geo",
+      "text": "llms.txt missing or not valid (geo; confidence high, measured; 1 observation(s) as evidence)",
+      "affected": 1
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "8 page(s) have a short title (technical; counted from crawl rows)",
+      "affected": 8
+    },
+    {
+      "severity": "info",
+      "source": "technical",
+      "text": "8 page(s) lack Open Graph tags (technical; counted from crawl rows)",
+      "affected": 8
+    }
+  ],
+  "actionPlan": [
+    {
+      "id": "technical-viewport-missing",
+      "severity": "medium",
+      "count": 7,
+      "fix": "add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-description-missing",
+      "severity": "low",
+      "count": 8,
+      "fix": "add a meta description",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-canonical-missing",
+      "severity": "low",
+      "count": 8,
+      "fix": "add a self-referencing canonical link",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-noindex",
+      "severity": "high",
+      "count": 1,
+      "fix": "remove noindex from pages that should appear in search; keep it where intended",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-sitemap-not-indexable",
+      "severity": "medium",
+      "count": 2,
+      "fix": "list only 200, indexable, canonical URLs in the sitemap",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-links-broken",
+      "severity": "medium",
+      "count": 1,
+      "fix": "update or remove links to URLs that return an error",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-status-problems",
+      "severity": "medium",
+      "count": 1,
+      "fix": "restore the page, or redirect it to its replacement and fix links to it",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-img-alt-missing",
+      "severity": "low",
+      "count": 1,
+      "fix": "add alt text, or alt=\"\" for decorative images",
+      "verify": "crawl again and check that the count in this section falls"
+    },
+    {
+      "id": "technical-first-image-lazy",
+      "severity": "low",
+      "count": 1,
+      "fix": "remove loading=lazy from the image shown first in the main content",
+      "verify": "crawl again, then measure LCP with a lab run"
+    },
+    {
+      "id": "technical-titles-shared",
+      "severity": "low",
+      "count": 1,
+      "fix": "give each page a title that describes it",
+      "verify": "crawl again and check that the count in this section falls"
+    }
+  ],
+  "missing": [
+    {
+      "source": "technical",
+      "text": "No page was rendered in a browser, so content added only by scripts is not checked."
+    },
+    {
+      "source": "technical",
+      "text": "1 URL(s) were robots-blocked and not fetched. They are not counted as missing."
+    },
+    {
+      "source": "seo",
+      "text": "Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date."
+    },
+    {
+      "source": "performance",
+      "text": "Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed."
+    },
+    {
+      "source": "merchant",
+      "text": "Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."
+    },
+    {
+      "source": "changes",
+      "text": "Changes: no earlier run given (--diff-from), so nothing is compared."
+    }
+  ]
+}
+

@@ -4,7 +4,7 @@ description: Checks crawlability, indexability, canonical and hreflang consisten
 ---
 
 ## Purpose
-Report technical facts about the crawled URLs: status, redirects, robots access, canonical, hreflang, title, and heading structure. Report what was measured. Do not invent a value for a URL that was not fetched.
+Report technical facts about the crawled URLs: status, redirects, robots access, canonical, hreflang, title, heading structure, and the page checks in `${CLAUDE_PLUGIN_ROOT}/docs/SCORING.md` (document basics, links, address and size). Report what was measured. Do not invent a value for a URL that was not fetched.
 
 ## When to use
 - After `/crawl-run` has been ingested for the site.

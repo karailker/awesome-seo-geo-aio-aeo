@@ -71,6 +71,7 @@ PSI (primary) / local Lighthouse (fallback) ──► performance MCP ─┘
 | D5 | Local crawler in Python | Faster iteration on HTML and structured data extraction |
 | D6 | GEO/AIO/AEO from crawl and search/analytics data in v1 | No AI platform prompt-testing API in v1 scope; prompt-based measurement deferred |
 | D7 | English outputs | Project language; user may converse in another language |
+| D8 | Product name still `awesome-seo` | Owner has not picked a replacement. Candidates with a free npm name and no `karailker/<name>` repo on 2026-12-13: `ownaudit`, `factcrawl`, `citedsite`. `siteproof` is taken on npm. Plugin id stays until that decision. |
 
 ## Status (2026-12-12)
 

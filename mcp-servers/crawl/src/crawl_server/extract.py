@@ -15,6 +15,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 import extruct
 from selectolax.lexbor import LexborHTMLParser as HTMLParser  # Modest backend is deprecated in selectolax 1.0
 
+from crawl_server.checks import document_facts, in_chrome, text_facts
+
 _WHITESPACE = re.compile(r"\s+")
 MAX_LINKS = 1000  # per page, keeps one record bounded
 _HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
@@ -61,6 +63,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
     jsonld_errors = jsonld_syntax_errors(tree)  # before scripts are removed below
     signals = page_signals(tree, HTMLParser(_NOSCRIPT.sub("", html)).css("img"))
     signals["links"] = internal_links(tree, url)
+    signals["doc"] = document_facts(html, tree, url)
     # Lengths in characters, measured here so reports never estimate them by eye.
     signals["title_length"] = len(title) if title else None
     signals["description_length"] = len(meta_description) if meta_description else None
@@ -70,6 +73,7 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
     body = tree.body
     visible = _WHITESPACE.sub(" ", body.text(separator=" ")).strip() if body else ""
     word_count = len(visible.split()) if visible else 0
+    signals["doc"] |= text_facts(title, meta_description, visible)
     content_hash = "sha256:" + hashlib.sha256(visible.encode("utf-8")).hexdigest()
 
     return {
@@ -91,24 +95,24 @@ def main_content_signals(tree: HTMLParser) -> dict[str, Any]:
     """Facts about the <main> element, apart from header, menu and footer. All null when the page has none."""
     main = tree.css_first('main, [role="main"]')
     if main is None:
-        return {"main_word_count": None, "main_heading_levels": None, "first_image_lazy": None}
+        outside_chrome = [i for i in tree.css("body img") if not in_chrome(i)]
+        return {"main_word_count": None, "main_heading_levels": None, "first_image_lazy": _first_image_lazy(outside_chrome)}
     return {
         "main_word_count": len(main.text(separator=" ").split()),
         "main_heading_levels": [int(n.tag[1]) for n in main.css(", ".join(_HEADING_TAGS)) if n.text().strip()],
-        "first_image_lazy": _first_image_lazy(main),
+        "first_image_lazy": _first_image_lazy(main.css("img")),
     }
 
 
 SMALL_IMAGE_WIDTH = 200  # project-defined: thumbnails and icons are not what paints first
 
 
-def _first_image_lazy(main: Any) -> bool | None:
+def _first_image_lazy(images: list[Any]) -> bool | None:
     """Is the image likely painted first lazy-loaded? An eager fetchpriority=high image settles it: no."""
 
     def attr(image: Any, name: str) -> str:
         return (image.attributes.get(name) or "").strip().lower()
 
-    images = main.css("img")
     if any(attr(i, "fetchpriority") == "high" and attr(i, "loading") != "lazy" for i in images):
         return False
     for image in images:

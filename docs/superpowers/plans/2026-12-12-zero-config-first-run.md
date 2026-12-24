@@ -20,7 +20,7 @@
 - Technical score stays labeled project-defined and never as a search ranking factor.
 - Crawler respects robots.txt, 1 request/second/host, identifiable User-Agent, and configurable cap (default 500).
 - No credentials in fixture, logs, committed outputs, or CI; smoke test explicitly unsets provider credential variables.
-- Live acceptance targets are `https://www.bulmacalig.com` and `https://erolav.com`; respect robots, rate limits and stop on rate limiting.
+- Live acceptance targets are `https://www.site-b.example` and `https://site-a.example`; respect robots, rate limits and stop on rate limiting.
 - Phase 0 execution pattern: branch `plan/phase-1`, one Conventional Commit per item, full verification/evaluation at phase end, update plan/ROADMAP/STATUS/CHANGELOG, push branch and open PR, then stop for review.
 
 ## Review Focus
@@ -159,7 +159,7 @@
 **Files:**
 - No live report/crawl files committed. Update only `STATUS.local.md` (gitignored) with concise acceptance record and `STATUS.md` with a public summary that reveals no property IDs or credential paths.
 
-- [ ] **Step 1: Create separate fresh temporary project directories for BulmacaLig and erolav.com.** Set DB/data paths locally; explicitly unset all provider credential environment variables before starting Claude Code/plugin tools.
+- [ ] **Step 1: Create separate fresh temporary project directories for site-b and site-a.example.** Set DB/data paths locally; explicitly unset all provider credential environment variables before starting Claude Code/plugin tools.
 - [ ] **Step 2: Run the actual `/site-check <origin>` sequence on each site.** The command must execute health checks, zero-config discovery, 50-URL sample crawl, access/transport checks, and combined audit. Do not call write tools.
 - [ ] **Step 3: On robots restriction or rate limit, stop that site's crawl without retries and record the limitation.** Continue reporting missing/incomplete data without implying full coverage.
 - [ ] **Step 4: Record per-site report path only in local ignored notes; summarize whether report completed, score (project-defined), and complete Missing data list.** No credentials, IDs, or raw data in repo.

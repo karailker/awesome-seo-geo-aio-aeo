@@ -34,6 +34,8 @@ export const AuditDataSchema = z.object({
       basis: z.enum(["measured", "inferred"]).nullable(),
       affectedCount: Count,
       evidenceIds: z.array(z.string().min(1)),
+      // Pages (or the site origin) the evidence observations point at. Optional so older files still validate.
+      urls: z.array(z.string().url()).optional(),
     }),
   ),
   attention: z.array(z.object({ severity: Severity, source: z.enum(["technical", "geo", "seo"]), text: z.string().min(1), affected: Count })),

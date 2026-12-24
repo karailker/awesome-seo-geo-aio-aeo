@@ -64,3 +64,17 @@ def test_counts_invalid_json_ld_blocks_separately_from_valid_ones():
 
     # Strict JSON check counts the trailing-comma block. extruct parses it leniently, so it still appears.
     assert fields["jsonld_syntax_errors"] == 1
+
+
+def test_counts_turkish_words_and_ignores_prerender_scripts():
+    html = (
+        '<html lang="tr"><head><script type="speculationrules">{"prerender": [{"where": {"href_matches": "/*"}}]}</script>'
+        "</head><body><main><h1>Şişli çiçekçi</h1><p>Iğdır'a ücretsiz ulaşım.</p>"
+        '<script type="speculationrules">{"prefetch": [{"source": "document"}]}</script></main></body></html>'
+    )
+
+    fields = extract_page(html, f"{BASE}/tr")
+
+    assert fields["word_count"] == 5
+    assert fields["signals"]["main_word_count"] == 5
+    assert fields["headings"] == [{"level": 1, "text": "Şişli çiçekçi"}]
