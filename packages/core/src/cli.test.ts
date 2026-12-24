@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStore, upsertSite, type Store } from "./db/store.js";
 import { ingestCrawlJsonl } from "./ingest/crawl.js";
 
@@ -15,6 +15,11 @@ const ORIGIN = "https://example.com";
 let dir: string;
 let dbPath: string;
 let store: Store;
+
+// Every test here starts Node processes, which takes seconds on a Windows runner. The calls are synchronous, so
+// yield between tests or the test worker cannot answer the runner and the run fails.
+vi.setConfig({ testTimeout: 60_000 });
+afterEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "core-cli-"));

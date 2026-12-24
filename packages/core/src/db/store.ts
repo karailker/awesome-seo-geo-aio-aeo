@@ -29,10 +29,15 @@ export type Store = {
 export function openStore(path: string): Store {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const sqlite = new Database(path);
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("foreign_keys = ON");
-  sqlite.pragma("busy_timeout = 5000");
-  applyMigrations(sqlite);
+  try {
+    sqlite.pragma("journal_mode = WAL");
+    sqlite.pragma("foreign_keys = ON");
+    sqlite.pragma("busy_timeout = 5000");
+    applyMigrations(sqlite);
+  } catch (err) {
+    sqlite.close(); // not a database: do not keep the file open (Windows cannot delete an open file)
+    throw err;
+  }
   return {
     sqlite,
     db: drizzle(sqlite, { schema }),
