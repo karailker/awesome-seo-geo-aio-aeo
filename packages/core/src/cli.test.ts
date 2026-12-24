@@ -415,6 +415,19 @@ describe("audit --json and audit-validate", () => {
     expect(JSON.parse(check.stdout)).toMatchObject({ ok: true });
   });
 
+  it("writes the report as one HTML page with --format html, and refuses other formats", () => {
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+
+    const html = cli(["audit", "--origin", ORIGIN, "--format", "html"]);
+    const other = cli(["audit", "--origin", ORIGIN, "--format", "pdf"]);
+
+    expect(html.status).toBe(0);
+    expect(html.stdout.startsWith("<!doctype html>")).toBe(true);
+    expect(html.stdout).toContain("<h1>Site audit: https://example.com</h1>");
+    expect(other.status).not.toBe(0);
+    expect(other.stderr).toContain("--format must be md or html");
+  });
+
   it("audit-validate exits non-zero and lists the problem when a finding has no evidence", () => {
     // Given: valid audit data with the evidence of one finding removed
     ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
@@ -437,6 +450,30 @@ describe("audit --json and audit-validate", () => {
     writeFileSync(file, "not json");
 
     expect(cli(["audit-validate", file]).status).not.toBe(0);
+  });
+});
+
+describe("plan", () => {
+  it("writes a plan that audit-validate accepts together with its audit", () => {
+    ingestCrawlJsonl(store, "s1", CRAWL_FIXTURE, null);
+    const audit = join(dir, "audit-data.json");
+    const file = join(dir, "out", "plan.json");
+    cli(["audit", "--origin", ORIGIN, "--json", audit]);
+
+    const plan = cli(["plan", "--from", audit, "--start", "2027-01-04", "--json", file]);
+    const check = cli(["audit-validate", file, audit]);
+
+    expect(plan.status).toBe(0);
+    expect(plan.stdout).toContain("# 30/60/90-day action plan: https://example.com");
+    expect(check.status).toBe(0);
+    expect(JSON.parse(check.stdout)).toMatchObject({ ok: true });
+  });
+
+  it("refuses a start that is not a date", () => {
+    const r = cli(["plan", "--from", join(dir, "none.json"), "--start", "2027-02-30"]);
+
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("--start must be a date");
   });
 });
 

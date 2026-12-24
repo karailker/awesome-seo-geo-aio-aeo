@@ -29,7 +29,8 @@ const failure = (label: string, result: ToolResult) => `${label} (${result.sourc
 export function performanceSection(files: string[]): Section {
   if (files.length === 0) return { lines: [], missing: ["Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed."] };
   const missing: string[] = [];
-  const rows: string[] = [];
+  const lab: string[] = [];
+  const field: string[] = [];
   for (const text of files) {
     const result = parseResult(text);
     if (!result) {
@@ -58,25 +59,22 @@ export function performanceSection(files: string[]): Section {
       const value = data.lab?.[key] ?? data.field?.[key] ?? flat[key];
       return typeof value === "number" ? String(Number(value.toFixed(digits))) : "-";
     };
-    const cells = [
-      name,
-      [result.source, data.strategy ?? data.formFactor].filter(Boolean).join(", "),
-      pick("lab_performance_score"), pick("lab_lcp_ms"), pick("lab_tbt_ms"), pick("lab_cls", 3),
-      pick("field_lcp_p75_ms"), pick("field_inp_p75_ms"), pick("field_cls_p75", 3),
-    ];
-    if (cells.slice(2).every((c) => c === "-")) missing.push(`${label}: ${name} returned no values this report knows.`);
-    else rows.push(`| ${cells.join(" | ")} |`);
+    const source = [result.source, data.strategy ?? data.formFactor].filter(Boolean).join(", ");
+    const labValues = [pick("lab_performance_score"), pick("lab_lcp_ms"), pick("lab_tbt_ms"), pick("lab_cls", 3)];
+    const fieldValues = [pick("field_lcp_p75_ms"), pick("field_inp_p75_ms"), pick("field_cls_p75", 3)];
+    const known = (values: string[]) => values.some((v) => v !== "-");
+    if (known(labValues)) lab.push(`| ${[name, source, ...labValues].join(" | ")} |`);
+    if (known(fieldValues)) field.push(`| ${[name, source, ...fieldValues].join(" | ")} |`);
+    if (!known(labValues) && !known(fieldValues)) missing.push(`${label}: ${name} returned no values this report knows.`);
   }
-  if (rows.length === 0) return { lines: [], missing };
+  if (lab.length === 0 && field.length === 0) return { lines: [], missing };
   return {
     lines: [
       "## Performance",
       "- Lab values come from one run each and vary between runs. Field values may describe the whole origin rather than the page.",
       "",
-      "| URL | Source | lab score | lab LCP ms | lab TBT ms | lab CLS | field p75 LCP ms | field p75 INP ms | field p75 CLS |",
-      "|---|---|---|---|---|---|---|---|---|",
-      ...rows,
-      "",
+      ...(lab.length > 0 ? ["### Lab (one run each)", "", "| URL | Source | lab score | lab LCP ms | lab TBT ms | lab CLS |", "|---|---|---|---|---|---|", ...lab, ""] : []),
+      ...(field.length > 0 ? ["### Field (p75 of real visits)", "", "| URL | Source | field p75 LCP ms | field p75 INP ms | field p75 CLS |", "|---|---|---|---|---|", ...field, ""] : []),
     ],
     missing,
   };

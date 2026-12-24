@@ -144,8 +144,20 @@ const isQueryVariant = (r: Row): boolean => {
   return comparableUrl(r.canonical) === comparableUrl(bare.toString());
 };
 
+const rowIds = (rows: ({ rowId: string } | { id: string })[]): string[] => [...new Set(rows.map((r) => ("rowId" in r ? r.rowId : r.id)))];
+const counted = (rows: ({ rowId: string } | { id: string })[]) => ({ count: rows.length, evidenceIds: rowIds(rows) });
+
+// Stored observations about these pages (Search Console data, when it was ingested).
+function observationsOf(store: Store, siteId: string, urls: string[]): string[] {
+  const rows = store.sqlite
+    .prepare("SELECT id FROM observations WHERE site_id = ? AND entity_type = 'page' AND entity_id IN (SELECT value FROM json_each(?)) ORDER BY id")
+    .all(siteId, JSON.stringify(urls)) as { id: string }[];
+  return rows.map((r) => r.id);
+}
+
 // A counted fact for summaries. Only non-zero facts are returned. Severities are project-defined.
-export type TechnicalFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium" | "high" };
+// evidenceIds: the crawl_results rows (or the transport observation) the count was taken from.
+export type TechnicalFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium" | "high"; evidenceIds?: string[] };
 
 export function buildTechnicalReport(store: Store, input: TechnicalInput): string {
   return buildTechnicalAudit(store, input).report;
@@ -295,6 +307,10 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const hreflangSelf: Problem[] = [];
   const hreflangReturn: Problem[] = [];
   const hreflangTarget: Problem[] = [];
+  const hreflangDefault: Problem[] = [];
+  const hreflangCanonical: Problem[] = [];
+  // A query variant that points at the page without the query is working as intended.
+  const canonicalElsewhere = (r: Row) => pointsElsewhere(r) && !isQueryVariant(r);
   for (const { row, alternates } of hreflangPages) {
     const self = new Set([row.url, norm(row.finalUrl ?? row.url)]);
     const add = (list: Problem[], detail: string) => list.push({ url: row.url, rowId: row.id, detail });
@@ -302,9 +318,13 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     if (bad.length > 0) add(hreflangCode, `invalid code(s): ${bad.join(", ")}`);
     const hrefs = new Set(alternates.map((a) => norm(a.href ?? "")));
     if (![...self].some((u) => hrefs.has(u))) add(hreflangSelf, "does not list itself");
+    const codes = alternates.map((a) => (a.lang ?? "").toLowerCase());
+    if (new Set(codes).size > 1 && !codes.includes("x-default")) add(hreflangDefault, "no x-default entry");
+    if (canonicalElsewhere(row)) add(hreflangCanonical, `lists alternates but its canonical is ${row.canonical}`);
     for (const href of hrefs) {
       const target = byUrl.get(href);
       if (!target || self.has(href)) continue;
+      if (canonicalElsewhere(target)) add(hreflangCanonical, `alternate ${href} has its canonical at ${target.canonical}`);
       if (target.status !== 200 || parseArray<unknown>(target.redirect).length > 0) add(hreflangTarget, `alternate ${href} answers ${target.status} or redirects`);
       else if (!alternatesOf(target).some((a) => self.has(norm(a.href ?? "")))) add(hreflangReturn, `no return link from ${href}`);
     }
@@ -391,6 +411,8 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ...block("Pages not listing themselves", hreflangSelf),
     ...block("Missing return links", hreflangReturn),
     ...block("Alternates that fail or redirect", hreflangTarget),
+    ...block("Canonical conflicts", hreflangCanonical),
+    ...block("Several languages without x-default", hreflangDefault),
     "",
     "## Sitemap",
     `- Sitemap URLs checked in this run: ${inSitemap.length}${sitemapTotal > inSitemap.length ? ` of ${sitemapTotal}` : ""}.`,
@@ -486,43 +508,45 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     "",
   ];
   const facts: TechnicalFact[] = [
-    ...pageChecks.map(({ check, found }) => ({ id: check.id, title: check.title, count: found.length, severity: check.severity })),
-    { id: "technical-noindex", title: "page(s) are set to noindex and listed in the sitemap", count: noindex.length, severity: "high" as const },
-    { id: "technical-noindex-other", title: "page(s) are set to noindex and not in the sitemap", count: noindexElsewhere.length, severity: "info" as const },
-    { id: "technical-viewport-missing", title: "page(s) have no viewport meta tag", count: viewportMissing.length, severity: "medium" as const },
-    { id: "technical-img-alt-missing", title: "page(s) have images without alt", count: altMissing.length, severity: "low" as const },
-    { id: "technical-img-dimensions-missing", title: "page(s) have images without width or height", count: dimensionsMissing.length, severity: "info" as const },
-    { id: "technical-og-missing", title: "page(s) lack Open Graph tags", count: ogMissing.length, severity: "info" as const },
-    { id: "technical-description-missing", title: "page(s) have no meta description", count: descriptionMissing.length, severity: "low" as const },
-    { id: "technical-description-long", title: "page(s) have a long meta description", count: descriptionLong.length, severity: "info" as const },
-    { id: "technical-title-long", title: "page(s) have a long title", count: titleLong.length, severity: "info" as const },
-    { id: "technical-url-hygiene", title: "URL(s) are long or use uppercase or underscores", count: urlProblems.length, severity: "info" as const },
-    { id: "technical-first-image-lazy", title: "page(s) lazy-load the first image of the main content", count: firstImageLazy.length, severity: "low" as const },
-    { id: "technical-links-no-text", title: "page(s) have links without text", count: linksNoText.length, severity: "info" as const },
-    { id: "technical-links-broken", title: "linked URL(s) return an error", count: brokenLinks.length, severity: "medium" as const },
-    { id: "technical-links-orphan", title: "page(s) have no internal link", count: orphans.length, severity: "low" as const },
-    { id: "technical-links-deep", title: "page(s) are more than 3 clicks deep", count: deep.length, severity: "info" as const },
-    { id: "technical-tls-problem", title: "certificate problem (invalid or expiring within 14 days)", count: transport?.counts.tlsProblem ?? 0, severity: "high" as const },
-    { id: "technical-http-not-redirected", title: "host serves HTTP without redirecting to HTTPS", count: transport?.counts.httpNotRedirected ?? 0, severity: "medium" as const },
-    { id: "technical-two-hosts", title: "pair of www and non-www hosts both serving pages", count: transport?.counts.twoHosts ?? 0, severity: "low" as const },
-    { id: "technical-security-headers", title: "security header(s) are missing", count: transport?.counts.headersMissing ?? 0, severity: "info" as const },
-    { id: "technical-render-differs", title: "page(s) differ between static and rendered HTML", count: renderDiffers.length, severity: "low" as const },
-    { id: "technical-sitemap-not-indexable", title: "sitemap URL(s) should not be listed", count: sitemapBad.length, severity: "medium" as const },
-    { id: "technical-sitemap-lastmod-future", title: "sitemap URL(s) have a lastmod in the future", count: futureLastmod.length, severity: "info" as const },
-    { id: "technical-hreflang-code", title: "page(s) use an invalid hreflang code", count: hreflangCode.length, severity: "medium" as const },
-    { id: "technical-hreflang-self", title: "page(s) do not list themselves in hreflang", count: hreflangSelf.length, severity: "low" as const },
-    { id: "technical-hreflang-return", title: "hreflang return link(s) are missing", count: hreflangReturn.length, severity: "medium" as const },
-    { id: "technical-hreflang-target", title: "hreflang alternate(s) fail or redirect", count: hreflangTarget.length, severity: "medium" as const },
-    { id: "technical-schema-retired", title: "page(s) use a type Google no longer shows", count: retired.length, severity: "info" as const },
-    { id: "technical-status-problems", title: "URL(s) returned an error status", count: statusProblems.length, severity: "medium" as const },
-    { id: "technical-search-pages-not-crawled", title: "Search Console page(s) were not crawled", count: input.searchPages ? notCrawled.length : 0, severity: "medium" as const },
-    { id: "technical-canonical-missing", title: "page(s) have no canonical", count: canonicalMissing.length, severity: "low" as const },
-    { id: "technical-canonical-differs", title: "page(s) have a canonical that differs from the final URL", count: canonicalMismatch.length, severity: "low" as const },
-    { id: "technical-titles-shared", title: "title(s) are shared by more than one URL", count: shared.length, severity: "low" as const },
-    { id: "technical-title-missing", title: "page(s) have no title", count: titleMissing.length, severity: "low" as const },
-    { id: "technical-no-h1", title: "page(s) have no h1", count: noH1.length, severity: "low" as const },
-    { id: "technical-static-text-empty", title: "page(s) returned no static text (likely rendered by JavaScript)", count: noText.length, severity: "info" as const },
-    { id: "technical-redirects", title: "URL(s) redirect", count: redirected.length, severity: "info" as const },
+    ...pageChecks.map(({ check, found }) => ({ id: check.id, title: check.title, ...counted(found), severity: check.severity })),
+    { id: "technical-noindex", title: "page(s) are set to noindex and listed in the sitemap", ...counted(noindex), severity: "high" as const },
+    { id: "technical-noindex-other", title: "page(s) are set to noindex and not in the sitemap", ...counted(noindexElsewhere), severity: "info" as const },
+    { id: "technical-viewport-missing", title: "page(s) have no viewport meta tag", ...counted(viewportMissing), severity: "medium" as const },
+    { id: "technical-img-alt-missing", title: "page(s) have images without alt", ...counted(altMissing), severity: "low" as const },
+    { id: "technical-img-dimensions-missing", title: "page(s) have images without width or height", ...counted(dimensionsMissing), severity: "info" as const },
+    { id: "technical-og-missing", title: "page(s) lack Open Graph tags", ...counted(ogMissing), severity: "info" as const },
+    { id: "technical-description-missing", title: "page(s) have no meta description", ...counted(descriptionMissing), severity: "low" as const },
+    { id: "technical-description-long", title: "page(s) have a long meta description", ...counted(descriptionLong), severity: "info" as const },
+    { id: "technical-title-long", title: "page(s) have a long title", ...counted(titleLong), severity: "info" as const },
+    { id: "technical-url-hygiene", title: "URL(s) are long or use uppercase or underscores", ...counted(urlProblems), severity: "info" as const },
+    { id: "technical-first-image-lazy", title: "page(s) lazy-load the first image of the main content", ...counted(firstImageLazy), severity: "low" as const },
+    { id: "technical-links-no-text", title: "page(s) have links without text", ...counted(linksNoText), severity: "info" as const },
+    { id: "technical-links-broken", title: "linked URL(s) return an error", ...counted(brokenLinks), severity: "medium" as const },
+    { id: "technical-links-orphan", title: "page(s) have no internal link", ...counted(orphans), severity: "low" as const },
+    { id: "technical-links-deep", title: "page(s) are more than 3 clicks deep", ...counted(deep), severity: "info" as const },
+    { id: "technical-tls-problem", title: "certificate problem (invalid or expiring within 14 days)", count: transport?.counts.tlsProblem ?? 0, evidenceIds: transport ? [transport.observationId] : [], severity: "high" as const },
+    { id: "technical-http-not-redirected", title: "host serves HTTP without redirecting to HTTPS", count: transport?.counts.httpNotRedirected ?? 0, evidenceIds: transport ? [transport.observationId] : [], severity: "medium" as const },
+    { id: "technical-two-hosts", title: "pair of www and non-www hosts both serving pages", count: transport?.counts.twoHosts ?? 0, evidenceIds: transport ? [transport.observationId] : [], severity: "low" as const },
+    { id: "technical-security-headers", title: "security header(s) are missing", count: transport?.counts.headersMissing ?? 0, evidenceIds: transport ? [transport.observationId] : [], severity: "info" as const },
+    { id: "technical-render-differs", title: "page(s) differ between static and rendered HTML", ...counted(renderDiffers), severity: "low" as const },
+    { id: "technical-sitemap-not-indexable", title: "sitemap URL(s) should not be listed", ...counted(sitemapBad), severity: "medium" as const },
+    { id: "technical-sitemap-lastmod-future", title: "sitemap URL(s) have a lastmod in the future", ...counted(futureLastmod), severity: "info" as const },
+    { id: "technical-hreflang-code", title: "page(s) use an invalid hreflang code", ...counted(hreflangCode), severity: "medium" as const },
+    { id: "technical-hreflang-self", title: "page(s) do not list themselves in hreflang", ...counted(hreflangSelf), severity: "low" as const },
+    { id: "technical-hreflang-return", title: "hreflang return link(s) are missing", ...counted(hreflangReturn), severity: "medium" as const },
+    { id: "technical-hreflang-target", title: "hreflang alternate(s) fail or redirect", ...counted(hreflangTarget), severity: "medium" as const },
+    { id: "technical-hreflang-canonical", title: "hreflang canonical conflict(s)", ...counted(hreflangCanonical), severity: "medium" as const },
+    { id: "technical-hreflang-x-default", title: "page(s) list several languages without x-default", ...counted(hreflangDefault), severity: "info" as const },
+    { id: "technical-schema-retired", title: "page(s) use a type Google no longer shows", ...counted(retired), severity: "info" as const },
+    { id: "technical-status-problems", title: "URL(s) returned an error status", ...counted(statusProblems), severity: "medium" as const },
+    { id: "technical-search-pages-not-crawled", title: "Search Console page(s) were not crawled", count: input.searchPages ? notCrawled.length : 0, evidenceIds: input.searchPages ? observationsOf(store, input.siteId, notCrawled) : [], severity: "medium" as const },
+    { id: "technical-canonical-missing", title: "page(s) have no canonical", ...counted(canonicalMissing), severity: "low" as const },
+    { id: "technical-canonical-differs", title: "page(s) have a canonical that differs from the final URL", ...counted(canonicalMismatch), severity: "low" as const },
+    { id: "technical-titles-shared", title: "title(s) are shared by more than one URL", count: shared.length, evidenceIds: rowIds(shared.flatMap(([, urls]) => urls)), severity: "low" as const },
+    { id: "technical-title-missing", title: "page(s) have no title", ...counted(titleMissing), severity: "low" as const },
+    { id: "technical-no-h1", title: "page(s) have no h1", ...counted(noH1), severity: "low" as const },
+    { id: "technical-static-text-empty", title: "page(s) returned no static text (likely rendered by JavaScript)", ...counted(noText), severity: "info" as const },
+    { id: "technical-redirects", title: "URL(s) redirect", ...counted(redirected), severity: "info" as const },
     ...templates.facts,
   ].filter((f) => f.count > 0);
   return { report: lines.join("\n"), facts, basis: { pages: ok.length, unsignalled, errored: errored.length + unchecked.length, urls: rows.length, sitemapChecked: inSitemap.length, sitemapTotal } };

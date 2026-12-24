@@ -22,7 +22,8 @@ export const AuditDataSchema = z.object({
     score: z.number().int().min(0).max(100).nullable(),
     withheld: z.string().min(1).nullable(),
     partialScope: z.string().min(1).nullable(),
-    facts: z.array(z.object({ id: z.string().min(1), title: z.string().min(1), count: Count, severity: Severity })),
+    // evidenceIds is optional so older files still validate.
+    facts: z.array(z.object({ id: z.string().min(1), title: z.string().min(1), count: Count, severity: Severity, evidenceIds: z.array(z.string().min(1)).optional() })),
   }),
   findings: z.array(
     z.object({

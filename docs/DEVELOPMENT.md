@@ -26,8 +26,9 @@ Load a local checkout in Claude Code with `claude --plugin-dir .`.
 |---|---|
 | `migrate`, `seed` | Schema and the one site row |
 | `sitemap-ingest`, `crawl-ingest` | JSONL into SQLite |
-| `audit` | Combined report, `--mode quick` or `deep` |
+| `audit` | Combined report, `--mode quick` or `deep`; `--format html` for one printable page |
 | `technical-audit`, `geo-audit`, `seo-audit` | One section |
+| `plan`, `audit-validate` | 30/60/90-day plan from `audit --json`; check either file |
 | `config` | `awesome-seo.json` |
 | `approval` | Write proposals |
 

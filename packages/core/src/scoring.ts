@@ -55,17 +55,38 @@ export const ACTIONS: Record<string, Action> = {
   "technical-hreflang-self": act("add an hreflang entry for the page itself"),
   "technical-hreflang-return": act("add the matching hreflang link on the target page"),
   "technical-hreflang-target": act("point hreflang to the final URL that answers 200"),
+  "technical-hreflang-canonical": act("list alternates only between pages that are their own canonical"),
   "technical-template-thin": act("write more specific main content for the thin pages of the template, or merge or remove pages with nothing of their own", "crawl again and check that the template group is no longer flagged"),
   "technical-template-duplicate": act("give each page of the template its own content, or point duplicates to one canonical page", "crawl again and check that the template group is no longer flagged"),
   "technical-render-differs": act("send title, canonical, robots and main text in the server HTML", "crawl with render=true again"),
 };
+
+// Fix and check for the findings of the GEO and SEO reports.
+const FINDING_ACTIONS: Record<string, Action> = {
+  "geo-thin-content": act("add specific, citable detail to the thin pages, or merge or remove them"),
+  "geo-no-author-signal": act("add an author property to the JSON-LD of pages that have an author"),
+  "geo-no-date-signal": act("add datePublished or dateModified to the JSON-LD of dated pages"),
+  "aio-ai-blocked": act("allow this user agent in robots.txt if it should read the site; keep the block if it is intended", "run the access check again"),
+  "aio-llms-txt": act("publish /llms.txt with an H1 title, if AI systems should find a summary of the site", "run the access check again"),
+  "aio-h1-count": act("give each page exactly one h1"),
+  "aio-heading-skip": act("do not skip heading levels"),
+  "aeo-jsonld-syntax": act("fix the JSON syntax of the JSON-LD blocks"),
+  "aeo-missing-recommended": act("add the recommended properties where the page has the data"),
+  "gsc-zero-click-pages": act("rewrite title and description to match what searchers of these pages look for", "compare clicks for the same pages after four weeks"),
+  "gsc-striking-distance-queries": act("strengthen the page that answers each query and link to it from related pages", "compare positions for the same queries after four weeks"),
+};
+
+export function actionFor(id: string): Action {
+  const key = id.startsWith("aio-ai-blocked-") ? "aio-ai-blocked" : id;
+  return ACTIONS[key] ?? FINDING_ACTIONS[key] ?? act("see the section of the audit report for this id");
+}
 
 // Non-information facts, largest point loss first, with the fix and the check for each.
 export function actionItems(facts: TechnicalFact[], pages: number) {
   return facts
     .filter((f) => f.severity !== "info")
     .sort((a, b) => points(b, Math.max(1, pages)) - points(a, Math.max(1, pages)) || b.count - a.count)
-    .map((f) => ({ id: f.id, severity: f.severity, count: f.count, title: f.title, fix: ACTIONS[f.id]?.fix ?? "see the section in the technical audit", verify: ACTIONS[f.id]?.verify ?? recrawl }));
+    .map((f) => ({ id: f.id, severity: f.severity, count: f.count, title: f.title, ...actionFor(f.id) }));
 }
 
 export function actionPlan(facts: TechnicalFact[], pages: number): string[] {

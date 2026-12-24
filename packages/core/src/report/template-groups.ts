@@ -14,7 +14,7 @@ export type TemplateRow = {
   id: string; url: string; title: string | null; description: string | null; words: number | null;
   rendered: number | null; signals: string | null; contentHash: string | null;
 };
-export type TemplateFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium" };
+export type TemplateFact = { id: string; title: string; count: number; severity: "info" | "low" | "medium"; evidenceIds: string[] };
 
 // Rule: the first path segment, or the first two when the first is a language code and the path has 3 or more
 // segments. Pages with one segment or none are not a template and are not grouped.
@@ -68,7 +68,7 @@ export function templateSection(input: {
     `- Grouped: ${rows.length - ungrouped} of ${crawled} crawled HTML page(s); ${ungrouped} have no or one path segment and are not grouped.`,
   ];
   const missing: string[] = [];
-  const counts = { thin: 0, duplicate: 0, title: 0 };
+  const hits = { thin: [] as string[], duplicate: [] as string[], title: [] as string[] }; // crawl row ids per flag
   let unknownTotal = 0;
   let partial = 0;
   let noMain = 0;
@@ -95,9 +95,9 @@ export function templateSection(input: {
 
     const flags: string[] = [];
     // Words are judged on pages with known text only, and only when enough of them are known.
-    if (known.length >= MIN_GROUP && thin.length / known.length >= THIN_SHARE) { flags.push("thin"); counts.thin += thin.length; }
-    if (hashed >= MIN_GROUP && dup.length / hashed >= DUPLICATE_SHARE) { flags.push("identical content"); counts.duplicate += dup.length; }
-    if (titles.n / g.length < TITLE_UNIQUE_MIN) { flags.push("titles not unique"); counts.title += sharedTitle.length; }
+    if (known.length >= MIN_GROUP && thin.length / known.length >= THIN_SHARE) { flags.push("thin"); hits.thin.push(...thin.map((k) => k.r.id)); }
+    if (hashed >= MIN_GROUP && dup.length / hashed >= DUPLICATE_SHARE) { flags.push("identical content"); hits.duplicate.push(...dup.map((k) => k.r.id)); }
+    if (titles.n / g.length < TITLE_UNIQUE_MIN) { flags.push("titles not unique"); hits.title.push(...sharedTitle.map((r) => r.id)); }
 
     const sitemapN = sitemapBy.get(key) ?? 0;
     const urlsHere = new Set(g.map((r) => r.url));
@@ -130,10 +130,11 @@ export function templateSection(input: {
   if (noMain > 0) missing.push(`Template groups: ${noMain} group(s) have no main-content signal, so the whole-page word count was used (menus and footers included).`);
   if (partial > 0) missing.push(`Template groups: the crawl covers only part of ${partial} group(s) (under ${MIN_SITEMAP_COVERAGE * 100}% of their sitemap URLs crawled). Their figures describe the crawled pages only.`);
 
-  const facts: TemplateFact[] = [
-    { id: "technical-template-thin", title: "page(s) in template groups are thin (project-defined)", count: counts.thin, severity: "low" },
-    { id: "technical-template-duplicate", title: "page(s) in template groups share identical content", count: counts.duplicate, severity: "medium" },
-    { id: "technical-template-titles", title: "page(s) in template groups share a title (also counted per title above)", count: counts.title, severity: "info" },
+  const fact = (id: string, title: string, severity: TemplateFact["severity"], rows: string[]): TemplateFact => ({ id, title, severity, count: rows.length, evidenceIds: rows });
+  const facts = [
+    fact("technical-template-thin", "page(s) in template groups are thin (project-defined)", "low", hits.thin),
+    fact("technical-template-duplicate", "page(s) in template groups share identical content", "medium", hits.duplicate),
+    fact("technical-template-titles", "page(s) in template groups share a title (also counted per title above)", "info", hits.title),
   ];
   return { lines, missing, facts: facts.filter((f) => f.count > 0) };
 }

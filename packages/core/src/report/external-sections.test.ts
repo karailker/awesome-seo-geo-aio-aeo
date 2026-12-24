@@ -28,11 +28,14 @@ const merchant = JSON.stringify({
 });
 
 describe("performanceSection", () => {
-  it("lists lab and field values in separate columns", () => {
+  it("lists lab and field values in separate tables", () => {
     const { lines, missing } = performanceSection([psi("https://example.com/")]);
+    const text = lines.join("\n");
 
-    expect(lines).toContain("| https://example.com/ | psi, mobile | 96 | 1801 | 17 | 0.008 | 1256 | 144 | 0 |");
-    expect(lines.join("\n")).toMatch(/lab LCP ms.*field p75 LCP ms/);
+    expect(lines).toContain("| https://example.com/ | psi, mobile | 96 | 1801 | 17 | 0.008 |");
+    expect(lines).toContain("| https://example.com/ | psi, mobile | 1256 | 144 | 0 |");
+    expect(text).not.toMatch(/\|.*lab.*field.*\|/);
+    expect(text.indexOf("### Lab")).toBeLessThan(text.indexOf("### Field"));
     expect(missing).toEqual([]);
   });
 
@@ -116,7 +119,7 @@ describe("performanceSection with CrUX results", () => {
   it("names the origin that was queried", () => {
     const { lines } = performanceSection([crux({ origin: "https://example.com" }, 1239)]);
 
-    expect(lines).toContain("| https://example.com (origin) | crux, all | - | - | - | - | 1239 | 134 | 0 |");
+    expect(lines).toContain("| https://example.com (origin) | crux, all | 1239 | 134 | 0 |");
   });
 
   it("says that a page is not in the dataset", () => {

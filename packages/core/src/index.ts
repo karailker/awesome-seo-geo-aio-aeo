@@ -25,6 +25,8 @@ export * from "./report/technical-audit.js";
 export * from "./report/diff.js";
 export * from "./report/full-audit.js";
 export * from "./report/audit-data.js";
+export * from "./report/plan.js";
+export * from "./report/html.js";
 export * from "./env.js";
 export * from "./gsc-urls.js";
 export * from "./config.js";

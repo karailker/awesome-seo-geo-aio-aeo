@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `awesome-seo audit --format html`: the same report as one self-contained page, with evidence lists folded and a print layout.
+- `/hreflang-audit`, and two hreflang checks: canonical conflicts and several languages without `x-default`.
+- `awesome-seo plan --from <audit-data.json> --start <date>`: a 30/60/90-day action plan with fix, check, evidence ids and an empty owner, checked by `audit-validate`. Technical facts in the audit data now carry evidence ids.
+
+### Changed
+- Lab and field performance values are in two separate tables.
+
 ## [0.2.16] - 2026-12-24
 
 ### Added

@@ -12,6 +12,12 @@ import {
   buildCrawlDiff,
   buildFixKit,
   buildFullAudit,
+  buildPlan,
+  isDate,
+  renderHtml,
+  renderPlan,
+  validatePlanData,
+  type AuditData,
   buildTechnicalReport,
   approveProposal,
   buildGeoReport,
@@ -229,14 +235,16 @@ function cmdAudit(args: string[]): void {
         run: { type: "string", multiple: true }, access: { type: "string" }, transport: { type: "string" },
         gsc: { type: "string", multiple: true }, ga4: { type: "string", multiple: true }, metrica: { type: "string", multiple: true },
         bing: { type: "string", multiple: true }, yandex: { type: "string", multiple: true },
-        performance: { type: "string", multiple: true }, merchant: { type: "string" }, "diff-from": { type: "string" }, json: { type: "string" },
+        performance: { type: "string", multiple: true }, merchant: { type: "string" }, "diff-from": { type: "string" }, json: { type: "string" }, format: { type: "string" },
       },
     },
     args,
   );
-  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>] [--json <file>]");
+  if (!values.origin) fail("Usage: awesome-seo audit --origin https://example.com [--mode quick|deep] [--start YYYY-MM-DD --end YYYY-MM-DD] [--run <run_id> ...] [--access file.json] [--transport file.json] [--gsc f] [--ga4 f] [--metrica f] [--bing f] [--yandex f] [--performance result.json ...] [--merchant result.json] [--diff-from <run_id>] [--json <file>] [--format md|html]");
   const mode = (values.mode as string | undefined) ?? "deep";
   if (mode !== "quick" && mode !== "deep") fail("--mode must be quick or deep");
+  const format = (values.format as string | undefined) ?? "md";
+  if (format !== "md" && format !== "html") fail("--format must be md or html");
   const start = values.start as string | undefined;
   const end = values.end as string | undefined;
   if ((start || end) && (!start || !end || !DATE.test(start) || !DATE.test(end))) fail("--start and --end must both be given as YYYY-MM-DD");
@@ -263,7 +271,7 @@ function cmdAudit(args: string[]): void {
     const gsc = (values.gsc as string[] | undefined) ?? [];
     const searchPages = gsc.length > 0 ? readSearchPages(gsc.map((f) => readFileSync(f, "utf8"))) : undefined;
     const { report, data } = buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom, thinWords: thinWordsSetting(origin) });
-    console.log(report);
+    console.log(format === "html" ? renderHtml(report) : report);
     if (values.json) {
       mkdirSync(dirname(values.json as string), { recursive: true });
       writeFileSync(values.json as string, `${JSON.stringify(data, null, 2)}\n`, "utf8");
@@ -273,19 +281,51 @@ function cmdAudit(args: string[]): void {
   }
 }
 
-// Checks a file written by `audit --json` against the schema and its arithmetic.
-function cmdAuditValidate(args: string[]): void {
-  const file = args[0];
-  if (!file) fail("Usage: awesome-seo audit-validate <audit-data.json>");
-  let raw: unknown;
+function readJson(file: string): unknown {
   try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
+    return JSON.parse(readFileSync(file, "utf8"));
   } catch (err) {
     fail(`${file}: cannot be read as JSON (${(err as Error).message})`);
   }
-  const result = validateAuditData(raw);
-  if (!result.ok) fail(`${file}: ${result.errors.length} problem(s)\n${result.errors.map((e) => `- ${e}`).join("\n")}`);
-  out({ ok: true, file, facts: result.data.technical.facts.length, findings: result.data.findings.length, missing: result.data.missing.length });
+}
+
+const problemList = (file: string, errors: string[]) => `${file}: ${errors.length} problem(s)\n${errors.map((e) => `- ${e}`).join("\n")}`;
+
+function readAudit(file: string): AuditData {
+  const result = validateAuditData(readJson(file));
+  if (!result.ok) fail(problemList(file, result.errors));
+  return result.data;
+}
+
+// Checks a file written by `audit --json` or `plan --json`. A plan is checked against the audit it was built from.
+function cmdAuditValidate(args: string[]): void {
+  const [file, auditFile] = args;
+  if (!file) fail("Usage: awesome-seo audit-validate <audit-data.json> | <plan.json> <audit-data.json>");
+  const raw = readJson(file);
+  if ((raw as { kind?: unknown } | null)?.kind === "action-plan") {
+    if (!auditFile) fail("Usage: awesome-seo audit-validate <plan.json> <audit-data.json>");
+    const plan = validatePlanData(raw, readAudit(auditFile));
+    if (!plan.ok) fail(problemList(file, plan.errors));
+    out({ ok: true, file, items: plan.data.items.length });
+    return;
+  }
+  const data = readAudit(file);
+  out({ ok: true, file, facts: data.technical.facts.length, findings: data.findings.length, missing: data.missing.length });
+}
+
+// 30/60/90-day action plan from a saved audit. Reads no database and no network.
+function cmdPlan(args: string[]): void {
+  const usage = "Usage: awesome-seo plan --from <audit-data.json> --start YYYY-MM-DD [--json <file>]";
+  const { values } = parse({ options: { from: { type: "string" }, start: { type: "string" }, json: { type: "string" } } }, args);
+  const start = values.start as string | undefined;
+  if (!values.from || !start) fail(usage);
+  if (!isDate(start)) fail("--start must be a date as YYYY-MM-DD");
+  const plan = buildPlan(readAudit(values.from as string), start);
+  console.log(renderPlan(plan));
+  if (values.json) {
+    mkdirSync(dirname(values.json as string), { recursive: true });
+    writeFileSync(values.json as string, `${JSON.stringify(plan, null, 2)}\n`, "utf8");
+  }
 }
 
 // Paste-ready CSV files from measured crawl facts; proposed values stay empty. Writes only under --out.
@@ -649,6 +689,7 @@ try {
     case "config": cmdConfig(rest); break;
     case "audit": cmdAudit(rest); break;
     case "audit-validate": cmdAuditValidate(rest); break;
+    case "plan": cmdPlan(rest); break;
     case "fixes": cmdFixes(rest); break;
     case "render-urls": cmdRenderUrls(rest); break;
     case "link-urls": cmdLinkUrls(rest); break;
@@ -656,7 +697,7 @@ try {
     case "crawl-merge": cmdCrawlMerge(rest); break;
     case "approval": cmdApproval(rest); break;
     default:
-      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|fixes|seo-audit|geo-audit|technical-audit|approval> [options]");
+      fail("usage: awesome-seo <migrate|seed|sitemap-ingest|crawl-ingest|gsc-urls|link-urls|sitemap-generate|render-urls|crawl-merge|diff|config|audit|audit-validate|plan|fixes|seo-audit|geo-audit|technical-audit|approval> [options]");
   }
 } catch (err) {
   console.error(`Error: ${(err as Error).message}`);

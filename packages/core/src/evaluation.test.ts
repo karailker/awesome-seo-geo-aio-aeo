@@ -27,7 +27,7 @@ type GoldenPage = {
   errors?: { code: string; message: string; retryable: boolean }[];
 };
 type GscRow = { key: string; clicks: number; impressions: number; ctr: number; position: number };
-type TechnicalPage = { path: string; title?: string; canonical?: string; finalPath?: string; doc?: Record<string, unknown>; signals?: Record<string, unknown> };
+type TechnicalPage = { path: string; hreflang?: [string, string][]; title?: string; canonical?: string; finalPath?: string; doc?: Record<string, unknown>; signals?: Record<string, unknown> };
 // What the crawler records for a document with nothing wrong. A case overrides only what it is about.
 const CLEAN_DOC = {
   doctype: true, charset: "utf-8", lang: true, duplicate_tags: 0, meta_refresh: false, frames: 0, deprecated_tags: [], og_url: null,
@@ -111,6 +111,7 @@ const technicalRecord = (p: TechnicalPage): string =>
     meta_description: "d",
     // Title and description length are judged only on pages with recorded signals, as every real crawl has.
     signals: { meta_robots: null, x_robots_tag: null, viewport: true, og: { title: true, description: true, image: true }, images: { total: 0, missing_alt: 0, missing_dimensions: 0, lazy: 0 }, links_without_text: 0, header_charset: "utf-8", html_bytes: 100, ...p.signals, doc: { ...CLEAN_DOC, ...p.doc } },
+    hreflang: (p.hreflang ?? []).map(([lang, path]) => ({ lang, href: GOLDEN.origin + path })),
     canonical: GOLDEN.origin + (p.canonical ?? p.path),
     final_url: GOLDEN.origin + (p.finalPath ?? p.path),
     redirect_chain: p.finalPath ? [{ from: GOLDEN.origin + p.path, status: 301, to: GOLDEN.origin + p.finalPath }] : [],

@@ -18,72 +18,144 @@
         "id": "technical-title-short",
         "title": "page(s) have a short title",
         "count": 8,
+        "evidenceIds": [
+          "2bc3e015-7984-4593-ab46-e92138f0d281",
+          "39aaf4f1-4cf8-43d7-b9f5-1d92102dc0c4",
+          "915804f1-bae0-458f-ad17-2b088e6ce2df",
+          "8c1b122b-c6c2-4a3f-8765-bb42733eed92",
+          "e3a7ab13-4d6b-4f63-b143-62426ab6ccf8",
+          "5afe2731-e868-40a5-8b29-6632e729f90f",
+          "575e2360-2004-4b21-ba66-fb1432ffd879",
+          "868922c0-7c60-4656-9609-ba6a146b2828"
+        ],
         "severity": "info"
       },
       {
         "id": "technical-noindex",
         "title": "page(s) are set to noindex and listed in the sitemap",
         "count": 1,
+        "evidenceIds": [
+          "868922c0-7c60-4656-9609-ba6a146b2828"
+        ],
         "severity": "high"
       },
       {
         "id": "technical-viewport-missing",
         "title": "page(s) have no viewport meta tag",
         "count": 7,
+        "evidenceIds": [
+          "39aaf4f1-4cf8-43d7-b9f5-1d92102dc0c4",
+          "915804f1-bae0-458f-ad17-2b088e6ce2df",
+          "8c1b122b-c6c2-4a3f-8765-bb42733eed92",
+          "e3a7ab13-4d6b-4f63-b143-62426ab6ccf8",
+          "5afe2731-e868-40a5-8b29-6632e729f90f",
+          "575e2360-2004-4b21-ba66-fb1432ffd879",
+          "868922c0-7c60-4656-9609-ba6a146b2828"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-img-alt-missing",
         "title": "page(s) have images without alt",
         "count": 1,
+        "evidenceIds": [
+          "575e2360-2004-4b21-ba66-fb1432ffd879"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-og-missing",
         "title": "page(s) lack Open Graph tags",
         "count": 8,
+        "evidenceIds": [
+          "2bc3e015-7984-4593-ab46-e92138f0d281",
+          "39aaf4f1-4cf8-43d7-b9f5-1d92102dc0c4",
+          "915804f1-bae0-458f-ad17-2b088e6ce2df",
+          "8c1b122b-c6c2-4a3f-8765-bb42733eed92",
+          "e3a7ab13-4d6b-4f63-b143-62426ab6ccf8",
+          "5afe2731-e868-40a5-8b29-6632e729f90f",
+          "575e2360-2004-4b21-ba66-fb1432ffd879",
+          "868922c0-7c60-4656-9609-ba6a146b2828"
+        ],
         "severity": "info"
       },
       {
         "id": "technical-description-missing",
         "title": "page(s) have no meta description",
         "count": 8,
+        "evidenceIds": [
+          "2bc3e015-7984-4593-ab46-e92138f0d281",
+          "39aaf4f1-4cf8-43d7-b9f5-1d92102dc0c4",
+          "915804f1-bae0-458f-ad17-2b088e6ce2df",
+          "8c1b122b-c6c2-4a3f-8765-bb42733eed92",
+          "e3a7ab13-4d6b-4f63-b143-62426ab6ccf8",
+          "5afe2731-e868-40a5-8b29-6632e729f90f",
+          "575e2360-2004-4b21-ba66-fb1432ffd879",
+          "868922c0-7c60-4656-9609-ba6a146b2828"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-first-image-lazy",
         "title": "page(s) lazy-load the first image of the main content",
         "count": 1,
+        "evidenceIds": [
+          "5afe2731-e868-40a5-8b29-6632e729f90f"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-links-broken",
         "title": "linked URL(s) return an error",
         "count": 1,
+        "evidenceIds": [
+          "af977344-b7a7-4720-8746-85eb165c8b6b"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-sitemap-not-indexable",
         "title": "sitemap URL(s) should not be listed",
         "count": 2,
+        "evidenceIds": [
+          "868922c0-7c60-4656-9609-ba6a146b2828",
+          "af977344-b7a7-4720-8746-85eb165c8b6b"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-status-problems",
         "title": "URL(s) returned an error status",
         "count": 1,
+        "evidenceIds": [
+          "af977344-b7a7-4720-8746-85eb165c8b6b"
+        ],
         "severity": "medium"
       },
       {
         "id": "technical-canonical-missing",
         "title": "page(s) have no canonical",
         "count": 8,
+        "evidenceIds": [
+          "2bc3e015-7984-4593-ab46-e92138f0d281",
+          "39aaf4f1-4cf8-43d7-b9f5-1d92102dc0c4",
+          "915804f1-bae0-458f-ad17-2b088e6ce2df",
+          "8c1b122b-c6c2-4a3f-8765-bb42733eed92",
+          "e3a7ab13-4d6b-4f63-b143-62426ab6ccf8",
+          "5afe2731-e868-40a5-8b29-6632e729f90f",
+          "575e2360-2004-4b21-ba66-fb1432ffd879",
+          "868922c0-7c60-4656-9609-ba6a146b2828"
+        ],
         "severity": "low"
       },
       {
         "id": "technical-titles-shared",
         "title": "title(s) are shared by more than one URL",
         "count": 1,
+        "evidenceIds": [
+          "915804f1-bae0-458f-ad17-2b088e6ce2df",
+          "8c1b122b-c6c2-4a3f-8765-bb42733eed92"
+        ],
         "severity": "low"
       }
     ]

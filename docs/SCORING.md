@@ -54,6 +54,14 @@ names the counts (for example "only 1287 of 3433 sitemap URLs were checked").
 Checks that could not run (no transport result, uncrawled link targets, no sitemap) subtract nothing, so read the
 score together with Missing data. A quick check scores a sample only.
 
+## Hreflang
+
+Judged for pages that list alternates, on crawled targets only: invalid codes, a page that does not list itself, missing return links, alternates that fail or redirect, and canonical conflicts (the page or an alternate names another URL as canonical; a query variant pointing at the page without the query is not counted). A page listing two or more languages without `x-default` is reported at information level, because `x-default` is optional.
+
 ## Action plan
 
 Every fact above information level, ordered by points lost, each with a fix and a way to verify it.
+
+## 30/60/90-day plan
+
+`awesome-seo plan --from <audit-data.json> --start <date>` also includes the GEO and SEO findings. High severity is due in 30 days, medium in 60 and low in 90; information level is left out. Inside a period, the item affecting the most pages comes first. Each item names its evidence ids and has an empty owner. `awesome-seo audit-validate <plan.json> <audit-data.json>` checks that every item is one fact or finding of that audit, and that every open one is planned.
