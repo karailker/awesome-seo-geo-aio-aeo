@@ -8,6 +8,7 @@ import { dirname, isAbsolute, resolve } from "node:path";
 
 export const SERVER_ENV_NAMES = [
   "GOOGLE_SERVICE_ACCOUNT_KEY_FILE",
+  "GOOGLE_OAUTH_TOKEN_FILE",
   "GOOGLE_MERCHANT_ACCOUNT_ID",
   "BING_WEBMASTER_API_KEY",
   "PAGESPEED_API_KEY",
@@ -19,7 +20,7 @@ export const SERVER_ENV_NAMES = [
 ] as const;
 
 // Names that hold a file path. Relative paths are resolved against the project folder; "~" is expanded.
-const PATH_NAMES = new Set(["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "CHROME_PATH"]);
+const PATH_NAMES = new Set(["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "GOOGLE_OAUTH_TOKEN_FILE", "CHROME_PATH"]);
 
 // Other names that point at the same key file, for projects that already use them.
 const ALIASES: Record<string, string> = { GOOGLE_APPLICATION_CREDENTIALS: "GOOGLE_SERVICE_ACCOUNT_KEY_FILE" };

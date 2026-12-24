@@ -1,5 +1,20 @@
 # Credentials
 
+## Connect, renew and remove
+
+Run these in your own terminal, in the project folder. Not in the Claude Code chat, and not with `!`: keys are typed at a hidden prompt, so the commands refuse to run without a real terminal.
+
+```bash
+npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth setup            # walk through every service; run again at any time
+npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth status           # what is set and whether the service accepts it; prints no values
+npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth login <service>  # first sign-in, or renew one that expired
+npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth logout <service> # remove it (a Google sign-in is also revoked)
+```
+
+Services: `google`, `yandex`, `bing`, `pagespeed`, `crux`, `shopify`, `crawler`. A new key or token is checked with the service before it replaces the old one. `login` writes to the project's `.env` (mode 600, other lines kept) and refuses if the folder is a git repository that does not ignore `.env`. After a change, run `/reload-plugins`.
+
+You can still edit `.env` by hand; the rest of this page says what goes in it.
+
 The plugin's MCP servers read the project's `.env` file directly. The plugin sets `AWESOME_SEO_ENV_FILE` to `${CLAUDE_PROJECT_DIR}/.env`, and each server loads the variables it uses from that file at startup. Three rules follow:
 
 1. Put a project's credentials in its own `.env`, mode 600, gitignored. Copy `.env.example` (names only) and fill in values.
@@ -13,6 +28,7 @@ Key files can be given as a path relative to the project (for example `./keys/sa
 | Server | Variable | What it is | Where it comes from |
 |---|---|---|---|
 | google | `GOOGLE_SERVICE_ACCOUNT_KEY_FILE` | Path to a service account JSON key | Google Cloud console, IAM, service account, Keys |
+| google | `GOOGLE_OAUTH_TOKEN_FILE` | Instead of the key file: your own sign-in, kept outside the project | Written by `auth login google` |
 | google (Merchant) | `GOOGLE_MERCHANT_ACCOUNT_ID` | Numeric Merchant Center account ID | Merchant Center, account settings |
 | bing | `BING_WEBMASTER_API_KEY` | Bing Webmaster API key | Bing Webmaster Tools, Settings, API Access |
 | performance | `PAGESPEED_API_KEY` | PageSpeed Insights key | Google Cloud console, API key for PageSpeed Insights API |
@@ -22,7 +38,23 @@ Key files can be given as a path relative to the project (for example `./keys/sa
 | crawl | `CHROME_PATH` | Chrome binary used for `render=true` (optional) | `which google-chrome` |
 | crawl | `AWESOME_SEO_CRAWL_SIGNATURE_HOST`, `..._INPUT`, `..._SIGNATURE` | Only for a Shopify store you own, when it rate-limits the crawler. Host is the exact domain; the other two are `Signature-Input` (the long value with `keyid=`) and `Signature`, in single quotes. Valid at most 3 months | Shopify admin, Online Store > Preferences > Crawler access > Create signature ([help page](https://help.shopify.com/en/manual/promoting-marketing/seo/crawling-your-store)) |
 
-The Merchant tools use the same service account as Search Console and GA4; no OAuth token file is needed. The Google health check reports only the key file.
+The Merchant tools use the same Google connection as Search Console and GA4. Set one of the two Google variables; if both are set, the sign-in is used.
+
+## Google: sign in with your own account (OAuth)
+
+Use this instead of a service account when you would rather not add a service account to each property.
+
+1. In Google Cloud: enable the Search Console API, Google Analytics Data API and Merchant API, then configure the OAuth consent screen.
+2. APIs & Services, Credentials, Create credentials, OAuth client ID, application type **Desktop app**. Download the JSON and keep it outside the repository.
+3. Run `auth login google`, choose 2, and give the file's path. Open the printed address in a browser on the same computer and allow the access.
+
+The sign-in is stored in `~/.config/awesome-seo/` (mode 600), one file per project, so each project can use another account. It asks for read access to Search Console and Analytics, and for the Merchant Center scope (Google has no read-only one). Add `--write` to also allow sitemap submission, which still needs an approved proposal.
+
+While the consent screen is external and in "Testing", Google ends the sign-in after 7 days ([Google's note](https://developers.google.com/identity/protocols/oauth2#expiration)). Publish the app, or run `auth login google` again.
+
+## Yandex
+
+With your own app from https://oauth.yandex.com (give it the Webmaster and Metrica permissions), `auth login yandex` shows a short code that you type on Yandex's page. It asks for the app's client ID and secret each time and does not keep the secret. Without an app, leave the client ID empty and paste the tokens.
 
 ## Google: service account (Search Console, GA4, Merchant)
 

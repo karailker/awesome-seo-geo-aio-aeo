@@ -28,6 +28,8 @@ export * from "./report/audit-data.js";
 export * from "./report/plan.js";
 export * from "./report/html.js";
 export * from "./env.js";
+export * from "./auth/google.js";
+export * from "./auth/hint.js";
 export * from "./gsc-urls.js";
 export * from "./config.js";
 export * from "./links.js";

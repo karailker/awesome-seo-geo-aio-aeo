@@ -7,12 +7,14 @@ Status: the approval gate, hook, and write tools are implemented and live-tested
 | Source | Auth | Where the secret lives | Notes |
 |---|---|---|---|
 | Search Console, GA4 | Service account JSON key | Key file outside the repo, path in `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`. Used for GSC (webmasters.readonly; webmasters for submit) and GA4 (analytics.readonly). | Property access must be granted to the service account email. |
+| Google (alternative) | OAuth sign-in (installed app, PKCE, one-time 127.0.0.1 redirect) | `~/.config/awesome-seo/google-<project>.json` (mode 600), path in `GOOGLE_OAUTH_TOKEN_FILE`. Holds the client ID, client secret and refresh token. | Write access to Search Console only with `--write`. `auth logout google` revokes it. |
 | Merchant Center | Service account (planned) | Same key file. | Deferred (P9). The project must be linked to the Merchant Center account. |
 | Yandex Metrica, Yandex Webmaster | OAuth token from a registered Yandex app | `~/.config/awesome-seo/yandex.env` (mode 600): `YANDEX_METRICA_TOKEN`, `YANDEX_WEBMASTER_TOKEN`, `YANDEX_METRICA_COUNTER_ID`. Client ID and secret are kept there too. | The token needs the metrika:read and webmaster permissions granted in the app. |
 | Bing Webmaster | API key | `~/.config/awesome-seo/bing.env` (mode 600): `BING_WEBMASTER_API_KEY`. | Sent as a query parameter (the API's only method). Never in errors or files. |
 | PageSpeed Insights, CrUX | API keys | `~/.config/awesome-seo/performance.env` (mode 600): `PAGESPEED_API_KEY`, `CRUX_API_KEY`. | The key's project must have the API enabled and the key's restrictions must allow it. |
 
 Rules:
+- `awesome-seo auth login|logout|setup` runs only on a real terminal and reads secrets without echo, so a key is never pasted into a chat. A new credential is checked before it replaces the old one. It does not write a `.env` that git would commit.
 - Priority: a file outside the repo, mode 600, loaded into the environment. A plain `.env` is allowed for development only and is git-ignored.
 - SQLite stores only the name of a credential, never the value.
 - Logs, tool outputs, errors, and written files never contain keys, tokens, or secrets. Errors carry stable codes, not upstream response bodies.

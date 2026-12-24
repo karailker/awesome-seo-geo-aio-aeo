@@ -16,7 +16,7 @@ A local Claude Code plugin that audits one website across SEO (Search Engine Opt
 
 | Component | Language | Responsibility |
 |---|---|---|
-| `packages/core` | TypeScript | Domain types, SQLite store (single writer), normalization, scoring, evidence, approval engine, JSONL ingest |
+| `packages/core` | TypeScript | Domain types, SQLite store (single writer), normalization, scoring, evidence, approval engine, JSONL ingest, account sign-in (`auth/`) |
 | `mcp-servers/google` | TypeScript | Search Console, GA4, Merchant Center tools |
 | `mcp-servers/yandex` | TypeScript | Yandex Webmaster and Yandex Metrica tools |
 | `mcp-servers/bing` | TypeScript | Bing Webmaster tools |

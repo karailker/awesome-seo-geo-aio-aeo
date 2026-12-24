@@ -578,3 +578,28 @@ describe("awesome-seo with several sites in awesome-seo.json", () => {
     expect(run("approval", "list").stdout).toContain(`"site":"${OTHER}"`);
   });
 });
+
+describe("awesome-seo auth", () => {
+  // No project .env and no config folder of the developer can leak into these runs.
+  const auth = (args: string[]) => spawnSync("node", [CLI, "auth", ...args], { cwd: dir, env: { PATH: process.env.PATH, HOME: dir, USERPROFILE: dir }, encoding: "utf8" });
+
+  it("reports status without a terminal and without any value", () => {
+    writeFileSync(join(dir, ".env"), "PAGESPEED_API_KEY=psi-secret\n");
+
+    const result = auth(["status"]);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("pagespeed: unverified");
+    expect(result.stdout).toContain("google: missing");
+    expect(result.stdout + result.stderr).not.toContain("psi-secret");
+  });
+
+  it("refuses to read or remove keys without a real terminal", () => {
+    for (const args of [["login", "bing"], ["logout", "bing"], ["setup"]]) {
+      const result = auth(args);
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/own terminal/);
+    }
+  });
+});
