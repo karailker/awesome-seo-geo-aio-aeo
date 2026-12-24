@@ -324,3 +324,42 @@ describe("buildGeoAudit", () => {
     expect(audit.dropped).toEqual([]);
   });
 });
+
+describe("agent readiness", () => {
+  const withReadiness = (agentReadiness: unknown) => {
+    const result = JSON.parse(ACCESS) as { data: Record<string, unknown> };
+    result.data.agentReadiness = agentReadiness;
+    ingestAccessReport(store, SITE_ID, JSON.stringify(result));
+    deriveCrawlObservations(store, SITE_ID, runId);
+    return buildGeoReport(store, { siteId: SITE_ID, origin: ORIGIN, runId });
+  };
+
+  it("lists what was found, what was not and what could not be checked, without a finding", () => {
+    const report = withReadiness({
+      contentSignals: ["search=yes, ai-train=no"], llmsFullTxt: false, markdownNegotiated: null, markdownLink: `${ORIGIN}/index.md`, homeRead: true,
+      wellKnown: { "/.well-known/agent-card.json": true, "/.well-known/ucp": null, "/.well-known/api-catalog": false },
+    });
+
+    expect(report).toContain("## Agent readiness (emerging conventions)");
+    expect(report).toContain("- Content-Signal lines in robots.txt: search=yes, ai-train=no.");
+    expect(report).toContain("- llms-full.txt: not found.");
+    expect(report).toContain("- Markdown on request (Accept: text/markdown): not checked.");
+    expect(report).toContain(`- Markdown alternate linked from the home page: ${ORIGIN}/index.md.`);
+    expect(report).toContain("- /.well-known files found: /.well-known/agent-card.json. Not checked: /.well-known/ucp.");
+    expect(report).not.toMatch(/### .*(llms-full|Content-Signal|well-known)/i);
+  });
+
+  it("reports a URL that cannot exist answering 200 as a soft 404", () => {
+    const report = withReadiness({ contentSignals: [], llmsFullTxt: false, markdownNegotiated: false, markdownLink: null, homeRead: true, wellKnown: {}, notFoundStatus: 200 });
+
+    expect(report).toContain("- A URL that does not exist answers with status 200.");
+    expect(report).toContain("### A URL that does not exist answers 200 (soft 404)");
+  });
+
+  it("says it was not checked for an access result without it", () => {
+    ingestAccessReport(store, SITE_ID, ACCESS);
+    deriveCrawlObservations(store, SITE_ID, runId);
+
+    expect(buildGeoReport(store, { siteId: SITE_ID, origin: ORIGIN, runId })).toContain("## Agent readiness (emerging conventions)\n- not checked.");
+  });
+});

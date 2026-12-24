@@ -1,0 +1,12 @@
+# Query intent terms: navigational (project-defined). One term per line; "*" matches any ending of a word.
+# Mirrored in packages/core/src/analysis/content.ts; a test keeps the two equal.
+login
+log in
+sign in
+account
+official site
+giriş
+üye girişi
+hesabım
+resmi sitesi
+iletişim

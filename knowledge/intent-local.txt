@@ -1,0 +1,14 @@
+# Query intent terms: local (project-defined). One term per line; "*" matches any ending of a word.
+# Mirrored in packages/core/src/analysis/content.ts; a test keeps the two equal.
+near me
+nearby
+opening hours
+directions
+yakınımda*
+yakındaki
+yakın*daki
+en yakın
+adresi
+nerede
+çalışma saatleri
+yol tarifi

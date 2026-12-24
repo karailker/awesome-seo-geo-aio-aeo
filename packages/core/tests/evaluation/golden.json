@@ -2,7 +2,7 @@
   "_note": "Golden dataset: a made-up site with known issues. The 'expected' sets were written by hand from the rules in docs/EVALUATION.md, not produced by the code under test. Every page is either one the rules must flag or a true negative the rules must leave alone.",
   "origin": "https://golden.example",
   "pages": [
-    { "path": "/", "note": "clean home page; Organization and WebSite inside @graph", "words": 600, "headings": [1, 2], "structured": [{ "type": null, "item": { "@context": "https://schema.org", "@graph": [{ "@type": "Organization", "name": "G" }, { "@type": "WebSite", "name": "G" }] } }] },
+    { "path": "/", "note": "clean home page; Organization and WebSite inside @graph", "signals": {"links": ["https://golden.example/ileti%C5%9Fim", "https://golden.example/blog/complete"]}, "words": 600, "headings": [1, 2], "structured": [{ "type": null, "item": { "@context": "https://schema.org", "@graph": [{ "@type": "Organization", "name": "G" }, { "@type": "WebSite", "name": "G" }] } }] },
     { "path": "/blog/complete", "note": "article with every recommended property", "words": 800, "headings": [1, 2, 2], "structured": [{ "type": "Article", "item": { "@type": "Article", "headline": "H", "datePublished": "2026-01-01", "author": { "@type": "Person", "name": "A" }, "image": "https://golden.example/i.png" } }] },
     { "path": "/blog/graph-author", "note": "true negative: author and date sit inside @graph", "words": 700, "headings": [1, 2], "structured": [{ "type": null, "item": { "@context": "https://schema.org", "@graph": [{ "@type": "Article", "headline": "H", "datePublished": "2026-01-01", "author": { "@id": "https://golden.example/#org" }, "image": "https://golden.example/i.png" }] } }] },
     { "path": "/blog/no-author", "note": "article without author", "words": 700, "headings": [1, 2], "structured": [{ "type": "Article", "item": { "@type": "Article", "headline": "H", "datePublished": "2026-01-01", "image": "https://golden.example/i.png" } }] },
@@ -21,7 +21,11 @@
     { "path": "/faq-empty", "note": "FAQPage without mainEntity", "words": 500, "headings": [1, 2], "structured": [{ "type": "FAQPage", "item": { "@type": "FAQPage" } }] },
     { "path": "/notes.txt", "note": "true negative: text file, not HTML", "contentType": "text/plain", "words": null, "headings": [], "errors": [{ "code": "NOT_HTML", "message": "not HTML", "retryable": false }] },
     { "path": "/missing", "note": "true negative: 404 page", "status": 404, "words": null, "headings": [], "errors": [{ "code": "NOT_FOUND", "message": "HTTP 404", "retryable": false }] },
-    { "path": "/blocked", "note": "true negative: blocked by robots, never fetched", "status": null, "words": null, "headings": [], "robots": false, "errors": [{ "code": "ROBOTS_DISALLOWED", "message": "blocked", "retryable": false }] }
+    { "path": "/blocked", "note": "true negative: blocked by robots, never fetched", "status": null, "words": null, "headings": [], "robots": false, "errors": [{ "code": "ROBOTS_DISALLOWED", "message": "blocked", "retryable": false }] },
+    {"path": "/tr/zor", "note": "Turkish prose under the readability threshold", "words": 600, "headings": [1, 2], "signals": {"prose": {"language": "tr", "words": 200, "sentences": 5, "syllables": 660}}},
+    {"path": "/en/easy", "note": "true negative: easy English prose", "words": 600, "headings": [1, 2], "signals": {"prose": {"language": "en", "words": 200, "sentences": 20, "syllables": 260}}},
+    {"path": "/tr/kisa", "note": "true negative: hard text, but under 100 words of prose", "words": 600, "headings": [1, 2], "signals": {"prose": {"language": "tr", "words": 99, "sentences": 1, "syllables": 330}}},
+    {"path": "/sube", "note": "its Organization block gives another name than the home page", "words": 600, "headings": [1, 2], "structured": [{"type": "Organization", "item": {"@type": "Organization", "name": "Golden Branch"}}]}
   ],
   "access": {
     "agents": [
@@ -29,6 +33,7 @@
       { "user_agent": "ClaudeBot", "allowed": 3, "blocked": 0, "blocked_urls": [] }
     ],
     "sampleSize": 3,
+    "agentReadiness": {"contentSignals": [], "llmsFullTxt": false, "markdownNegotiated": false, "markdownLink": null, "homeRead": true, "wellKnown": {}, "notFoundStatus": 200},
     "llmsTxt": { "present": true, "valid": false }
   },
   "gsc": {
@@ -39,6 +44,13 @@
       { "key": "https://golden.example/c", "note": "49 impressions: below the threshold", "clicks": 0, "impressions": 49, "ctr": 0, "position": 4 },
       { "key": "https://golden.example/d", "clicks": 12, "impressions": 500, "ctr": 0.024, "position": 4 },
       { "key": "https://golden.example/e", "clicks": 0, "impressions": 80, "ctr": 0, "position": 4 }
+    ],
+    "pageQueries": [
+      {"page": "https://golden.example/blog/no-date", "query": "widget", "note": "true negative: a page-and-query row is not a page total, so it is no zero-click page", "clicks": 0, "impressions": 200, "ctr": 0, "position": 30},
+      {"page": "https://golden.example/blog/complete", "query": "buy widget", "note": "an article that mostly gets buying queries", "clicks": 0, "impressions": 80, "ctr": 0, "position": 5},
+      {"page": "https://golden.example/blog/complete", "query": "how to use a widget", "clicks": 1, "impressions": 20, "ctr": 0.05, "position": 5},
+      {"page": "https://golden.example/products/complete", "query": "buy widget", "note": "true negative: a product page with buying queries", "clicks": 2, "impressions": 90, "ctr": 0.02, "position": 5},
+      {"page": "https://golden.example/blog/graph-author", "query": "widget fiyatları", "note": "true negative: under the impression minimum", "clicks": 0, "impressions": 49, "ctr": 0, "position": 5}
     ],
     "queries": [
       { "key": "q one", "clicks": 1, "impressions": 300, "ctr": 0.003, "position": 12 },
@@ -132,6 +144,11 @@
   },
   "expected": {
     "geo": {
+      "geo-soft-404": ["SITE"],
+      "geo-entity-conflict": ["/", "/sube"],
+      "geo-no-sameas": ["SITE"],
+      "geo-no-about-page": ["SITE"],
+      "geo-hard-to-read": ["/tr/zor"],
       "geo-thin-content": ["/thin-a", "/thin-b", "/app-rendered-empty"],
       "geo-no-author-signal": ["/blog/no-author"],
       "geo-no-date-signal": ["/blog/no-date"],
@@ -143,6 +160,7 @@
       "aio-llms-txt": ["SITE"]
     },
     "seo": {
+      "gsc-intent-mismatch": ["https://golden.example/blog/complete"],
       "gsc-zero-click-pages": ["https://golden.example/a", "https://golden.example/b", "https://golden.example/e"],
       "gsc-striking-distance-queries": ["q one", "q two", "q five"]
     }

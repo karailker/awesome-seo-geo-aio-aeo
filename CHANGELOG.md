@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Agent readiness in the access check: `Content-Signal` lines, `llms-full.txt`, Markdown alternates and `/.well-known` files, listed in the GEO report without findings. A URL that does not exist answering 200 is a finding (soft 404). `Claude-SearchBot` and `Claude-User` are now checked in robots.txt.
+- Entity checks: Organization and WebSite properties that differ between pages, and the branded-query share. `brandTerms` is a new setting in `awesome-seo.json`.
+- Content checks: readability (Flesch for English, Ateşman for Turkish), About and Contact links, Organization `sameAs`, and query intent with a page-type mismatch finding. Readability needs a new crawl; intent mismatch needs Search Console rows with `page` and `query` together.
+
+### Fixed
+- Search Console rows with both `page` and `query` are no longer read as page totals.
+
 ## [0.2.17] - 2026-12-24
 
 ### Added

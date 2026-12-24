@@ -87,10 +87,10 @@ function defaultRun(store: Store, siteId: string): { id: string } | undefined {
 }
 
 // Project setting from awesome-seo.json in the working directory, when it is about this site.
-function thinWordsSetting(origin: string): number | undefined {
-  if (!existsSync("awesome-seo.json")) return undefined;
+function projectSettings(origin: string): { thinWords?: number; brandTerms?: string[] } {
+  if (!existsSync("awesome-seo.json")) return {};
   const config = ProjectConfigSchema.parse(JSON.parse(readFileSync("awesome-seo.json", "utf8")));
-  return originOf(config.origin) === origin ? config.thinContentWords : undefined;
+  return originOf(config.origin) === origin ? { thinWords: config.thinContentWords, brandTerms: config.brandTerms } : {};
 }
 
 function parse(config: { options: NonNullable<ParseArgsConfig["options"]> }, args: string[]) {
@@ -195,7 +195,7 @@ function cmdSeoAudit(args: string[]): void {
   try {
     const siteId = siteIdFor(store, origin);
     feedSearchInputs(store, siteId, origin, values as FeedValues);
-    console.log(buildSeoAuditReport(store, { siteId, origin, periodStart: values.start as string, periodEnd: values.end as string }));
+    console.log(buildSeoAuditReport(store, { siteId, origin, periodStart: values.start as string, periodEnd: values.end as string, ...projectSettings(origin) }));
   } finally {
     store.close();
   }
@@ -220,7 +220,7 @@ function cmdTechnicalAudit(args: string[]): void {
     if (values.transport) ingestTransportReport(store, siteId, readFileSync(values.transport as string, "utf8"));
     // Search Console page URLs from the given JSONL files (the gsc tool output); used for the coverage check.
     const searchPages = values.gsc ? readSearchPages((values.gsc as string[]).map((file) => readFileSync(file, "utf8"))) : undefined;
-    console.log(buildTechnicalReport(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), searchPages, thinWords: thinWordsSetting(origin) }));
+    console.log(buildTechnicalReport(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), searchPages, ...projectSettings(origin) }));
   } finally {
     store.close();
   }
@@ -270,7 +270,7 @@ function cmdAudit(args: string[]): void {
     feedSearchInputs(store, siteId, origin, values as FeedValues);
     const gsc = (values.gsc as string[] | undefined) ?? [];
     const searchPages = gsc.length > 0 ? readSearchPages(gsc.map((f) => readFileSync(f, "utf8"))) : undefined;
-    const { report, data } = buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom, thinWords: thinWordsSetting(origin) });
+    const { report, data } = buildFullAudit(store, { siteId, origin, runId: main.id, extraRunIds: requested.slice(1), mode, periodStart: start, periodEnd: end, searchPages, performance, merchant, diffFrom, ...projectSettings(origin) });
     console.log(format === "html" ? renderHtml(report) : report);
     if (values.json) {
       mkdirSync(dirname(values.json as string), { recursive: true });

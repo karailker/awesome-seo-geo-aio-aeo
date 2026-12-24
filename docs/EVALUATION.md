@@ -10,7 +10,7 @@ It prints precision and recall for every finding category and fails when any cat
 
 ## What it runs
 
-- **Dataset:** `packages/core/tests/evaluation/golden.json`. A made-up site with 20 crawled pages, an AI crawler access result, 5 Search Console pages and 6 queries. Every page is either one a rule must flag or a true negative a rule must leave alone (an article with its author inside `@graph`, a product page without a byline, a JavaScript shell with no static text, a text file, a 404, a robots-blocked URL, values exactly on a threshold).
+- **Dataset:** `packages/core/tests/evaluation/golden.json`. A made-up site with 24 crawled pages, an AI crawler access result, 5 Search Console pages, 6 queries and 5 page-and-query rows. Every page is either one a rule must flag or a true negative a rule must leave alone (an article with its author inside `@graph`, a product page without a byline, a JavaScript shell with no static text, a text file, a 404, a robots-blocked URL, values exactly on a threshold).
 - **Expected findings:** written by hand in the same file, from the rules in this repository's documentation, not produced by the code under test. Each finding id lists the pages (or queries, or `SITE`) it must cover.
 - **Runner:** `packages/core/src/evaluation.test.ts`. It ingests the dataset into a temporary database, runs the real GEO and SEO report builders, turns each finding's evidence ids back into the pages or queries they cite, and compares the sets. The `technical` pages go into a second database and the technical audit's fact counts are compared with the expected counts.
 
