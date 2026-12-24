@@ -199,3 +199,5 @@ Done when:
 - `VERIFY:` account checks used by `awesome-seo auth` (`packages/core/src/auth/flows.ts`): Bing `GetUserSites`, CrUX `records:queryRecord`, Yandex Webmaster `/v4/user`, Metrica `management/v1/counters`. With made-up keys each answered 400 or 403 on 2026-12-24; not yet run with real ones.
 - `VERIFY:` Yandex device code flow (`packages/core/src/auth/yandex.ts`), from https://yandex.com/dev/id/doc/en/codes/screen-code-oauth; not yet run live.
 - `VERIFY:` whether Google sends `refresh_token_expires_in` for a consent screen in "Testing" (7-day limit per https://developers.google.com/identity/protocols/oauth2, read 2026-12-24); `auth status` shows the date only when it does.
+- `VERIFY:` impersonated tokens for the Search Console, Analytics and Merchant scopes (`packages/core/src/auth/google.ts`): the IAM docs show only the cloud-platform scope; not yet run live.
+- `VERIFY:` the gcloud setup (`packages/core/src/auth/gcloud.ts`) has not created anything in a real project yet; command forms checked against `--help` of Google Cloud SDK 596.0.1. Running `gcloud.cmd` through the Windows shell is not tested.

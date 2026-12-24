@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { loadProjectEnv, parseEnvFile } from "../env.js";
 import { updateEnvFile } from "./env-file.js";
+import { gcloudSetup, runGcloud, type Gcloud } from "./gcloud.js";
 import { GOOGLE_LOGIN_SCOPES, GoogleError, SEARCH_CONSOLE_READONLY_SCOPE, SEARCH_CONSOLE_WRITE_SCOPE, googleOAuthLogin, googleTokens, readTokenFile, revokeGoogleToken } from "./google.js";
 import { yandexDeviceLogin } from "./yandex.js";
 
@@ -21,15 +22,19 @@ export type AuthContext = {
   client?: string; // --client: OAuth client JSON
   write?: boolean; // --write: also ask Google for sitemap submission
   sleep?: (ms: number) => Promise<unknown>;
+  gcloud?: Gcloud;
+  adcFile?: string; // gcloud application sign-in file, when not at its usual place
 };
 
 type Values = NodeJS.ProcessEnv;
-type Changes = Record<string, string | null>;
+export type Changes = Record<string, string | null>;
+// after runs once the changes are written: old sign-ins and keys are removed only when nothing points at them.
+type LoginResult = { changes: Changes; problems: string[]; after?: () => Promise<void> };
 type Service = {
   title: string;
   names: string[];
   check(values: Values, ctx: AuthContext): Promise<Check>;
-  login(values: Values, ctx: AuthContext): Promise<{ changes: Changes; problems: string[] }>;
+  login(values: Values, ctx: AuthContext): Promise<LoginResult>;
   logout?(values: Values, ctx: AuthContext): Promise<void>; // before the names are removed
 };
 
@@ -97,16 +102,34 @@ async function dropSignIn(ctx: AuthContext, path: string | undefined): Promise<v
   ctx.prompt.say(revoked ? "The Google sign-in was revoked and its file deleted." : "The sign-in file was deleted, but Google did not confirm the revocation. Remove the access at https://myaccount.google.com/permissions.");
 }
 
+// A key gcloud made for this tool stays valid until it is deleted in Google Cloud.
+async function dropKey(ctx: AuthContext, path: string | undefined): Promise<void> {
+  if (!path || !ownFile(ctx, path) || !basename(path).startsWith("google-sa-") || !existsSync(path)) return;
+  let key: { client_email?: string; private_key_id?: string };
+  try {
+    key = JSON.parse(readFileSync(path, "utf8")) as typeof key;
+  } catch {
+    key = {};
+  }
+  const { client_email, private_key_id } = key;
+  if (!client_email?.includes("@") || !private_key_id) return void ctx.prompt.say(`The old key file ${path} could not be read; check the service account's keys in Google Cloud.`);
+  const args = ["iam", "service-accounts", "keys", "delete", private_key_id, `--iam-account=${client_email}`, `--project=${client_email.split("@")[1]!.split(".")[0]}`, "--quiet"];
+  const answer = (await ctx.prompt.ask(`Delete the old key of ${client_email} in Google Cloud and on this computer? [y/N] `)).trim().toLowerCase();
+  if (answer === "y" && (ctx.gcloud ?? runGcloud)(args).status === 0) rmSync(path, { force: true });
+  else ctx.prompt.say(`The old key is still valid; its file is ${path}.`);
+}
+
 async function checkGoogle(values: Values, ctx: AuthContext): Promise<Check> {
   const file = values.GOOGLE_OAUTH_TOKEN_FILE;
-  if (!file && !values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE) return missing;
+  const impersonated = values.GOOGLE_IMPERSONATE_SERVICE_ACCOUNT;
+  if (!file && !impersonated && !values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE) return missing;
   try {
-    const token = await googleTokens(values, SEARCH_CONSOLE_READONLY_SCOPE, ctx.fetchImpl).getToken();
+    const token = await googleTokens(values, SEARCH_CONSOLE_READONLY_SCOPE, ctx.fetchImpl, ctx.adcFile).getToken();
     const sites = await probe(ctx, "Search Console API", "https://www.googleapis.com/webmasters/v3/sites", { headers: { authorization: `Bearer ${token}` } });
     if (!usable(sites)) return { state: sites.state, detail: `${sites.detail}. Is the Search Console API enabled in the Google Cloud project?` };
     const count = (sites.body as { siteEntry?: unknown[] } | null)?.siteEntry?.length ?? 0;
     const expires = file ? readTokenFile(file).refresh_token_expires_at : undefined;
-    const method = file ? "signed in with OAuth" : "service account";
+    const method = file ? "signed in with OAuth" : impersonated ? "service account through gcloud" : "service account";
     return { state: "ok", detail: `${method}, ${count} Search Console properties${expires ? `, sign-in ends ${expires.slice(0, 10)}` : ""}` };
   } catch (err) {
     if (!(err instanceof GoogleError)) return { state: "unreachable", detail: "Google could not be reached" };
@@ -129,7 +152,7 @@ function clientFromFile(path: string): { clientId: string; clientSecret: string 
 }
 
 // Signs in, checks the result from a temporary file, and only then puts it in place.
-async function oauthSignIn(values: Values, ctx: AuthContext): Promise<{ changes: Changes; problems: string[] }> {
+async function oauthSignIn(values: Values, ctx: AuthContext): Promise<LoginResult> {
   const current = values.GOOGLE_OAUTH_TOKEN_FILE;
   let reusable = null;
   try {
@@ -159,32 +182,47 @@ async function oauthSignIn(values: Values, ctx: AuthContext): Promise<{ changes:
   } finally {
     rmSync(temp, { force: true });
   }
-  return { changes: { GOOGLE_OAUTH_TOKEN_FILE: target, GOOGLE_SERVICE_ACCOUNT_KEY_FILE: null }, problems: [] };
+  return {
+    changes: { GOOGLE_OAUTH_TOKEN_FILE: target, GOOGLE_SERVICE_ACCOUNT_KEY_FILE: null, GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: null },
+    problems: [],
+    after: () => dropKey(ctx, values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE),
+  };
 }
 
 const google: Service = {
   title: "Google (Search Console, GA4, Merchant Center)",
-  names: ["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "GOOGLE_OAUTH_TOKEN_FILE", "GOOGLE_MERCHANT_ACCOUNT_ID"],
+  names: ["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "GOOGLE_OAUTH_TOKEN_FILE", "GOOGLE_IMPERSONATE_SERVICE_ACCOUNT", "GOOGLE_MERCHANT_ACCOUNT_ID"],
   check: checkGoogle,
   async login(values, ctx) {
-    const method = (await ctx.prompt.ask("1) service account key file  2) sign in with your Google account  (empty to keep): ")).trim();
-    let result: { changes: Changes; problems: string[] } = nothing;
+    const method = (await ctx.prompt.ask("1) set it up with gcloud  2) use a service account key file I have  3) sign in with my Google account (OAuth client file)  (empty to keep): ")).trim();
+    let result: LoginResult = nothing;
+    // What the new setting replaces is removed afterwards.
+    const replaced = (changes: Changes) => async () => {
+      await dropSignIn(ctx, values.GOOGLE_OAUTH_TOKEN_FILE);
+      if (changes.GOOGLE_SERVICE_ACCOUNT_KEY_FILE !== values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE) await dropKey(ctx, values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE);
+    };
     if (method === "1") {
+      result = await gcloudSetup(ctx, values, (credential) => checkGoogle(Object.fromEntries(Object.entries(credential).filter(([, v]) => v !== null)) as Values, ctx));
+      if (Object.keys(result.changes).length) result = { ...result, after: replaced(result.changes) };
+    } else if (method === "2") {
       const key = (await ctx.prompt.ask("Path to the service account key file (keep it outside the repository): ")).trim();
       if (key) {
         const path = userPath(ctx, key);
-        result = accept({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: path, GOOGLE_OAUTH_TOKEN_FILE: null }, await checkGoogle({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: path }, ctx));
-        if (!result.problems.length) await dropSignIn(ctx, values.GOOGLE_OAUTH_TOKEN_FILE);
+        result = accept({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: path, GOOGLE_OAUTH_TOKEN_FILE: null, GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: null }, await checkGoogle({ GOOGLE_SERVICE_ACCOUNT_KEY_FILE: path }, ctx));
+        if (!result.problems.length) result = { ...result, after: replaced(result.changes) };
       }
-    } else if (method === "2") {
+    } else if (method === "3") {
       result = await oauthSignIn(values, ctx);
     }
     if (result.problems.length) return result;
     const merchant = (await ctx.prompt.ask("Merchant Center account ID (empty to keep): ")).trim();
-    if (merchant && !/^\d+$/.test(merchant)) return { changes: result.changes, problems: ["The Merchant Center account ID is a number."] };
-    return { changes: { ...result.changes, ...(merchant ? { GOOGLE_MERCHANT_ACCOUNT_ID: merchant } : {}) }, problems: [] };
+    if (merchant && !/^\d+$/.test(merchant)) return { ...result, problems: ["The Merchant Center account ID is a number."] };
+    return { ...result, changes: { ...result.changes, ...(merchant ? { GOOGLE_MERCHANT_ACCOUNT_ID: merchant } : {}) } };
   },
-  logout: (values, ctx) => dropSignIn(ctx, values.GOOGLE_OAUTH_TOKEN_FILE),
+  async logout(values, ctx) {
+    await dropSignIn(ctx, values.GOOGLE_OAUTH_TOKEN_FILE);
+    await dropKey(ctx, values.GOOGLE_SERVICE_ACCOUNT_KEY_FILE);
+  },
 };
 
 // ---- Yandex
@@ -326,13 +364,14 @@ export async function authStatus(ctx: AuthContext): Promise<{ service: string; c
 
 // True when something was saved.
 export async function authLogin(ctx: AuthContext, name: string): Promise<boolean> {
-  const { changes, problems } = await service(name).login(settings(ctx), ctx);
+  const { changes, problems, after } = await service(name).login(settings(ctx), ctx);
   for (const problem of problems) ctx.prompt.say(`Not saved: ${problem}`);
   if (!Object.keys(changes).length) {
     if (!problems.length) ctx.prompt.say("Nothing changed.");
     return false;
   }
   updateEnvFile(ctx.envFile, changes);
+  await after?.();
   const check = await service(name).check(settings(ctx), ctx);
   ctx.prompt.say(`Saved to ${ctx.envFile}. ${service(name).title}: ${check.state} (${check.detail}). ${RELOAD}`);
   return true;

@@ -85,3 +85,35 @@ describe("googleOAuthLogin", () => {
     await expect(googleOAuthLogin({ clientId: "cid", clientSecret: "s", scopes: GOOGLE_LOGIN_SCOPES, openUrl: () => {}, timeoutMs: 50 })).rejects.toThrow(/timed out/);
   });
 });
+
+describe("impersonation", () => {
+  const adc = () => {
+    const file = join(dir, "adc.json");
+    writeFileSync(file, JSON.stringify({ type: "authorized_user", client_id: "cid", client_secret: "cs", refresh_token: "adc-refresh" }));
+    return file;
+  };
+  const env = { GOOGLE_IMPERSONATE_SERVICE_ACCOUNT: "awesome-seo@my-project.iam.gserviceaccount.com" };
+  const google = (status: number) => {
+    const urls: string[] = [];
+    const impl = (async (url: unknown) => {
+      urls.push(String(url));
+      const [code, body] = String(url).includes("generateAccessToken")
+        ? [status, status === 200 ? { accessToken: "sa-token", expireTime: "2027-01-01T00:00:00Z" } : { error: { message: "denied", status: "PERMISSION_DENIED" } }]
+        : [200, { access_token: "user-token", expires_in: 3600, token_type: "Bearer" }];
+      return new Response(JSON.stringify(body), { status: code, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    return { impl, urls };
+  };
+
+  it("gets the service account's token with the gcloud sign-in", async () => {
+    const { impl, urls } = google(200);
+
+    await expect(googleTokens(env, READONLY, impl, adc()).getToken()).resolves.toBe("sa-token");
+
+    expect(urls.at(-1)).toContain("awesome-seo@my-project.iam.gserviceaccount.com:generateAccessToken");
+  });
+
+  it("says that the token creator role is missing when Google refuses", async () => {
+    await expect(googleTokens(env, READONLY, google(403).impl, adc()).getToken()).rejects.toMatchObject({ code: "PERMISSION_DENIED", message: expect.stringMatching(/serviceAccountTokenCreator/) });
+  });
+});

@@ -10,8 +10,8 @@ import { ga4Metadata, ga4RunReport, type Ga4ClientProvider } from "./ga4/tools.j
 import { MERCHANT_SCOPE, MerchantClient } from "./merchant/api.js";
 import { listProductIssues, listProducts, type MerchantClientProvider } from "./merchant/tools.js";
 
-// Either one of these connects Google.
-const CREDENTIAL_VARS = ["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "GOOGLE_OAUTH_TOKEN_FILE"];
+// Any one of these connects Google.
+const CREDENTIAL_VARS = ["GOOGLE_SERVICE_ACCOUNT_KEY_FILE", "GOOGLE_OAUTH_TOKEN_FILE", "GOOGLE_IMPERSONATE_SERVICE_ACCOUNT"];
 
 // Credentials come from the project's .env (AWESOME_SEO_ENV_FILE, set by the plugin). Only warnings are printed.
 for (const w of loadProjectEnv(process.env.AWESOME_SEO_ENV_FILE).warnings) console.error(`awesome-seo: ${w}`);

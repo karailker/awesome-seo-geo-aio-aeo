@@ -1,10 +1,11 @@
-// Google access tokens for Search Console, GA4 and Merchant Center, from a service account key file or from an OAuth
-// sign-in (`awesome-seo auth login google`). Keys and tokens are never logged or put in an error message.
+// Google access tokens for Search Console, GA4 and Merchant Center: from a service account key file, from a service
+// account impersonated with the gcloud sign-in, or from an OAuth sign-in (`awesome-seo auth login google`). Keys and
+// tokens are never logged or put in an error message.
 import { createSign, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { CodeChallengeMethod, OAuth2Client } from "google-auth-library";
+import { CodeChallengeMethod, GoogleAuth, Impersonated, OAuth2Client } from "google-auth-library";
 import { authHint } from "./hint.js";
 
 export const SEARCH_CONSOLE_READONLY_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
@@ -155,9 +156,41 @@ function oauthTokens(path: string, scope: string, fetchImpl?: typeof fetch): Acc
   };
 }
 
-// An OAuth sign-in wins when both are set; `auth login google` leaves only one of them.
-export function googleTokens(env: NodeJS.ProcessEnv, scope: string, fetchImpl?: typeof fetch): AccessTokens {
+// For organizations that forbid key files: the gcloud application sign-in asks for the service account's token.
+// It needs the role roles/iam.serviceAccountTokenCreator on that account.
+// VERIFY: that generateAccessToken grants the Search Console, Analytics and Merchant scopes; not yet run live.
+function impersonatedTokens(email: string, scope: string, fetchImpl?: typeof fetch, adcFile?: string): AccessTokens {
+  let client: Impersonated | null = null;
+  return {
+    async getToken() {
+      try {
+        if (!client) {
+          const auth = new GoogleAuth({ keyFilename: adcFile, scopes: "https://www.googleapis.com/auth/cloud-platform", clientOptions: transport(fetchImpl) });
+          client = new Impersonated({ sourceClient: (await auth.getClient()) as OAuth2Client, targetPrincipal: email, targetScopes: [scope], lifetime: 3600 });
+        }
+        const { token } = await client.getAccessToken();
+        if (token) return token;
+        throw new GoogleError("UPSTREAM_ERROR", "Google returned no access token", true);
+      } catch (err) {
+        if (err instanceof GoogleError) throw err;
+        const response = (err as { response?: { status?: number; data?: { error?: unknown } } }).response;
+        if (!response && /default credentials/i.test((err as Error).message)) {
+          throw new GoogleError("AUTH_MISSING", `gcloud has no application sign-in. Run "gcloud auth application-default login".`, false);
+        }
+        if (response?.data?.error === "invalid_grant") throw new GoogleError("AUTH_EXPIRED", `The gcloud application sign-in has expired. Run "gcloud auth application-default login".`, false);
+        if (response?.status === 403 || response?.status === 404) {
+          throw new GoogleError("PERMISSION_DENIED", `Your gcloud account may not act as ${email}: it needs roles/iam.serviceAccountTokenCreator on it. ${authHint("google")}`, false);
+        }
+        throw new GoogleError("UPSTREAM_ERROR", `Google token request failed${response?.status ? ` (HTTP ${response.status})` : ""}`, true);
+      }
+    },
+  };
+}
+
+// An OAuth sign-in wins when several are set; `auth login google` leaves only one of them.
+export function googleTokens(env: NodeJS.ProcessEnv, scope: string, fetchImpl?: typeof fetch, adcFile?: string): AccessTokens {
   if (env.GOOGLE_OAUTH_TOKEN_FILE) return oauthTokens(env.GOOGLE_OAUTH_TOKEN_FILE, scope, fetchImpl);
+  if (env.GOOGLE_IMPERSONATE_SERVICE_ACCOUNT) return impersonatedTokens(env.GOOGLE_IMPERSONATE_SERVICE_ACCOUNT, scope, fetchImpl, adcFile);
   if (env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE) return new TokenProvider(loadServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE), scope, fetchImpl ?? fetch);
   throw new GoogleError("AUTH_MISSING", `Google is not connected. ${authHint("google")}`, false);
 }

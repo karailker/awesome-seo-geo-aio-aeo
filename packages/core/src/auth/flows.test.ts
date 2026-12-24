@@ -81,7 +81,7 @@ describe("authLogin", () => {
     writeFileSync(envFile, "GOOGLE_OAUTH_TOKEN_FILE=/old.json\n");
     const google = respond((url) => (url.includes("/token") ? [200, { access_token: "a" }] : [200, { siteEntry: [{ siteUrl: "sc-domain:example.com" }] }]));
 
-    await expect(authLogin(context(["1", key, ""], google), "google")).resolves.toBe(true);
+    await expect(authLogin(context(["2", key, ""], google), "google")).resolves.toBe(true);
 
     expect(env()).toBe(`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${key}\n`);
   });
@@ -90,7 +90,7 @@ describe("authLogin", () => {
     writeFileSync(join(dir, "broken.json"), "{");
     writeFileSync(envFile, `GOOGLE_OAUTH_TOKEN_FILE=${join(dir, "broken.json")}\n`);
 
-    await expect(authLogin(context(["2", "", ""]), "google")).resolves.toBe(false);
+    await expect(authLogin(context(["3", "", ""]), "google")).resolves.toBe(false);
   });
 
   it("does not save an expired Shopify signature", async () => {
@@ -139,5 +139,84 @@ describe("authSetup", () => {
     await authSetup(context(["s", "s", "k", "s", "s", "s", "s"], bing));
 
     expect(env()).toBe("BING_WEBMASTER_API_KEY=good\n");
+  });
+});
+
+describe("Google through gcloud", () => {
+  const EMAIL = "awesome-seo@my-project.iam.gserviceaccount.com";
+  const keyJson = () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+    return JSON.stringify({ type: "service_account", client_email: EMAIL, private_key: privateKey, private_key_id: "kid1", token_uri: "https://oauth2.googleapis.com/token" });
+  };
+  const google = respond((url) =>
+    url.includes("generateAccessToken") ? [200, { accessToken: "sa", expireTime: "2027-01-01T00:00:00Z" }] : url.includes("/token") ? [200, { access_token: "a", expires_in: 3600 }] : [200, {}]);
+
+  // Plays the gcloud CLI. Every command line is recorded.
+  function gcloud(ran: string[], options: { keysBlocked?: boolean } = {}) {
+    return (args: string[]) => {
+      const line = args.join(" ");
+      ran.push(line);
+      const reply = (stdout = "", status = 0, stderr = "") => ({ status, stdout, stderr });
+      if (line.startsWith("auth list")) return reply("me@example.com\n");
+      if (line.startsWith("config get-value")) return reply("my-project\n");
+      if (line.startsWith("iam service-accounts describe")) return reply("", 1, "NOT_FOUND");
+      if (line.startsWith("iam service-accounts keys create")) {
+        if (options.keysBlocked) return reply("", 1, "FAILED_PRECONDITION: Key creation is not allowed on this service account. constraints/iam.disableServiceAccountKeyCreation");
+        writeFileSync(args[4]!, keyJson());
+      }
+      if (line.startsWith("services api-keys get-key-string")) return reply(ran.some((r) => r.startsWith("services api-keys create")) ? "api-key-secret\n" : "", ran.some((r) => r.startsWith("services api-keys create")) ? 0 : 1);
+      return reply();
+    };
+  }
+  const yes = (count: number) => Array.from({ length: count }, () => "y");
+
+  it("creates a key, a PageSpeed and CrUX key, and saves both without printing them", async () => {
+    const ran: string[] = [];
+    // method, project, then one "y" per change: enable APIs, create account, create key, create API key; then the merchant ID
+    const ctx = { ...context(["1", "", ...yes(4), ""], google), gcloud: gcloud(ran) };
+
+    await expect(authLogin(ctx, "google")).resolves.toBe(true);
+
+    expect(env()).toMatch(new RegExp(`^GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${join(dir, "config", "google-sa-").replaceAll("\\", "\\\\")}.+\\.json$`, "m"));
+    expect(env()).toContain("PAGESPEED_API_KEY=api-key-secret\nCRUX_API_KEY=api-key-secret\n");
+    expect(said.join("\n")).not.toContain("api-key-secret");
+    expect(said.join("\n")).toContain(EMAIL);
+    expect(ran.some((r) => r.startsWith("services enable") && r.includes("searchconsole.googleapis.com"))).toBe(true);
+  });
+
+  it("uses impersonation when the organization blocks key creation", async () => {
+    const adcFile = join(dir, "adc.json");
+    writeFileSync(adcFile, JSON.stringify({ type: "authorized_user", client_id: "c", client_secret: "s", refresh_token: "r" }));
+    const ran: string[] = [];
+    // ...create key (fails), grant the role, then no API key
+    const ctx = { ...context(["1", "", ...yes(4), "n", ""], google), gcloud: gcloud(ran, { keysBlocked: true }), adcFile };
+
+    await expect(authLogin(ctx, "google")).resolves.toBe(true);
+
+    expect(env()).toBe(`GOOGLE_IMPERSONATE_SERVICE_ACCOUNT=${EMAIL}\n`);
+    expect(ran.some((r) => r.includes("roles/iam.serviceAccountTokenCreator") && r.includes("user:me@example.com"))).toBe(true);
+  });
+
+  it("changes nothing in the cloud when a step is declined", async () => {
+    const ran: string[] = [];
+
+    await expect(authLogin({ ...context(["1", "", "n", ""], google), gcloud: gcloud(ran) }, "google")).resolves.toBe(false);
+
+    expect(ran.filter((r) => /enable|create|add-iam/.test(r))).toEqual([]);
+    expect(env()).toBe("");
+  });
+
+  it("deletes the key it created, also in Google Cloud, on logout", async () => {
+    mkdirSync(join(dir, "config"));
+    const key = join(dir, "config", "google-sa-x.json");
+    writeFileSync(key, keyJson());
+    writeFileSync(envFile, `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=${key}\n`);
+    const ran: string[] = [];
+
+    await authLogout({ ...context(["y"]), gcloud: gcloud(ran) }, "google");
+
+    expect(ran).toEqual([`iam service-accounts keys delete kid1 --iam-account=${EMAIL} --project=my-project --quiet`]);
+    expect(existsSync(key)).toBe(false);
+    expect(env()).toBe("");
   });
 });
