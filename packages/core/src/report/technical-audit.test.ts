@@ -413,3 +413,23 @@ describe("anchor texts", () => {
     expect(facts.some((f) => f.id.includes("anchor-text"))).toBe(false);
   });
 });
+
+describe("noindex pages", () => {
+  it("are not judged for title, description or canonical presence", () => {
+    const signals = (meta_robots: string | null) => ({ meta_robots, x_robots_tag: null, viewport: true, og: { title: true, description: true, image: true }, images: { total: 0, missing_alt: 0, missing_dimensions: 0 }, links: [] });
+    const hidden = (path: string, over: Record<string, unknown>) => record(`${ORIGIN}/${path}`, { run_id: "noindex-run", canonical: null, signals: signals("noindex, follow"), ...over });
+    ingestCrawlJsonl(store, SITE_ID, [
+      record(`${ORIGIN}/indexed`, { run_id: "noindex-run", canonical: null, title: "Short", signals: signals(null) }),
+      hidden("login", { title: "Short" }),
+      hidden("account", { title: "Short" }),
+      hidden("cart", { title: null }),
+    ].join("\n"), null);
+
+    const { facts, report: out } = buildTechnicalAudit(store, { siteId: SITE_ID, origin: ORIGIN, runId: "noindex-run" });
+    const count = (id: string) => facts.find((f) => f.id === id)?.count ?? 0;
+
+    expect(["technical-canonical-missing", "technical-title-short", "technical-title-missing", "technical-description-missing", "technical-titles-shared"].map(count)).toEqual([1, 1, 0, 1, 0]);
+    expect(out).toContain("noindex");
+    expect(section(out, "Titles")).toContain("judged on 1 of 4 page(s)");
+  });
+});

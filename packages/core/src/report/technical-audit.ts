@@ -210,15 +210,17 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   const redirected = fetched.filter((r) => parseArray<unknown>(r.redirect).length > 0);
 
   // Canonical: compared with the final URL, ignoring the case of percent-escapes
-  const canonicalMissing = ok.filter((r) => !r.canonical);
+  // A noindex page is not shown in results, so a missing title, description or canonical on it is not a problem.
+  const indexable = ok.filter((r) => !isNoindexRow(r.signals));
+  const canonicalMissing = indexable.filter((r) => !r.canonical);
   const canonicalMismatch = ok.filter((r) => pointsElsewhere(r) && !isQueryVariant(r));
   const canonicalVariants = ok.filter((r) => pointsElsewhere(r) && isQueryVariant(r));
   // Titles and descriptions are judged once per page: not on redirected URLs, not on URLs that point to another one.
-  const own = ok.filter((r) => parseArray<unknown>(r.redirect).length === 0 && !pointsElsewhere(r));
+  const own = indexable.filter((r) => parseArray<unknown>(r.redirect).length === 0 && !pointsElsewhere(r));
   const ownIds = new Set(own.map((r) => r.id));
 
   // Titles: missing, and titles shared by more than one URL
-  const titleMissing = ok.filter((r) => !r.title);
+  const titleMissing = indexable.filter((r) => !r.title);
   const titleGroups = new Map<string, Row[]>();
   for (const r of own) if (r.title) titleGroups.set(r.title, [...(titleGroups.get(r.title) ?? []), r]);
   const shared = [...titleGroups.entries()].filter(([, urls]) => urls.length > 1);
@@ -416,14 +418,14 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
     ),
     "",
     "## Canonical",
-    `- Missing canonical (200 pages): ${canonicalMissing.length}.`,
+    `- Missing canonical (200 pages): ${canonicalMissing.length}.${indexable.length < ok.length ? ` ${ok.length - indexable.length} noindex page(s) are not judged.` : ""}`,
     ...listLines(canonicalMissing.map((r) => ({ url: r.url, rowId: r.id, detail: "no canonical link" }))),
     `- Canonical differs from the final URL (200 pages): ${canonicalMismatch.length}.`,
     ...listLines(canonicalMismatch.map((r) => ({ url: r.url, rowId: r.id, detail: `canonical ${r.canonical}, final ${r.finalUrl}` }))),
     `- Query URLs whose canonical is the same page without the query (expected, not counted above): ${canonicalVariants.length}.`,
     "",
     "## Titles",
-    `- Titles and descriptions are judged on ${own.length} of ${ok.length} page(s): redirected URLs and URLs whose canonical points elsewhere are left out.`,
+    `- Titles and descriptions are judged on ${own.length} of ${ok.length} page(s): redirected URLs, URLs whose canonical points elsewhere and noindex pages are left out.`,
     `- Missing title (200 pages): ${titleMissing.length}.`,
     ...listLines(titleMissing.map((r) => ({ url: r.url, rowId: r.id, detail: "no title" }))),
     `- Titles shared by more than one URL: ${shared.length} title(s) on ${shared.reduce((n, [, urls]) => n + urls.length, 0)} URL(s).`,

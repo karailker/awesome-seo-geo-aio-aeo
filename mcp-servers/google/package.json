@@ -1,5 +1,6 @@
 {
   "name": "@karailker/awesome-seo-mcp-google",
+  "mcpName": "io.github.karailker/awesome-seo-google",
   "version": "0.2.7",
   "private": false,
   "type": "module",

@@ -1,6 +1,6 @@
 # @karailker/awesome-seo-mcp-bing
 
-MCP server for Bing Webmaster. Part of the awesome-seo Claude Code plugin (version 0.1.0, MIT).
+MCP server for Bing Webmaster. Part of the awesome-seo Claude Code plugin (MIT).
 
 ## Run
 
@@ -8,14 +8,17 @@ MCP server for Bing Webmaster. Part of the awesome-seo Claude Code plugin (versi
 npx -y @karailker/awesome-seo-mcp-bing
 ```
 
-If a fresh install says "No matching version found", retry with `npx -y --prefer-online @karailker/awesome-seo-mcp-bing@0.1.0`.
+If a fresh install says "No matching version found", retry with `npx -y --prefer-online @karailker/awesome-seo-mcp-bing`.
 
 ## Tools
 
 - `bing_search_stats`
 - `bing_page_stats`
 - `bing_url_info`
+- `bing_inbound_links`
 - `bing_submit_url (write, approval gate)`
+
+Every server also has `bing_health` and `bing_capabilities`.
 
 ## Credentials
 

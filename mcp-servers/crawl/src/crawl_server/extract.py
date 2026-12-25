@@ -101,11 +101,16 @@ def extract_page(html: str, url: str) -> dict[str, Any]:
 
 
 def main_content_signals(tree: HTMLParser) -> dict[str, Any]:
-    """Facts about the <main> element, apart from header, menu and footer. All null when the page has none."""
+    """Facts about the content apart from header, menu and footer: the <main> element, else the body without them.
+
+    Headings are read only from a <main> element; without one they are null.
+    """
     main = tree.css_first('main, [role="main"]')
     if main is None:
         outside_chrome = [i for i in tree.css("body img") if not in_chrome(i)]
-        return {"main_word_count": None, "main_heading_levels": None, "first_image_lazy": _first_image_lazy(outside_chrome)}
+        nodes = tree.body.traverse(include_text=True) if tree.body else []
+        words = sum(len(n.text().split()) for n in nodes if n.tag == "-text" and not in_chrome(n))
+        return {"main_word_count": words or None, "main_heading_levels": None, "first_image_lazy": _first_image_lazy(outside_chrome)}
     return {
         "main_word_count": len(main.text(separator=" ").split()),
         "main_heading_levels": [int(n.tag[1]) for n in main.css(", ".join(_HEADING_TAGS)) if n.text().strip()],
