@@ -44,4 +44,4 @@ For a false-positive issue, add the failing case before the fix: `docs/EVALUATIO
 
 ## Release cadence
 
-Fixes are batched into one release a week, so users take one update instead of several. Before a release, run `corepack pnpm verify`, `corepack pnpm evaluate`, and `node scripts/release-check.mjs`. The release check fails when `CHANGELOG.md` has no entry for the plugin version.
+Fixes are batched into one release a week, so users take one update instead of several. Before a release, run `corepack pnpm verify`, `corepack pnpm evaluate`, and `node scripts/release-check.mjs`. The release check fails when `CHANGELOG.md` has no entry for the plugin version. When a server's version changes, change it in its `package.json` and in its `server.json`; the release workflow publishes `server.json` to the MCP Registry after npm.

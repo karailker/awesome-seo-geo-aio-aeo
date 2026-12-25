@@ -1,0 +1,52 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.karailker/awesome-seo-google",
+  "title": "Google Search Console, GA4 and Merchant Center",
+  "description": "Read Search Console, GA4 and Merchant Center data; sitemap submit needs a recorded approval.",
+  "repository": {
+    "url": "https://github.com/karailker/awesome-seo-geo-aio-aeo",
+    "source": "github",
+    "subfolder": "mcp-servers/google"
+  },
+  "version": "0.2.8",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@karailker/awesome-seo-mcp-google",
+      "version": "0.2.8",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GOOGLE_SERVICE_ACCOUNT_KEY_FILE",
+          "description": "Path to a service account key file outside the project. One of the three Google credentials is needed.",
+          "isRequired": false,
+          "format": "filepath",
+          "isSecret": false
+        },
+        {
+          "name": "GOOGLE_OAUTH_TOKEN_FILE",
+          "description": "Path to the token file written by `awesome-seo auth login google`.",
+          "isRequired": false,
+          "format": "filepath",
+          "isSecret": false
+        },
+        {
+          "name": "GOOGLE_IMPERSONATE_SERVICE_ACCOUNT",
+          "description": "Service account to impersonate through gcloud.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "GOOGLE_MERCHANT_ACCOUNT_ID",
+          "description": "Numeric Merchant Center account ID, for the Merchant tools only.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}
