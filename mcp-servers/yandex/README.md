@@ -1,6 +1,6 @@
 # @karailker/awesome-seo-mcp-yandex
 
-MCP server for Yandex Metrica and Yandex Webmaster. Part of the awesome-seo Claude Code plugin (version 0.1.0, MIT).
+MCP server for Yandex Metrica and Yandex Webmaster. Part of the awesome-seo Claude Code plugin (MIT).
 
 ## Run
 
@@ -8,7 +8,7 @@ MCP server for Yandex Metrica and Yandex Webmaster. Part of the awesome-seo Clau
 npx -y @karailker/awesome-seo-mcp-yandex
 ```
 
-If a fresh install says "No matching version found", retry with `npx -y --prefer-online @karailker/awesome-seo-mcp-yandex@0.1.0`.
+If a fresh install says "No matching version found", retry with `npx -y --prefer-online @karailker/awesome-seo-mcp-yandex`.
 
 ## Tools
 
@@ -19,6 +19,8 @@ If a fresh install says "No matching version found", retry with `npx -y --prefer
 - `yandex_webmaster_indexing`
 - `yandex_webmaster_in_search_urls`
 - `yandex_webmaster_add_sitemap (write, approval gate)`
+
+Every server also has `yandex_health` and `yandex_capabilities`.
 
 ## Credentials
 

@@ -1,6 +1,6 @@
 # @karailker/awesome-seo-mcp-google
 
-MCP server for Google Search Console, GA4 (Merchant Center code present, deferred). Part of the awesome-seo Claude Code plugin (version 0.1.0, MIT).
+MCP server for Google Search Console, GA4 and Merchant Center. Part of the awesome-seo Claude Code plugin (MIT).
 
 ## Run
 
@@ -8,7 +8,7 @@ MCP server for Google Search Console, GA4 (Merchant Center code present, deferre
 npx -y @karailker/awesome-seo-mcp-google
 ```
 
-If a fresh install says "No matching version found", retry with `npx -y --prefer-online @karailker/awesome-seo-mcp-google@0.1.0`.
+If a fresh install says "No matching version found", retry with `npx -y --prefer-online @karailker/awesome-seo-mcp-google`.
 
 ## Tools
 
@@ -19,12 +19,22 @@ If a fresh install says "No matching version found", retry with `npx -y --prefer
 - `google_gsc_submit_sitemap (write, approval gate)`
 - `google_ga4_get_metadata`
 - `google_ga4_run_report`
-- `google_merchant_list_products (deferred)`
-- `google_merchant_list_product_issues (deferred)`
+- `google_merchant_list_products`
+- `google_merchant_list_product_issues`
+
+Every server also has `google_health` and `google_capabilities`.
 
 ## Credentials
 
-Read from environment variables, never from this package: GOOGLE_SERVICE_ACCOUNT_KEY_FILE. Keep key files and token files outside the repository, with mode 600.
+Read from environment variables, never from this package. Set one of:
+
+- `GOOGLE_OAUTH_TOKEN_FILE`: your own sign-in, written by `npx -y -p @karailker/awesome-seo-core@0.2 awesome-seo auth login google`
+- `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`: a service account key file
+- `GOOGLE_IMPERSONATE_SERVICE_ACCOUNT`: a service account to act as through gcloud
+
+The Merchant tools also need `GOOGLE_MERCHANT_ACCOUNT_ID`.
+
+Keep key files and token files outside the repository, with mode 600.
 
 ## More
 

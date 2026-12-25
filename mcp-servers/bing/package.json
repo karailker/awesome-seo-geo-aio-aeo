@@ -1,5 +1,6 @@
 {
   "name": "@karailker/awesome-seo-mcp-bing",
+  "mcpName": "io.github.karailker/awesome-seo-bing",
   "version": "0.2.7",
   "private": false,
   "type": "module",
