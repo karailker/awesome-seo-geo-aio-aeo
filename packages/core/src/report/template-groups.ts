@@ -59,21 +59,27 @@ export const median = (xs: number[]): number => {
 };
 const pct = (n: number, d: number) => (d === 0 ? "n/a" : n > 0 && n / d < 0.005 ? "under 1%" : `${Math.round((100 * n) / d)}%`);
 
+const mainWords = (r: TemplateRow): number | null | undefined =>
+  r.signals ? (JSON.parse(r.signals) as { main_word_count?: number | null }).main_word_count : null;
+const unit = (r: TemplateRow) => (mainWords(r) ? "main-content words" : "words on the whole page");
+
 // Same rule as the GEO word_count: main-content words when the crawler found a main element, else the page count.
 function wordsOf(r: TemplateRow): number | null {
   if (!r.words && r.rendered !== 1) return null; // no static text and not rendered: unknown
-  const main = r.signals ? (JSON.parse(r.signals) as { main_word_count?: number | null }).main_word_count : null;
-  return main || r.words || 0;
+  return mainWords(r) || r.words || 0;
 }
 
 export function templateSection(input: {
   rows: TemplateRow[]; // pages judged: 200 HTML, not redirected, not canonical elsewhere
-  crawled: number;
+  crawledUrls: string[]; // every 200 HTML page of the runs, judged or not
+  excluded?: string[]; // why crawled pages are not in `rows`, e.g. "3 noindex"
   sitemapUrls: string[]; // every sitemap URL of the site
   inlinks: ((url: string) => number) | null; // null: the link graph was not judged
   minMainWords?: number; // project setting `thinContentWords`; default minWords
 }): { lines: string[]; missing: string[]; facts: TemplateFact[] } {
-  const { rows, crawled, sitemapUrls, inlinks } = input;
+  const { rows, sitemapUrls, inlinks } = input;
+  const crawled = input.crawledUrls.length;
+  const crawledSet = new Set(input.crawledUrls);
   const minWords = input.minMainWords ?? MIN_MAIN_WORDS;
   const groups = new Map<string, TemplateRow[]>();
   let ungrouped = 0;
@@ -91,8 +97,8 @@ export function templateSection(input: {
   const judged = [...groups.entries()].filter(([, g]) => g.length >= MIN_GROUP).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
   const lines = [
-    `- Pages are grouped by path shape: the first path segment (or the first two after a language code). Groups need at least ${MIN_GROUP} pages to be judged. Thresholds are project-defined, not ranking factors: thin = under ${minWords} main-content words (group flagged at ${THIN_SHARE * 100}% of pages), identical content hash (flagged at ${DUPLICATE_SHARE * 100}%), unique title (flagged under ${TITLE_UNIQUE_MIN * 100}%).`,
-    `- Grouped: ${rows.length - ungrouped} of ${crawled} crawled HTML page(s); ${ungrouped} have no or one path segment and are not grouped.`,
+    `- Pages are grouped by path shape: the first path segment (or the first two after a language code). Groups need at least ${MIN_GROUP} pages to be judged. Thresholds are project-defined, not ranking factors: thin = under ${minWords} main-content words, or words on the whole page where no main content was found (group flagged at ${THIN_SHARE * 100}% of pages), identical content hash (flagged at ${DUPLICATE_SHARE * 100}%), unique title (flagged under ${TITLE_UNIQUE_MIN * 100}%).`,
+    `- Grouped: ${rows.length - ungrouped} of ${crawled} crawled HTML page(s). Not grouped: ${[`${ungrouped} with no or one path segment`, ...(input.excluded ?? [])].join(", ")}.`,
   ];
   const missing: string[] = [];
   const hits = { thin: [] as string[], duplicate: [] as string[], title: [] as string[] }; // crawl row ids per flag
@@ -117,7 +123,7 @@ export function templateSection(input: {
     const titles = uniqueOf((r) => r.title);
     const descs = uniqueOf((r) => r.description);
     const sharedTitle = g.filter((r) => r.title && (titles.c.get(r.title) ?? 0) > 1);
-    const noMainSignal = known.filter((k) => !(k.r.signals && (JSON.parse(k.r.signals) as { main_word_count?: number | null }).main_word_count)).length;
+    const noMainSignal = known.filter((k) => !mainWords(k.r)).length;
     if (noMainSignal === known.length && known.length > 0) noMain++;
 
     const flags: string[] = [];
@@ -127,23 +133,27 @@ export function templateSection(input: {
     if (titles.n / g.length < TITLE_UNIQUE_MIN) { flags.push("titles not unique"); hits.title.push(...sharedTitle.map((r) => r.id)); }
 
     const sitemapN = sitemapBy.get(key) ?? 0;
-    const urlsHere = new Set(g.map((r) => r.url));
-    const crawledSitemap = sitemapUrls.filter((u) => urlsHere.has(u)).length;
+    const crawledSitemap = sitemapUrls.filter((u) => templateKey(u) === key && crawledSet.has(u)).length;
     const coverage = sitemapN > 0 ? `${crawledSitemap} of ${sitemapN} sitemap URLs crawled; the group holds ${pct(sitemapN, sitemapUrls.length)} of all sitemap URLs` : "share of sitemap URLs: not known (no sitemap URL in this group)";
     if (sitemapN > 0 && crawledSitemap / sitemapN < MIN_SITEMAP_COVERAGE) partial++;
     const inl = inlinks ? median(g.map((r) => inlinks(r.url))) : null;
 
+    const counted =
+      noMainSignal === 0 ? "main-content words"
+      : noMainSignal === known.length ? "words on the whole page"
+      : `main-content words (${noMainSignal} of ${known.length} counted on the whole page)`;
+
     lines.push(
       `- ${key}: ${g.length} pages (${pct(g.length, crawled)} of crawled pages; ${coverage})${flags.length ? `; flagged: ${flags.join(", ")}` : ""}.`,
       known.length > 0
-        ? `  - median ${median(known.map((k) => k.w))} main-content words, minimum ${Math.min(...known.map((k) => k.w))}; word count unknown for ${unknown} of ${g.length}.`
+        ? `  - median ${median(known.map((k) => k.w))} ${counted}, minimum ${Math.min(...known.map((k) => k.w))}; word count unknown for ${unknown} of ${g.length}.`
         : `  - word count unknown for ${unknown} of ${g.length}.`,
       `  - unique title in group: ${pct(titles.n, g.length)}; unique description: ${pct(descs.n, g.length)}; identical content hash: ${hashed > 0 ? pct(dup.length, hashed) : "n/a"}.`,
       `  - median internal inlinks: ${inl === null ? "not judged (home page or links missing, or link targets not crawled)" : inl}.`,
     );
     const offenders = new Map<string, string[]>();
     const note = (r: TemplateRow, text: string) => offenders.set(r.id, [...(offenders.get(r.id) ?? []), text]);
-    if (flags.includes("thin")) for (const k of thin) note(k.r, `${k.w} main-content words`);
+    if (flags.includes("thin")) for (const k of thin) note(k.r, `${k.w} ${unit(k.r)}`);
     if (flags.includes("identical content")) for (const k of dup) note(k.r, `content hash shared with ${(hashCount.get(k.r.contentHash as string) as number) - 1} other page(s)`);
     if (flags.includes("titles not unique")) for (const r of sharedTitle) note(r, `shared title "${r.title}"`);
     const shown = g.filter((r) => offenders.has(r.id));

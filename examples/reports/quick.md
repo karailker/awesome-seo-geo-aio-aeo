@@ -64,7 +64,7 @@
 - [info] 7 page(s) have a short title (technical; measured)
 
 ## Missing data
-- (technical) Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere.
+- (technical) Titles and descriptions were not judged on 1 of 8 page(s): 1 noindex.
 - (technical) No page was rendered in a browser, so content added only by scripts is not checked.
 - (technical) Image sizes, formats and broken images were not checked (no image result given).
 - (technical) 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.
@@ -121,8 +121,8 @@
 - http://demo.local/pages/duplicate-title.html — shared title "Repeated fixture title" [row]
 
 ## Template groups
-- Pages are grouped by path shape: the first path segment (or the first two after a language code). Groups need at least 10 pages to be judged. Thresholds are project-defined, not ranking factors: thin = under 100 main-content words (group flagged at 50% of pages), identical content hash (flagged at 30%), unique title (flagged under 70%).
-- Grouped: 6 of 8 crawled HTML page(s); 1 have no or one path segment and are not grouped.
+- Pages are grouped by path shape: the first path segment (or the first two after a language code). Groups need at least 10 pages to be judged. Thresholds are project-defined, not ranking factors: thin = under 100 main-content words, or words on the whole page where no main content was found (group flagged at 50% of pages), identical content hash (flagged at 30%), unique title (flagged under 70%).
+- Grouped: 6 of 8 crawled HTML page(s). Not grouped: 1 with no or one path segment, 1 noindex.
 - Groups below the minimum of 10 pages (not judged): /pages/* 6.
 - No group reached the minimum size, so no template was judged.
 
@@ -257,7 +257,7 @@
 - Search Console pages not in this crawl run: not checked (no Search Console file given).
 
 ## Missing data
-- Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere.
+- Titles and descriptions were not judged on 1 of 8 page(s): 1 noindex.
 - No page was rendered in a browser, so content added only by scripts is not checked.
 - Image sizes, formats and broken images were not checked (no image result given).
 - 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.

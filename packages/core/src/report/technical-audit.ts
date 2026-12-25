@@ -218,6 +218,10 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   // Titles and descriptions are judged once per page: not on redirected URLs, not on URLs that point to another one.
   const own = indexable.filter((r) => parseArray<unknown>(r.redirect).length === 0 && !pointsElsewhere(r));
   const ownIds = new Set(own.map((r) => r.id));
+  const notOwn = [
+    ...(indexable.length < ok.length ? [`${ok.length - indexable.length} noindex`] : []),
+    ...(own.length < indexable.length ? [`${indexable.length - own.length} redirected or canonical elsewhere`] : []),
+  ];
 
   // Titles: missing, and titles shared by more than one URL
   const titleMissing = indexable.filter((r) => !r.title);
@@ -386,7 +390,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
   });
 
   const sitemapUrls = (store.sqlite.prepare("SELECT url FROM pages WHERE site_id = ? AND source = 'sitemap'").all(input.siteId) as { url: string }[]).map((p) => p.url);
-  const templates = templateSection({ rows: own, crawled: ok.length, sitemapUrls, inlinks: graph.judged ? graph.inlinkCount : null, minMainWords: input.thinWords });
+  const templates = templateSection({ rows: own, crawledUrls: ok.map((r) => r.url), excluded: notOwn, sitemapUrls, inlinks: graph.judged ? graph.inlinkCount : null, minMainWords: input.thinWords });
 
   const lines: string[] = [
     `# Technical audit: ${input.origin}`,
@@ -525,7 +529,7 @@ export function buildTechnicalAudit(store: Store, input: TechnicalInput): { repo
       ? [`- Only ${inSitemap.length} of ${sitemapTotal} sitemap URL(s) were checked in this run (URL cap or crawl limits). Findings describe the checked pages only.`]
       : []),
     ...(own.length < ok.length
-      ? [`- Titles and descriptions were not judged on ${ok.length - own.length} of ${ok.length} page(s): they redirect or point their canonical elsewhere.`]
+      ? [`- Titles and descriptions were not judged on ${ok.length - own.length} of ${ok.length} page(s): ${notOwn.join(", ")}.`]
       : []),
     ...(ok.length > 0 && !rows.some((r) => r.rendered === 1)
       ? ["- No page was rendered in a browser, so content added only by scripts is not checked."]

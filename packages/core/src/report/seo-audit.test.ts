@@ -123,7 +123,7 @@ describe("buildSeoAuditReport", () => {
 
     const report = buildSeoAuditReport(store, INPUT);
 
-    expect(report).toContain("- AI referral sessions: 14 from 1 source(s): chatgpt.com (14).");
+    expect(report).toContain("- GA4 AI referral sessions: 14 from 1 source(s): chatgpt.com (14).");
     expect(report).toContain("### 14 AI referral session(s) in the period");
     expect(report).toContain("Direct GA4 data for 2026-10-01 to 2026-10-31; the host list is project-defined.");
     expect(report).toContain("Candidate findings: 1. Kept: 1. Dropped: 0.");
@@ -131,12 +131,12 @@ describe("buildSeoAuditReport", () => {
 
   it("names GA4 in the scope only after GA4 data is ingested", () => {
     const before = buildSeoAuditReport(store, INPUT);
-    expect(before).toContain("- Sources in this report: sitemap. Not included: GA4, Bing, Yandex, crawl, performance.");
+    expect(before).toContain("- Sources in this report: sitemap. Not included: GA4, Bing, Yandex. Crawl and performance results are not part of the search checks.");
 
     ingestGa4Jsonl(store, SITE_ID, "https://example.com", GA4_SOURCES);
     const after = buildSeoAuditReport(store, INPUT);
 
-    expect(after).toContain("- Sources in this report: sitemap, GA4. Not included: Bing, Yandex, crawl, performance.");
+    expect(after).toContain("- Sources in this report: sitemap, GA4. Not included: Bing, Yandex. Crawl and performance results are not part of the search checks.");
   });
 
   it("lists a page-level gap under Missing data when Bing has site-level data but no page rows", () => {
@@ -231,6 +231,9 @@ describe("data collected more than once", () => {
     const report = buildSeoAuditReport(store, INPUT);
 
     expect(report).toContain("- Bing Webmaster: 50 impressions and 1 clicks over 1 day(s)");
+    // Bing figures must not sit under a heading that names GA4.
+    expect(report).toContain("## Traffic\n");
+    expect(report).not.toContain("## Traffic (GA4)");
   });
 
   it("reconciles on rows of the report period when they exist, not on other overlapping periods", () => {

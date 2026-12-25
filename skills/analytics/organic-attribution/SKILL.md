@@ -27,7 +27,7 @@ Show how much traffic arrives from search and which pages receive it, from GA4 a
 - Each number cites its GA4 observation. Findings need evidence ids.
 
 ## Output schema
-Traffic section in the SEO audit report: "## Traffic (GA4)".
+Traffic section in the SEO audit report: "## Traffic".
 
 ## Quality checks
 - The GA4 property and both dates are in the report.

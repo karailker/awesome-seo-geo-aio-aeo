@@ -247,10 +247,8 @@ function scopeSources(store: Store, input: ReportInput, gscAvailable: boolean, s
     ...(hasRows("ga4") ? [] : ["GA4"]),
     ...(hasRows("bing") ? [] : ["Bing"]),
     ...(hasRows("yandex_webmaster") || hasRows("yandex_metrica") ? [] : ["Yandex"]),
-    "crawl",
-    "performance",
   ];
-  return `- Sources in this report: ${included.length > 0 ? included.join(", ") : "none"}. Not included: ${notIncluded.join(", ")}.`;
+  return `- Sources in this report: ${included.length > 0 ? included.join(", ") : "none"}. Not included: ${notIncluded.join(", ") || "none"}. Crawl and performance results are not part of the search checks.`;
 }
 
 export function buildSeoAuditReport(store: Store, input: ReportInput): string {
@@ -379,15 +377,15 @@ export function ga4TrafficSection(store: Store, input: ReportInput): { lines: st
   const metrica = metricaLines(store, input);
   const bing = bingTrafficLines(store, input);
   if (rows.length === 0) {
-    return { lines: ["## Traffic (GA4)", "Not available: no GA4 session-source data for this period.", ...metrica, ...bing], aiFinding: null };
+    return { lines: ["## Traffic", "Not available: no GA4 session-source data for this period.", ...metrica, ...bing], aiFinding: null };
   }
   const total = rows.reduce((sum, r) => sum + r.value, 0);
   const ai = rows.filter((r) => isAiReferrer(r.source));
   const aiTotal = ai.reduce((sum, r) => sum + r.value, 0);
   const lines = [
-    "## Traffic (GA4)",
-    `- Sessions in ${rows.length} source group(s) for ${input.periodStart} to ${input.periodEnd}: ${total}.`,
-    `- AI referral sessions: ${aiTotal} from ${ai.length} source(s): ${ai.map((r) => `${r.source} (${r.value})`).join(", ") || "none"}.`,
+    "## Traffic",
+    `- GA4 sessions in ${rows.length} source group(s) for ${input.periodStart} to ${input.periodEnd}: ${total}.`,
+    `- GA4 AI referral sessions: ${aiTotal} from ${ai.length} source(s): ${ai.map((r) => `${r.source} (${r.value})`).join(", ") || "none"}.`,
   ];
   lines.push(...metrica, ...bing);
   const aiFinding: Finding | null =
