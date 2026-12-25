@@ -77,6 +77,16 @@ describe("buildCrawlDiff", () => {
     expect(diff()).not.toContain("https://example.com/same —");
   });
 
+  it("does not compare the content of a page rendered in only one of the runs", () => {
+    ingestCrawlJsonl(store, SITE_ID, record("run-d", "/same", { rendered: false, word_count: 0 }), null);
+    ingestCrawlJsonl(store, SITE_ID, record("run-e", "/same", { rendered: true, content_hash: "sha256:/same-rendered", title: "Set by script" }), null);
+
+    const out = buildCrawlDiff(store, { siteId: SITE_ID, origin: ORIGIN, fromRunId: "run-d", toRunId: "run-e" });
+
+    expect(section(out, "Counts")).toContain("Content changed: 0. Title changed: 0.");
+    expect(section(out, "Counts")).toContain("- 1 URL(s) were rendered in a browser in only one of the two runs, so only their status is compared.");
+  });
+
   it("warns when the two runs cover very different numbers of URLs", () => {
     ingestCrawlJsonl(store, SITE_ID, Array.from({ length: 30 }, (_, i) => record("run-c", `/bulk-${i}`)).join("\n"), null);
 

@@ -219,6 +219,9 @@ function list(items: string[]): string {
 }
 
 // Scope line: names only the sources that have data for this site, so the report never says a source is missing when it was ingested.
+// The report cannot tell why nothing is stored, so it must not read as "the service returned no data".
+const NOT_COLLECTED = "no data collected for this site (not set up, or no result file given)";
+
 function sourceHasRows(store: Store, siteId: string, source: string): boolean {
   return (store.sqlite.prepare("SELECT COUNT(*) AS n FROM observations WHERE site_id = ? AND source = ?").get(siteId, source) as { n: number }).n > 0;
 }
@@ -285,13 +288,13 @@ export function buildSeoAudit(store: Store, input: ReportInput): AuditResult {
   }
   // Bing and Yandex: no rows at all, or rows without page-level data (the reconciliation needs pages).
   for (const [src, table, label] of [["bing", "bing", "Bing Webmaster"], ["yandex", "yandex_webmaster", "Yandex Webmaster"]] as const) {
-    if (!sourceHasRows(store, input.siteId, table)) missing.push(`${label}: no data for this site. ${label.split(" ")[0]} is not part of the reconciliation.`);
+    if (!sourceHasRows(store, input.siteId, table)) missing.push(`${label}: ${NOT_COLLECTED}. ${label.split(" ")[0]} is not part of the reconciliation.`);
     else if (recons.find((r) => r.source === src)?.sourcePageCount === 0) missing.push(`${label}: no page-level data for this period. Reconciliation with the sitemap is not possible.`);
   }
   if (gscAvailable && recon.sourcePageCount === 0) missing.push("Search Console: no page-level rows. Reconciliation is not possible.");
   for (const [table, label] of [["ga4", "GA4"], ["yandex_metrica", "Yandex Metrica"]] as const) {
     if (!hasPeriodRows(store, input, table)) {
-      missing.push(`${label}: no data for this ${sourceHasRows(store, input.siteId, table) ? "period" : "site"}. Its traffic is not part of this report.`);
+      missing.push(`${label}: ${sourceHasRows(store, input.siteId, table) ? "no data for this period" : NOT_COLLECTED}. Its traffic is not part of this report.`);
     }
   }
 

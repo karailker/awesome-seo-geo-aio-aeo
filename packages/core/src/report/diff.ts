@@ -9,7 +9,7 @@ const LIST_CAP = 20;
 const SIZE_WARNING_RATIO = 0.5; // the smaller run is less than half the larger one
 
 type Row = { id: string; url: string; status: number | null; hash: string | null; title: string | null; canonical: string | null; started: string;
-  description: string | null; headings: string | null; structured: string | null; hreflang: string | null; signals: string | null; errors: string | null };
+  rendered: number | null; description: string | null; headings: string | null; structured: string | null; hreflang: string | null; signals: string | null; errors: string | null };
 
 const h1Of = (r: Row) => (JSON.parse(r.headings ?? "[]") as { level: number; text: string }[]).filter((h) => h.level === 1).map((h) => h.text).join(" | ");
 const typesOf = (r: Row) => [...new Set((JSON.parse(r.structured ?? "[]") as { type?: string }[]).map((i) => i.type ?? "?"))].sort().join(", ");
@@ -20,7 +20,7 @@ export type DiffInput = { siteId: string; origin: string; fromRunId: string; toR
 function rowsOf(store: Store, siteId: string, runId: string): Map<string, Row> {
   const rows = store.sqlite
     .prepare(
-      `SELECT r.id AS id, p.url AS url, r.status AS status, r.content_hash AS hash, r.title AS title, r.canonical AS canonical, r.fetched_at AS started,
+      `SELECT r.id AS id, p.url AS url, r.status AS status, r.content_hash AS hash, r.title AS title, r.canonical AS canonical, r.fetched_at AS started, r.rendered AS rendered,
               r.meta_description AS description, r.headings_json AS headings, r.structured_data_json AS structured, r.hreflang_json AS hreflang, r.signals_json AS signals, r.errors_json AS errors
        FROM crawl_results r JOIN pages p ON p.id = r.page_id WHERE r.run_id = ? AND p.site_id = ? ORDER BY p.url`,
     )
@@ -49,13 +49,16 @@ export function buildCrawlDiff(store: Store, input: DiffInput): string {
   const title: Change[] = [];
   const canonical: Change[] = [];
   const other: Change[] = [];
+  let statusOnly = 0;
   for (const url of both) {
     const a = from.get(url) as Row;
     const b = to.get(url) as Row;
     const ids = `[rows ${a.id} → ${b.id}]`;
     if (a.status !== b.status) status.push({ url, detail: `${a.status ?? "no response"} → ${b.status ?? "no response"} ${ids}` });
-    // Content and on-page fields are compared only when both fetches returned a page.
+    // Content and on-page fields are compared only when both fetches returned a page, read the same way: static HTML
+    // against rendered HTML differs without any change on the site.
     if (a.status === 200 && b.status === 200) {
+      if ((a.rendered === 1) !== (b.rendered === 1)) { statusOnly++; continue; }
       if (a.hash !== b.hash) content.push({ url, detail: `content hash changed ${ids}` });
       if (a.title !== b.title) title.push({ url, detail: `"${a.title ?? ""}" → "${b.title ?? ""}" ${ids}` });
       if (a.canonical !== b.canonical) canonical.push({ url, detail: `${a.canonical ?? "none"} → ${b.canonical ?? "none"} ${ids}` });
@@ -88,6 +91,7 @@ export function buildCrawlDiff(store: Store, input: DiffInput): string {
     "## Counts",
     `- In both runs: ${both.length}. Only in the newer run: ${onlyTo.length}. Only in the older run: ${onlyFrom.length}.`,
     `- Status changed: ${status.length}. Content changed: ${content.length}. Title changed: ${title.length}. Canonical changed: ${canonical.length}.`,
+    ...(statusOnly > 0 ? [`- ${statusOnly} URL(s) were rendered in a browser in only one of the two runs, so only their status is compared.`] : []),
     "",
     "## Status changes",
     ...lines(status),

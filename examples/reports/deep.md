@@ -42,26 +42,26 @@
    - Verify: crawl again and check that the count in this section falls
 
 ## Needs attention
-- [high] 1 page(s) are set to noindex and listed in the sitemap (technical; counted from crawl rows)
-- [medium] 7 page(s) have no viewport meta tag (technical; counted from crawl rows)
-- [medium] 2 sitemap URL(s) should not be listed (technical; counted from crawl rows)
-- [medium] 1 linked URL(s) return an error (technical; counted from crawl rows)
+- [high] 1 page(s) are set to noindex and listed in the sitemap (technical; measured)
+- [medium] 7 page(s) have no viewport meta tag (technical; measured)
+- [medium] 2 sitemap URL(s) should not be listed (technical; measured)
+- [medium] 1 linked URL(s) return an error (technical; measured)
 - [medium] 1 page(s) with invalid JSON-LD (geo; confidence high, measured; 1 observation(s) as evidence)
-- [medium] 1 URL(s) returned an error status (technical; counted from crawl rows)
+- [medium] 1 URL(s) returned an error status (technical; measured)
 - [medium] AI crawler GPTBot is blocked on 1 of 1 sampled URLs (geo; confidence high, measured; 1 observation(s) as evidence)
 - [low] 8 page(s) under 300 words (geo; confidence low, inferred; 8 observation(s) as evidence)
-- [low] 7 page(s) have no canonical (technical; counted from crawl rows)
-- [low] 7 page(s) have no meta description (technical; counted from crawl rows)
-- [low] 1 page(s) have images without alt (technical; counted from crawl rows)
-- [low] 1 page(s) lazy-load the first image of the main content (technical; counted from crawl rows)
+- [low] 7 page(s) have no canonical (technical; measured)
+- [low] 7 page(s) have no meta description (technical; measured)
+- [low] 1 page(s) have images without alt (technical; measured)
+- [low] 1 page(s) lazy-load the first image of the main content (technical; measured)
 - [low] 1 page(s) missing recommended schema properties (geo; confidence high, measured; 1 observation(s) as evidence)
-- [low] 1 title(s) are shared by more than one URL (technical; counted from crawl rows)
+- [low] 1 title(s) are shared by more than one URL (technical; measured)
 - [low] llms.txt missing or not valid (geo; confidence high, measured; 1 observation(s) as evidence)
 - [low] No Organization schema with sameAs on the crawled pages (geo; confidence high, measured; 1 observation(s) as evidence)
 - [low] The home page links to no About page (geo; confidence medium, inferred; 1 observation(s) as evidence)
 - [low] The home page links to no Contact page (geo; confidence medium, inferred; 1 observation(s) as evidence)
-- [info] 8 page(s) lack Open Graph tags (technical; counted from crawl rows)
-- [info] 7 page(s) have a short title (technical; counted from crawl rows)
+- [info] 8 page(s) lack Open Graph tags (technical; measured)
+- [info] 7 page(s) have a short title (technical; measured)
 
 ## Missing data
 - (technical) Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere.
@@ -71,7 +71,7 @@
 - (geo) Readability was not judged on 8 page(s): no Turkish or English language declared, or under 100 words of paragraph text.
 - (seo) Search Console, GA4, Bing and Yandex: no period given, so the search part was not built. Turn them on from docs/CREDENTIALS.md (GOOGLE_SERVICE_ACCOUNT_KEY_FILE, the GA4 property, BING_WEBMASTER_API_KEY, and the Yandex token) and pass a start and end date.
 - (performance) Performance: no PageSpeed Insights or CrUX result file given, so lab and field values are not part of this report. Set PAGESPEED_API_KEY and CRUX_API_KEY from docs/CREDENTIALS.md. Local Lighthouse runs only when Chrome is installed.
-- (merchant) Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md.
+- (merchant) Merchant Center: no result file given, so feed issues are not part of this report. Setup, if it is not done yet: docs/CREDENTIALS.md.
 - (changes) Changes: no earlier run given (--diff-from), so nothing is compared.
 
 ---
@@ -362,7 +362,7 @@ robots.txt: readable.
 - Pages with FAQPage markup: 0 of 10.
 - Google Search no longer shows FAQ rich results (since May 2026). This count describes the markup only.
 - FAQ questions: none to judge, no page has FAQPage markup in JSON-LD.
-- Question-form Search Console queries: see the Search Console report (not joined in this version).
+- Question-form Search Console queries: not analysed in this version.
 
 ## Evidence check
 - Candidate findings: 8. Kept: 8. Dropped: 0.
