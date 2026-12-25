@@ -183,7 +183,7 @@ describe("documentation consistency", () => {
     for (const file of DOCS) {
       const text = read(file);
       for (const m of text.matchAll(/`\/([a-z]+-[a-z-]+)(?:\s[^`]*)?`/g)) {
-        if (!knownCommands.has(m[1]!)) bad.push(`${file}: command /${m[1]}`);
+        if (!knownCommands.has(m[1]!) && m[1] !== "reload-plugins") bad.push(`${file}: command /${m[1]}`); // Claude Code's own
       }
       for (const line of text.split("\n")) {
         if (/not built/i.test(line)) continue;
