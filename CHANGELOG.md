@@ -9,6 +9,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A change report no longer lists a page as changed only because one run rendered it in a browser and the other did not; such pages are compared by status only, and the report says how many.
 - Report wording: technical items no longer claim to be counted from crawl rows, a source with nothing stored says it was not collected, the Merchant Center line no longer asks for a variable that may already be set, the question-form query line no longer points to a list that does not exist, and template group shares are not shown as crawl coverage or rounded to 0%.
+- Template groups and titles give `noindex` as the reason when a `noindex` page is left out, and the grouped line accounts for every crawled page. Those pages also count as crawled in a group's sitemap coverage.
+- Word counts taken from the whole page are no longer called main-content words.
+- The traffic section of the SEO report is headed "Traffic", not "Traffic (GA4)", because it also holds Bing and Yandex Metrica figures, and its source line no longer lists crawl and performance as not included.
 
 ## [0.2.25] - 2026-12-25
 

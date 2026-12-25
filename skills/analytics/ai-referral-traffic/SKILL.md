@@ -28,7 +28,7 @@ Count how many sessions arrive from AI assistants, and from which hosts, for one
 - The host list is project-defined. Say so.
 
 ## Output schema
-The "## Traffic (GA4)" lines for AI referral, and the finding in `## Findings`.
+The "## Traffic" lines for AI referral, and the finding in `## Findings`.
 
 ## Quality checks
 - The count of AI sessions equals the sum of the listed sources.

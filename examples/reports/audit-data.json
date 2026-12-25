@@ -490,7 +490,7 @@
   "missing": [
     {
       "source": "technical",
-      "text": "Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere."
+      "text": "Titles and descriptions were not judged on 1 of 8 page(s): 1 noindex."
     },
     {
       "source": "technical",

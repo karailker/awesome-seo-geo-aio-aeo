@@ -390,7 +390,35 @@ describe("template groups", () => {
   it("falls back to the page word count when a page has no main-content signal", () => {
     const { report } = audit(many("old", 10, (i) => ({ title: `Old ${i}`, content_hash: `sha256:o${i}`, word_count: 60, signals: signals() })));
 
-    expect(section(report, "Template groups")).toContain("median 60 main-content words");
+    expect(section(report, "Template groups")).toContain("median 60 words on the whole page, minimum 60");
+    expect(section(report, "Template groups")).toMatch(/\/old\/p0 — 60 words on the whole page \[row /);
+  });
+
+  it("says how many of a group's word counts are whole-page counts when only some have the signal", () => {
+    const bare = (i: number) => ({ title: `Bare ${i}`, content_hash: `sha256:b${i}`, word_count: 60, signals: signals() });
+    const { report } = audit([...many("words", 10, thin), ...Array.from({ length: 2 }, (_, i) => page(`/words/bare${i}`, bare(i)))]);
+
+    expect(section(report, "Template groups")).toContain("median 40 main-content words (2 of 12 counted on the whole page)");
+  });
+
+  it("accounts for every crawled page in the grouped line", () => {
+    const { report } = audit([
+      ...many("words", 10, good),
+      page("/about", good(20)),
+      page("/words/hidden", { ...good(21), signals: signals({ main_word_count: 400, meta_robots: "noindex" }) }),
+      page("/words/copy", { ...good(22), canonical: `${ORIGIN}/words/p0` }),
+    ]);
+
+    expect(section(report, "Template groups")).toContain("- Grouped: 10 of 13 crawled HTML page(s). Not grouped: 1 with no or one path segment, 1 noindex, 1 redirected or canonical elsewhere.");
+    expect(section(report, "Missing data")).toContain("- Titles and descriptions were not judged on 2 of 13 page(s): 1 noindex, 1 redirected or canonical elsewhere.");
+  });
+
+  it("counts a crawled noindex page as crawled in a group's sitemap coverage", () => {
+    const urls = [...Array.from({ length: 10 }, (_, i) => `/words/p${i}`), "/words/hidden"];
+    ingestSitemapJsonl(store, SITE_ID, urls.map((p) => JSON.stringify({ url: `${ORIGIN}${p}`, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" })).join("\n"));
+    const { report } = audit([...many("words", 10, good), page("/words/hidden", { ...good(21), signals: signals({ main_word_count: 400, meta_robots: "noindex" }) })]);
+
+    expect(section(report, "Template groups")).toContain("11 of 11 sitemap URLs crawled");
   });
 
   it("says when the crawl covers only part of a group's sitemap URLs", () => {
