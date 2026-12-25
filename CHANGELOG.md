@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-25
+
 ### Changed
 
 - `noindex` pages are no longer reported for a missing canonical, title or description, or for short or shared titles.
