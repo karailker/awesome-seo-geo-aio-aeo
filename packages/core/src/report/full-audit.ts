@@ -86,7 +86,7 @@ export function buildFullAudit(store: Store, input: FullAuditInput): { report: s
     : null;
 
   const attention: AttentionItem[] = [
-    ...technical.facts.map((f) => ({ severity: f.severity, source: "technical" as const, affected: f.count, text: `${f.count} ${f.title} (technical; counted from crawl rows)` })),
+    ...technical.facts.map((f) => ({ severity: f.severity, source: "technical" as const, affected: f.count, text: `${f.count} ${f.title} (technical; measured)` })),
     ...geo.findings.map((f) => fromFinding("geo", f)),
     ...(seo ? seo.findings.map((f) => fromFinding("seo", f)) : []),
   ].sort((a, b) => RANK[a.severity] - RANK[b.severity] || b.affected - a.affected || a.text.localeCompare(b.text));

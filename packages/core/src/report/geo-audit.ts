@@ -291,7 +291,7 @@ export function buildGeoAudit(store: Store, input: GeoReportInput): AuditResult 
     `- Pages with FAQPage markup: ${new Set(pick(pages, "has_faqpage", (v) => v === 1).map((p) => p.entityId)).size} of ${pageCount}.`,
     "- Google Search no longer shows FAQ rich results (since May 2026). This count describes the markup only.",
     ...faqLines(faq),
-    "- Question-form Search Console queries: see the Search Console report (not joined in this version).",
+    "- Question-form Search Console queries: not analysed in this version.",
     "",
     "## Evidence check",
     `- Candidate findings: ${candidates.length}. Kept: ${valid.length}. Dropped: ${candidates.length - valid.length}.`,

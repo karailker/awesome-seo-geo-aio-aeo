@@ -145,15 +145,15 @@ describe("buildSeoAuditReport", () => {
     const missingSection = report.slice(report.indexOf("## Missing data"), report.indexOf("## Findings"));
 
     expect(missingSection).toContain("Bing Webmaster: no page-level data for this period. Reconciliation with the sitemap is not possible.");
-    expect(missingSection).not.toContain("Bing Webmaster: no data for this site.");
+    expect(missingSection).not.toContain("Bing Webmaster: no data collected");
   });
 
   it("lists missing Bing and Yandex data in the Missing data section, not only in reconciliation", () => {
     const report = buildSeoAuditReport(store, INPUT);
     const missingSection = report.slice(report.indexOf("## Missing data"), report.indexOf("## Findings"));
 
-    expect(missingSection).toContain("Bing Webmaster: no data for this site.");
-    expect(missingSection).toContain("Yandex Webmaster: no data for this site.");
+    expect(missingSection).toContain("Bing Webmaster: no data collected for this site (not set up, or no result file given). Bing is not part of the reconciliation.");
+    expect(missingSection).toContain("Yandex Webmaster: no data collected for this site (not set up, or no result file given). Yandex is not part of the reconciliation.");
   });
 
   it("adds Yandex Metrica visits by traffic source to the traffic section", () => {
@@ -266,8 +266,8 @@ describe("Bing pages and Yandex Metrica", () => {
     const report = buildSeoAuditReport(store, INPUT);
     const missing = report.slice(report.indexOf("## Missing data"), report.indexOf("## Findings"));
 
-    expect(missing).toContain("- Yandex Metrica: no data for this site.");
-    expect(missing).toContain("- GA4: no data for this site.");
+    expect(missing).toContain("- Yandex Metrica: no data collected for this site (not set up, or no result file given).");
+    expect(missing).toContain("- GA4: no data collected for this site (not set up, or no result file given).");
   });
 });
 

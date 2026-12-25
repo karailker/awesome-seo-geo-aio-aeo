@@ -51,6 +51,13 @@ describe("buildFullAudit", () => {
     expect(section(report, "Needs attention")).toMatch(/^- \[(high|medium|low|info)\] /m);
   });
 
+  it("does not say a technical item was counted from crawl rows, since some come from other sources", () => {
+    const { attention } = buildFullAudit(store, { ...base, searchPages: [`${ORIGIN}/never-crawled`] });
+
+    const item = attention.find((a) => a.text.includes("Search Console page(s) were not crawled"));
+    expect(item?.text).toBe("1 Search Console page(s) were not crawled (technical; measured)");
+  });
+
   it("states the mode and the run, and says a quick check describes a sample", () => {
     const deep = buildFullAudit(store, base).report;
     const quick = buildFullAudit(store, { ...base, mode: "quick" }).report;
@@ -64,8 +71,8 @@ describe("buildFullAudit", () => {
     const report = buildFullAudit(store, base).report;
     const missing = section(report, "Missing data");
 
-    expect(missing).toMatch(/- \(seo\) Bing Webmaster: no data for this site\./);
-    expect(missing.match(/Bing Webmaster: no data for this site\./g)?.length).toBe(1);
+    expect(missing).toMatch(/- \(seo\) Bing Webmaster: no data collected for this site/);
+    expect(missing.match(/Bing Webmaster: no data collected for this site/g)?.length).toBe(1);
   });
 
   it("says the SEO part is missing when no period is given, and still reports the crawl", () => {

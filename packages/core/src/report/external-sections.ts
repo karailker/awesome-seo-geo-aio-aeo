@@ -93,7 +93,7 @@ const LEADING_CONTEXTS = ["FREE_LISTINGS", "SHOPPING_ADS"];
 const contextOrder = (names: string[]) => [...LEADING_CONTEXTS.filter((c) => names.includes(c)), ...names.filter((c) => !LEADING_CONTEXTS.includes(c)).sort()];
 
 export function merchantSection(file: string | undefined): Section {
-  if (file === undefined) return { lines: [], missing: ["Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."] };
+  if (file === undefined) return { lines: [], missing: ["Merchant Center: no result file given, so feed issues are not part of this report. Setup, if it is not done yet: docs/CREDENTIALS.md."] };
   const result = parseResult(file);
   if (!result) return { lines: [], missing: ["Merchant Center: the result file could not be read."] };
   const data = result.data as MerchantData | null | undefined;

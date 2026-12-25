@@ -107,7 +107,7 @@ describe("merchantSection", () => {
   });
 
   it("says it is not included when no file is given", () => {
-    expect(merchantSection(undefined).missing).toEqual(["Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."]);
+    expect(merchantSection(undefined).missing).toEqual(["Merchant Center: no result file given, so feed issues are not part of this report. Setup, if it is not done yet: docs/CREDENTIALS.md."]);
   });
 });
 

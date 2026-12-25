@@ -297,25 +297,25 @@
     {
       "severity": "high",
       "source": "technical",
-      "text": "1 page(s) are set to noindex and listed in the sitemap (technical; counted from crawl rows)",
+      "text": "1 page(s) are set to noindex and listed in the sitemap (technical; measured)",
       "affected": 1
     },
     {
       "severity": "medium",
       "source": "technical",
-      "text": "7 page(s) have no viewport meta tag (technical; counted from crawl rows)",
+      "text": "7 page(s) have no viewport meta tag (technical; measured)",
       "affected": 7
     },
     {
       "severity": "medium",
       "source": "technical",
-      "text": "2 sitemap URL(s) should not be listed (technical; counted from crawl rows)",
+      "text": "2 sitemap URL(s) should not be listed (technical; measured)",
       "affected": 2
     },
     {
       "severity": "medium",
       "source": "technical",
-      "text": "1 linked URL(s) return an error (technical; counted from crawl rows)",
+      "text": "1 linked URL(s) return an error (technical; measured)",
       "affected": 1
     },
     {
@@ -327,7 +327,7 @@
     {
       "severity": "medium",
       "source": "technical",
-      "text": "1 URL(s) returned an error status (technical; counted from crawl rows)",
+      "text": "1 URL(s) returned an error status (technical; measured)",
       "affected": 1
     },
     {
@@ -345,25 +345,25 @@
     {
       "severity": "low",
       "source": "technical",
-      "text": "7 page(s) have no canonical (technical; counted from crawl rows)",
+      "text": "7 page(s) have no canonical (technical; measured)",
       "affected": 7
     },
     {
       "severity": "low",
       "source": "technical",
-      "text": "7 page(s) have no meta description (technical; counted from crawl rows)",
+      "text": "7 page(s) have no meta description (technical; measured)",
       "affected": 7
     },
     {
       "severity": "low",
       "source": "technical",
-      "text": "1 page(s) have images without alt (technical; counted from crawl rows)",
+      "text": "1 page(s) have images without alt (technical; measured)",
       "affected": 1
     },
     {
       "severity": "low",
       "source": "technical",
-      "text": "1 page(s) lazy-load the first image of the main content (technical; counted from crawl rows)",
+      "text": "1 page(s) lazy-load the first image of the main content (technical; measured)",
       "affected": 1
     },
     {
@@ -375,7 +375,7 @@
     {
       "severity": "low",
       "source": "technical",
-      "text": "1 title(s) are shared by more than one URL (technical; counted from crawl rows)",
+      "text": "1 title(s) are shared by more than one URL (technical; measured)",
       "affected": 1
     },
     {
@@ -405,13 +405,13 @@
     {
       "severity": "info",
       "source": "technical",
-      "text": "8 page(s) lack Open Graph tags (technical; counted from crawl rows)",
+      "text": "8 page(s) lack Open Graph tags (technical; measured)",
       "affected": 8
     },
     {
       "severity": "info",
       "source": "technical",
-      "text": "7 page(s) have a short title (technical; counted from crawl rows)",
+      "text": "7 page(s) have a short title (technical; measured)",
       "affected": 7
     }
   ],
@@ -518,7 +518,7 @@
     },
     {
       "source": "merchant",
-      "text": "Merchant Center: no result file given, so feed issues are not part of this report. Set GOOGLE_SERVICE_ACCOUNT_KEY_FILE and the Merchant account id from docs/CREDENTIALS.md."
+      "text": "Merchant Center: no result file given, so feed issues are not part of this report. Setup, if it is not done yet: docs/CREDENTIALS.md."
     },
     {
       "source": "changes",

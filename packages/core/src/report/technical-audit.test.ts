@@ -355,6 +355,14 @@ describe("template groups", () => {
     expect(section(report, "Template groups")).toContain("median 40 main-content words, minimum 40");
   });
 
+  it("words a group's share of the sitemap so it is not read as crawl coverage, and never rounds it to 0%", () => {
+    const urls = [...Array.from({ length: 10 }, (_, i) => `/words/p${i}`), ...Array.from({ length: 2500 }, (_, i) => `/big/p${i}`)];
+    ingestSitemapJsonl(store, SITE_ID, urls.map((p) => JSON.stringify({ url: `${ORIGIN}${p}`, lastmod: null, run_id: "sm", sitemap_url: `${ORIGIN}/sitemap.xml`, collected_at: "2026-11-05T10:00:00.000Z" })).join("\n"));
+    const { report } = audit(many("words", 10, good));
+
+    expect(section(report, "Template groups")).toContain("10 of 10 sitemap URLs crawled; the group holds under 1% of all sitemap URLs");
+  });
+
   it("does not judge a group below the minimum size", () => {
     const { report, facts } = audit(many("tiny", 9, thin));
 

@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A change report no longer lists a page as changed only because one run rendered it in a browser and the other did not; such pages are compared by status only, and the report says how many.
+- Report wording: technical items no longer claim to be counted from crawl rows, a source with nothing stored says it was not collected, the Merchant Center line no longer asks for a variable that may already be set, the question-form query line no longer points to a list that does not exist, and template group shares are not shown as crawl coverage or rounded to 0%.
+
 ## [0.2.25] - 2026-12-25
 
 ### Changed

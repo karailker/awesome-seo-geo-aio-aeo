@@ -57,7 +57,7 @@ export const median = (xs: number[]): number => {
   const m = s.length >> 1;
   return s.length % 2 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2;
 };
-const pct = (n: number, d: number) => (d === 0 ? "n/a" : `${Math.round((100 * n) / d)}%`);
+const pct = (n: number, d: number) => (d === 0 ? "n/a" : n > 0 && n / d < 0.005 ? "under 1%" : `${Math.round((100 * n) / d)}%`);
 
 // Same rule as the GEO word_count: main-content words when the crawler found a main element, else the page count.
 function wordsOf(r: TemplateRow): number | null {
@@ -129,7 +129,7 @@ export function templateSection(input: {
     const sitemapN = sitemapBy.get(key) ?? 0;
     const urlsHere = new Set(g.map((r) => r.url));
     const crawledSitemap = sitemapUrls.filter((u) => urlsHere.has(u)).length;
-    const coverage = sitemapN > 0 ? `${crawledSitemap} of ${sitemapN} sitemap URLs crawled (${pct(sitemapN, sitemapUrls.length)} of all sitemap URLs)` : "share of sitemap URLs: not known (no sitemap URL in this group)";
+    const coverage = sitemapN > 0 ? `${crawledSitemap} of ${sitemapN} sitemap URLs crawled; the group holds ${pct(sitemapN, sitemapUrls.length)} of all sitemap URLs` : "share of sitemap URLs: not known (no sitemap URL in this group)";
     if (sitemapN > 0 && crawledSitemap / sitemapN < MIN_SITEMAP_COVERAGE) partial++;
     const inl = inlinks ? median(g.map((r) => inlinks(r.url))) : null;
 

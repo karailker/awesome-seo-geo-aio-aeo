@@ -248,6 +248,7 @@ describe("buildGeoReport", () => {
 
     expect(report).toContain("- Pages with a crawl record: 9");
     expect(report).toContain("- Pages with FAQPage markup: 0 of 9.");
+    expect(report).toContain("- Question-form Search Console queries: not analysed in this version.");
   });
 });
 
