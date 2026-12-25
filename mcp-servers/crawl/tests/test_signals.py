@@ -123,12 +123,30 @@ def test_measures_main_content_apart_from_the_template():
     assert signals["links_without_text"] == 1
 
 
-def test_main_content_signals_are_null_without_a_main_element():
+def test_without_a_main_element_headings_stay_unknown():
     signals = extract_page('<html><body><img src="a.jpg">word</body></html>', "https://example.com/")["signals"]
 
-    assert signals["main_word_count"] is None
+    assert signals["main_word_count"] == 1
     assert signals["main_heading_levels"] is None
     assert signals["first_image_lazy"] is False  # still judged, on the images outside header and footer
+
+
+def test_without_a_main_element_the_main_words_leave_out_menus_header_and_footer():
+    html = (
+        '<html><body><header>one two</header><nav><a href="/a">three</a></nav><div role="navigation">four</div>'
+        "<div><h1>Title</h1><p>five six</p></div><aside>seven</aside><footer>eight nine</footer></body></html>"
+    )
+
+    fields = extract_page(html, "https://example.com/")
+
+    assert fields["signals"]["main_word_count"] == len("Title five six".split())
+    assert fields["word_count"] == 10
+
+
+def test_a_page_that_is_only_menu_has_no_main_word_count():
+    signals = extract_page("<html><body><nav>one two</nav></body></html>", "https://example.com/")["signals"]
+
+    assert signals["main_word_count"] is None
 
 
 @pytest.mark.parametrize("main, expected", [

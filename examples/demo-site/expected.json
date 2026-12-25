@@ -22,8 +22,8 @@
     },
     {
       "id": "technical-description-missing",
-      "urlIncludes": "/pages/noindex.html",
-      "count": 8
+      "urlIncludes": "/pages/broken-link.html",
+      "count": 7
     },
     {
       "id": "technical-first-image-lazy",
@@ -47,13 +47,13 @@
     },
     {
       "id": "technical-canonical-missing",
-      "urlIncludes": "/pages/noindex.html",
-      "count": 8
+      "urlIncludes": "/pages/broken-link.html",
+      "count": 7
     },
     {
       "id": "technical-title-short",
-      "urlIncludes": "/pages/noindex.html",
-      "count": 8
+      "urlIncludes": "/pages/broken-link.html",
+      "count": 7
     },
     {
       "id": "technical-titles-shared",

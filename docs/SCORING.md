@@ -22,6 +22,8 @@ What counts as a problem (since core 0.2.11):
 - Canonical and final URL are compared ignoring the case of percent-escapes.
 - A query URL such as `?variant=` whose canonical is the same page without the query is expected and not counted. Pagination (`?page=`) is still counted.
 - Titles and descriptions (shared, long, missing description) are judged once per page: redirected URLs and URLs whose canonical points elsewhere are left out.
+- `noindex` pages are not judged for a missing canonical or for titles and descriptions: they are not shown in results.
+- Main-content words are the words inside `<main>`. Without a `<main>` they are the words outside header, navigation, footer and aside.
 - `technical-first-image-lazy` (low): the first image inside `<main>` (without a `<main>`, the first one outside header, navigation, footer and aside) has `loading=lazy`. `technical-links-no-text` (information): links with no text, ARIA label, title or image alt.
 
 Page checks (`report/page-checks.ts`), one fact each, counted in pages. All thresholds are project-defined. Pages from an older crawler are not judged, and the report says so.

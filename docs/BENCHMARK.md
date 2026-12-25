@@ -179,7 +179,7 @@ On bulmacalig.com the labels are wrong in our favour. These pages have no `<main
 | `/nasil-oynanir/bilmece-nasil-cozulur` | 422 | 259 | not reported |
 | `/nasil-oynanir/cengel-bulmaca-nasil-cozulur` | 414 | 259 | not reported |
 
-So the "3 outside the labels" for claude-seo are correct reports, and our tool misses six thin pages of 19. Removing menus from the word count on pages without `<main>` is open work.
+So the "3 outside the labels" for claude-seo are correct reports, and our tool misses six thin pages of 19. This was fixed after the round; the tables above show the frozen version. Reading the same stored HTML with the new rule finds 19 of the 20 pages under 300 words.
 
 ## Parity on made-up pages
 

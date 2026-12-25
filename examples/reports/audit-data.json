@@ -10,14 +10,14 @@
     "generatedAt": "2026-12-12T00:00:00.000Z"
   },
   "technical": {
-    "score": 74,
+    "score": 75,
     "withheld": null,
     "partialScope": null,
     "facts": [
       {
         "id": "technical-title-short",
         "title": "page(s) have a short title",
-        "count": 8,
+        "count": 7,
         "evidenceIds": [
           "evidence-1",
           "evidence-2",
@@ -25,8 +25,7 @@
           "evidence-4",
           "evidence-5",
           "evidence-6",
-          "evidence-7",
-          "evidence-8"
+          "evidence-7"
         ],
         "severity": "info"
       },
@@ -82,7 +81,7 @@
       {
         "id": "technical-description-missing",
         "title": "page(s) have no meta description",
-        "count": 8,
+        "count": 7,
         "evidenceIds": [
           "evidence-1",
           "evidence-2",
@@ -90,8 +89,7 @@
           "evidence-4",
           "evidence-5",
           "evidence-6",
-          "evidence-7",
-          "evidence-8"
+          "evidence-7"
         ],
         "severity": "low"
       },
@@ -135,7 +133,7 @@
       {
         "id": "technical-canonical-missing",
         "title": "page(s) have no canonical",
-        "count": 8,
+        "count": 7,
         "evidenceIds": [
           "evidence-1",
           "evidence-2",
@@ -143,8 +141,7 @@
           "evidence-4",
           "evidence-5",
           "evidence-6",
-          "evidence-7",
-          "evidence-8"
+          "evidence-7"
         ],
         "severity": "low"
       },
@@ -341,21 +338,21 @@
     },
     {
       "severity": "low",
-      "source": "technical",
-      "text": "8 page(s) have no canonical (technical; counted from crawl rows)",
-      "affected": 8
-    },
-    {
-      "severity": "low",
-      "source": "technical",
-      "text": "8 page(s) have no meta description (technical; counted from crawl rows)",
-      "affected": 8
-    },
-    {
-      "severity": "low",
       "source": "geo",
       "text": "8 page(s) under 300 words (geo; confidence low, inferred; 8 observation(s) as evidence)",
       "affected": 8
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "7 page(s) have no canonical (technical; counted from crawl rows)",
+      "affected": 7
+    },
+    {
+      "severity": "low",
+      "source": "technical",
+      "text": "7 page(s) have no meta description (technical; counted from crawl rows)",
+      "affected": 7
     },
     {
       "severity": "low",
@@ -408,14 +405,14 @@
     {
       "severity": "info",
       "source": "technical",
-      "text": "8 page(s) have a short title (technical; counted from crawl rows)",
+      "text": "8 page(s) lack Open Graph tags (technical; counted from crawl rows)",
       "affected": 8
     },
     {
       "severity": "info",
       "source": "technical",
-      "text": "8 page(s) lack Open Graph tags (technical; counted from crawl rows)",
-      "affected": 8
+      "text": "7 page(s) have a short title (technical; counted from crawl rows)",
+      "affected": 7
     }
   ],
   "actionPlan": [
@@ -429,14 +426,14 @@
     {
       "id": "technical-description-missing",
       "severity": "low",
-      "count": 8,
+      "count": 7,
       "fix": "add a meta description",
       "verify": "crawl again and check that the count in this section falls"
     },
     {
       "id": "technical-canonical-missing",
       "severity": "low",
-      "count": 8,
+      "count": 7,
       "fix": "add a self-referencing canonical link",
       "verify": "crawl again and check that the count in this section falls"
     },
@@ -491,6 +488,10 @@
     }
   ],
   "missing": [
+    {
+      "source": "technical",
+      "text": "Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere."
+    },
     {
       "source": "technical",
       "text": "No page was rendered in a browser, so content added only by scripts is not checked."

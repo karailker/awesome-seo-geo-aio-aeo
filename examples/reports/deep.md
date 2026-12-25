@@ -7,16 +7,16 @@
 - Severities are project-defined and are not Google, Bing, Yandex or AI platform ranking factors. Each item comes from one of the three reports below.
 
 ## Technical score
-- 74 of 100. Project-defined (docs/SCORING.md), from crawl checks only; not a ranking factor.
+- 75 of 100. Project-defined (docs/SCORING.md), from crawl checks only; not a ranking factor.
 
 ## Action plan (technical)
 1. [medium] 7 page(s) have no viewport meta tag (technical-viewport-missing)
    - Fix: add <meta name="viewport" content="width=device-width, initial-scale=1">
    - Verify: crawl again and check that the count in this section falls
-2. [low] 8 page(s) have no meta description (technical-description-missing)
+2. [low] 7 page(s) have no meta description (technical-description-missing)
    - Fix: add a meta description
    - Verify: crawl again and check that the count in this section falls
-3. [low] 8 page(s) have no canonical (technical-canonical-missing)
+3. [low] 7 page(s) have no canonical (technical-canonical-missing)
    - Fix: add a self-referencing canonical link
    - Verify: crawl again and check that the count in this section falls
 4. [high] 1 page(s) are set to noindex and listed in the sitemap (technical-noindex)
@@ -49,9 +49,9 @@
 - [medium] 1 page(s) with invalid JSON-LD (geo; confidence high, measured; 1 observation(s) as evidence)
 - [medium] 1 URL(s) returned an error status (technical; counted from crawl rows)
 - [medium] AI crawler GPTBot is blocked on 1 of 1 sampled URLs (geo; confidence high, measured; 1 observation(s) as evidence)
-- [low] 8 page(s) have no canonical (technical; counted from crawl rows)
-- [low] 8 page(s) have no meta description (technical; counted from crawl rows)
 - [low] 8 page(s) under 300 words (geo; confidence low, inferred; 8 observation(s) as evidence)
+- [low] 7 page(s) have no canonical (technical; counted from crawl rows)
+- [low] 7 page(s) have no meta description (technical; counted from crawl rows)
 - [low] 1 page(s) have images without alt (technical; counted from crawl rows)
 - [low] 1 page(s) lazy-load the first image of the main content (technical; counted from crawl rows)
 - [low] 1 page(s) missing recommended schema properties (geo; confidence high, measured; 1 observation(s) as evidence)
@@ -60,10 +60,11 @@
 - [low] No Organization schema with sameAs on the crawled pages (geo; confidence high, measured; 1 observation(s) as evidence)
 - [low] The home page links to no About page (geo; confidence medium, inferred; 1 observation(s) as evidence)
 - [low] The home page links to no Contact page (geo; confidence medium, inferred; 1 observation(s) as evidence)
-- [info] 8 page(s) have a short title (technical; counted from crawl rows)
 - [info] 8 page(s) lack Open Graph tags (technical; counted from crawl rows)
+- [info] 7 page(s) have a short title (technical; counted from crawl rows)
 
 ## Missing data
+- (technical) Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere.
 - (technical) No page was rendered in a browser, so content added only by scripts is not checked.
 - (technical) Image sizes, formats and broken images were not checked (no image result given).
 - (technical) 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.
@@ -99,7 +100,7 @@
 - none
 
 ## Canonical
-- Missing canonical (200 pages): 8.
+- Missing canonical (200 pages): 7. 1 noindex page(s) are not judged.
 - http://demo.local/ — no canonical link [row]
 - http://demo.local/pages/broken-link.html — no canonical link [row]
 - http://demo.local/pages/duplicate-title-b.html — no canonical link [row]
@@ -107,13 +108,12 @@
 - http://demo.local/pages/invalid-jsonld.html — no canonical link [row]
 - http://demo.local/pages/lazy-image.html — no canonical link [row]
 - http://demo.local/pages/missing-alt.html — no canonical link [row]
-- http://demo.local/pages/noindex.html — no canonical link [row]
 - Canonical differs from the final URL (200 pages): 0.
 - none
 - Query URLs whose canonical is the same page without the query (expected, not counted above): 0.
 
 ## Titles
-- Titles and descriptions are judged on 8 of 8 page(s): redirected URLs and URLs whose canonical points elsewhere are left out.
+- Titles and descriptions are judged on 7 of 8 page(s): redirected URLs, URLs whose canonical points elsewhere and noindex pages are left out.
 - Missing title (200 pages): 0.
 - none
 - Titles shared by more than one URL: 1 title(s) on 2 URL(s).
@@ -122,8 +122,8 @@
 
 ## Template groups
 - Pages are grouped by path shape: the first path segment (or the first two after a language code). Groups need at least 10 pages to be judged. Thresholds are project-defined, not ranking factors: thin = under 100 main-content words (group flagged at 50% of pages), identical content hash (flagged at 30%), unique title (flagged under 70%).
-- Grouped: 7 of 8 crawled HTML page(s); 1 have no or one path segment and are not grouped.
-- Groups below the minimum of 10 pages (not judged): /pages/* 7.
+- Grouped: 6 of 8 crawled HTML page(s); 1 have no or one path segment and are not grouped.
+- Groups below the minimum of 10 pages (not judged): /pages/* 6.
 - No group reached the minimum size, so no template was judged.
 
 ## Hreflang
@@ -158,7 +158,7 @@
 
 ## Page checks
 - 23 document, link and address checks ran (docs/SCORING.md). Only those with a result are listed.
-- Titles under 30 characters: 8.
+- Titles under 30 characters: 7.
 - http://demo.local/ — 14 characters: "Demo site home" [row]
 - http://demo.local/pages/broken-link.html — 20 characters: "Broken internal link" [row]
 - http://demo.local/pages/duplicate-title-b.html — 22 characters: "Repeated fixture title" [row]
@@ -166,7 +166,6 @@
 - http://demo.local/pages/invalid-jsonld.html — 15 characters: "Invalid JSON-LD" [row]
 - http://demo.local/pages/lazy-image.html — 16 characters: "Lazy first image" [row]
 - http://demo.local/pages/missing-alt.html — 17 characters: "Missing image alt" [row]
-- http://demo.local/pages/noindex.html — 12 characters: "Noindex page" [row]
 
 ## Headings
 - 200 pages with no h1: 0.
@@ -201,7 +200,7 @@
 - http://demo.local/pages/missing-alt.html — 1 of 1 image(s) have no alt attribute [row]
 - Images without width or height: 0.
 - none
-- No meta description: 8.
+- No meta description: 7.
 - http://demo.local/ — no meta description [row]
 - http://demo.local/pages/broken-link.html — no meta description [row]
 - http://demo.local/pages/duplicate-title-b.html — no meta description [row]
@@ -209,7 +208,6 @@
 - http://demo.local/pages/invalid-jsonld.html — no meta description [row]
 - http://demo.local/pages/lazy-image.html — no meta description [row]
 - http://demo.local/pages/missing-alt.html — no meta description [row]
-- http://demo.local/pages/noindex.html — no meta description [row]
 - Meta description over 160 characters: 0.
 - none
 - Title over 60 characters: 0.
@@ -259,6 +257,7 @@
 - Search Console pages not in this crawl run: not checked (no Search Console file given).
 
 ## Missing data
+- Titles and descriptions were not judged on 1 of 8 page(s): they redirect or point their canonical elsewhere.
 - No page was rendered in a browser, so content added only by scripts is not checked.
 - Image sizes, formats and broken images were not checked (no image result given).
 - 1 URL(s) were robots-blocked and not fetched. They are not counted as missing.
