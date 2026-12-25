@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-25
+
 ### Fixed
 
 - A change report no longer lists a page as changed only because one run rendered it in a browser and the other did not; such pages are compared by status only, and the report says how many.
