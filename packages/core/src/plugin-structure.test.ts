@@ -136,6 +136,16 @@ describe("plugin manifests and hook", () => {
     expect(read("mcp-servers/crawl/src/crawl_server/__init__.py")).toContain(`__version__ = "${plugin.version}"`);
   });
 
+  // release.yml publishes these to the MCP Registry, which rejects an entry that does not match its npm package.
+  it("keeps every MCP Registry entry in step with its npm package", () => {
+    for (const server of ["google", "yandex", "bing", "performance"]) {
+      const pkg = JSON.parse(read(`mcp-servers/${server}/package.json`));
+      const entry = JSON.parse(read(`mcp-servers/${server}/server.json`));
+      expect(entry, server).toMatchObject({ name: pkg.mcpName, version: pkg.version, packages: [{ identifier: pkg.name, version: pkg.version }] });
+      expect(entry.description.length, server).toBeLessThanOrEqual(100); // the registry's limit
+    }
+  });
+
   it("checks the approval inside every server that has a write tool", () => {
     for (const server of ["google", "yandex", "bing", "performance"]) {
       const source = read(`mcp-servers/${server}/src/index.ts`);

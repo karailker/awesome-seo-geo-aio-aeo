@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.karailker/awesome-seo-bing",
+  "title": "Bing Webmaster Tools",
+  "description": "Read Bing Webmaster search, page, URL and link data; URL submit needs a recorded approval.",
+  "repository": {
+    "url": "https://github.com/karailker/awesome-seo-geo-aio-aeo",
+    "source": "github",
+    "subfolder": "mcp-servers/bing"
+  },
+  "version": "0.2.8",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@karailker/awesome-seo-mcp-bing",
+      "version": "0.2.8",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BING_WEBMASTER_API_KEY",
+          "description": "Bing Webmaster Tools API key.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
