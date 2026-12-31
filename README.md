@@ -317,6 +317,11 @@ To remove it:
 
 The four Node.js servers are on npm and in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.karailker/awesome-seo-google`, `-bing`, `-yandex` and `-performance`. Each has its own README with its tools and variables: [google](mcp-servers/google/README.md), [bing](mcp-servers/bing/README.md), [yandex](mcp-servers/yandex/README.md), [performance](mcp-servers/performance/README.md). The commands, reports and crawler come with the plugin.
 
+[![Bing Webmaster Tools MCP server](https://mcprush.com/badge/bing-webmaster-tools-mcp/card.svg)](https://mcprush.com/to/bing-webmaster-tools-mcp?ref=badge)
+[![Google Search Console, GA4 and Merchant Center MCP server](https://mcprush.com/badge/google-search-console-ga4-and-merchant-center-mcp/card.svg)](https://mcprush.com/to/google-search-console-ga4-and-merchant-center-mcp?ref=badge)
+[![PageSpeed Insights, CrUX and Lighthouse MCP server](https://mcprush.com/badge/pagespeed-insights-crux-and-lighthouse-mcp/card.svg)](https://mcprush.com/to/pagespeed-insights-crux-and-lighthouse-mcp?ref=badge)
+[![Yandex Metrica and Webmaster MCP server](https://mcprush.com/badge/yandex-metrica-and-webmaster-mcp/card.svg)](https://mcprush.com/to/yandex-metrica-and-webmaster-mcp?ref=badge)
+
 ## How well does it work?
 
 [`docs/BENCHMARK.md`](docs/BENCHMARK.md) records the method and results on the demo site and on public pages of three sites, next to claude-seo, including the gaps it found. In a clone, `corepack pnpm benchmark` measures precision and recall locally.
